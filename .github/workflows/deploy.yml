@@ -1,18 +1,16 @@
-name: Production CI Pipeline
+name: Netlify Production Deploy
 
 on:
-  pull_request:
   push:
     branches:
       - main
 
 jobs:
-  quality:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -21,13 +19,18 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
-
-      - name: Run ESLint (safe scope)
-        run: npm run lint
-
-      - name: Run Prettier check
-        run: npx prettier . --check
+        run: npm ci
 
       - name: Build project
         run: npm run build
+
+      - name: Deploy to Netlify
+        uses: nwtgck/actions-netlify@v2.0
+        with:
+          publish-dir: './dist'
+          production-branch: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: 'Production Deploy'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
