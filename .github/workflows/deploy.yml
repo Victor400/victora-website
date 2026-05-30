@@ -1,0 +1,52 @@
+name: Netlify Production Deploy
+
+# Only runs when code is pushed/merged into main
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout latest main branch code
+      - uses: actions/checkout@v4
+
+      # Setup Node environment
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Install dependencies (clean install for production safety)
+      - name: Install dependencies
+        run: npm ci
+
+      # Build production-ready files
+      - name: Build project
+        run: npm run build
+
+      # Deploy to Netlify production site
+      - name: Deploy to Netlify (Production)
+        uses: nwtgck/actions-netlify@v2.0
+        with:
+          publish-dir: ./dist
+
+          # Marks this as production deploy
+          production-branch: main
+
+          # GitHub token used for commit/deploy metadata
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Message shown in Netlify deploy history
+          deploy-message: "Production Deploy"
+
+        env:
+          # Netlify auth key (stored in GitHub secrets)
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+
+          # Netlify site ID (links workflow to correct site)
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

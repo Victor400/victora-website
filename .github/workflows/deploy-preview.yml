@@ -1,0 +1,50 @@
+name: Netlify Preview Deploy
+
+# Only runs when a Pull Request is created or updated
+on:
+  pull_request:
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout PR code
+      - uses: actions/checkout@v4
+
+      # Setup Node environment
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # Build the project for production-ready output
+      - name: Build project
+        run: npm run build
+
+      # Deploy to Netlify as a PREVIEW (not production)
+      - name: Deploy Preview to Netlify
+        uses: nwtgck/actions-netlify@v2.0
+        with:
+          publish-dir: ./dist
+
+          # Shows deploy message inside Netlify dashboard
+          deploy-message: "Preview for PR #${{ github.event.number }}"
+
+          # Enables PR comment with preview link (safe in V4)
+          enable-pull-request-comment: true
+
+          # GitHub token (used ONLY for commenting on PR)
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+        env:
+          # Netlify authentication (required)
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+
+          # Target Netlify site
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

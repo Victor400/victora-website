@@ -1,5 +1,6 @@
-name: CI Pipeline
+name: Production CI Pipeline
 
+# Runs on every PR + push to main
 on:
   pull_request:
   push:
@@ -7,24 +8,32 @@ on:
       - main
 
 jobs:
-  quality-check:
+  quality:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      # Pull repository code into runner
+      - uses: actions/checkout@v4
 
+      # Setup Node.js environment (same version everywhere for consistency)
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
+      # Install clean dependencies (npm ci = strict lockfile install)
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint
+      # Run lint rules (code quality check)
+      - name: Lint
+        run: npm run lint:ci
 
-      - name: Build project
+      # Ensure formatting is correct (Prettier check only, no auto-fix)
+      - name: Format check
+        run: npm run format
+
+      # Build project to ensure no runtime/build errors
+      - name: Build
         run: npm run build
