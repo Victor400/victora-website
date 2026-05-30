@@ -1,6 +1,7 @@
-name: Netlify Production Deploy
+name: Netlify Deploy Pipeline
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -24,13 +25,27 @@ jobs:
       - name: Build project
         run: npm run build
 
-      - name: Deploy to Netlify
+      # 🔥 Preview deploy (PRs)
+      - name: Deploy Preview to Netlify
+        if: github.event_name == 'pull_request'
         uses: nwtgck/actions-netlify@v2.0
         with:
-          publish-dir: './dist'
+          publish-dir: ./dist
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: "Preview Deploy for PR #${{ github.event.number }}"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      # 🚀 Production deploy (main)
+      - name: Deploy to Netlify (Production)
+        if: github.ref == 'refs/heads/main'
+        uses: nwtgck/actions-netlify@v2.0
+        with:
+          publish-dir: ./dist
           production-branch: main
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: 'Production Deploy'
+          deploy-message: "Production Deploy"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
