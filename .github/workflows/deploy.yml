@@ -1,7 +1,7 @@
-name: Netlify Deploy Pipeline
+name: Netlify Production Deploy
 
+# Only runs when code is pushed/merged into main
 on:
-  pull_request:
   push:
     branches:
       - main
@@ -11,43 +11,42 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Checkout latest main branch code
       - uses: actions/checkout@v4
 
+      # Setup Node environment
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
+      # Install dependencies (clean install for production safety)
       - name: Install dependencies
         run: npm ci
 
+      # Build production-ready files
       - name: Build project
         run: npm run build
 
-      # 🔥 Preview deploy (PR only)
-      - name: Deploy Preview to Netlify
-        if: github.event_name == 'pull_request'
-        uses: nwtgck/actions-netlify@v2.0
-        with:
-          publish-dir: ./dist
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: "Preview Deploy for PR #${{ github.event.number }}"
-          enable-pull-request-comment: false
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-
-      # 🚀 Production deploy (main only)
+      # Deploy to Netlify production site
       - name: Deploy to Netlify (Production)
-        if: github.ref == 'refs/heads/main'
         uses: nwtgck/actions-netlify@v2.0
         with:
           publish-dir: ./dist
+
+          # Marks this as production deploy
           production-branch: main
+
+          # GitHub token used for commit/deploy metadata
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Message shown in Netlify deploy history
           deploy-message: "Production Deploy"
-          enable-pull-request-comment: false
+
         env:
+          # Netlify auth key (stored in GitHub secrets)
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+
+          # Netlify site ID (links workflow to correct site)
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
