@@ -101,7 +101,7 @@ In your **GitHub Project → Sprint 1**, move stories into the correct column as
 The correct flow is:
 
 ```
-Backlog → Ready → In Progress → Review → Done
+Backlog → Ready → Sprint → In Progress → Code Review → Testing  → Done
 ```
 
 **Start with:**

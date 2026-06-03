@@ -26,33 +26,43 @@ The long-term vision is to evolve from a professional services website into a cl
 
 Establish Victora Technology's digital presence and create a professional lead-generation website.
 
-### Epic 1 – Marketing Website
+### Epic 1 – Marketing Website MVP
 
-| User Story | Description        |
-| ---------- | ------------------ |
-| US1        | Hero Section       |
-| US2        | Problems We Solve  |
-| US3        | Services Section   |
-| US4        | Case Studies       |
-| US5        | How We Work        |
-| US6        | Audit Request Form |
+| User Story | Description                    |
+| ---------- | ------------------------------ |
+| US0        | Navigation Header              |
+| US1        | Hero Section                   |
+| US2        | Problems We Solve              |
+| US3        | Services Section               |
+| US4        | Case Studies                   |
+| US5        | How We Work                    |
+| US6        | Audit Request Form             |
+| US7        | Footer                         |
+| US8        | Website QA & Release Readiness |
 
 ### Deliverables
 
-- Responsive website
-- Tailwind CSS UI
-- GitHub repository
-- CI pipeline
-- Netlify deployment
-- Mobile-friendly experience
-- Lead generation entry point
+Home Page
+│
+├── Navigation Header
+├── Hero
+├── Problems We Solve
+├── Services
+├── Case Studies
+├── How We Work
+├── Audit Request Form
+└── Footer
 
 ### Success Criteria
 
 - Website deployed successfully
 - Responsive across devices
-- Lighthouse performance score above 90
+- Lighthouse Accessibility score above 90
+- Lighthouse SEO score above 90
+- CI pipeline passing
+- Netlify deployment successful
 - Audit form visible and functional
+- Documentation completed
 
 ---
 
@@ -397,6 +407,23 @@ Transform Victora into a reusable platform for multiple organisations.
 - Subscription lifecycle management
 
 ---
+
+# Sprint Roadmap
+
+| Sprint    | Name                  | Stories |
+| --------- | --------------------- | ------- |
+| Sprint 1  | Marketing Website MVP | #0–#8   |
+| Sprint 2  | Backend Foundation    | #9–#12  |
+| Sprint 3  | System Integration    | #13–#15 |
+| Sprint 4  | Lead Qualification    | #16–#18 |
+| Sprint 5  | CRM Dashboard         | #19–#21 |
+| Sprint 6  | Email Automation      | #22–#24 |
+| Sprint 7  | Discovery Calls       | #25–#26 |
+| Sprint 8  | Proposal Generator    | #27–#28 |
+| Sprint 9  | Client Onboarding     | #29–#30 |
+| Sprint 10 | Analytics             | #31–#33 |
+| Sprint 11 | AI Features           | #34–#36 |
+| Sprint 12 | SaaS Platform         | #37–#41 |
 
 # Strategic Expansion Roadmap
 
