@@ -33,18 +33,21 @@ const services = [
 
 export default function Services() {
   return (
-    <section id="services" className="bg-white pt-20 pb-24">
+    <section
+      id="services"
+      className="scroll-mt-24 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-16 pb-24 text-white"
+    >
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-cyan-600">
+          <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-200 sm:text-sm">
             Services
-          </p>
+          </span>
 
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+          <h2 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
             Technology services focused on business outcomes
           </h2>
 
-          <p className="mt-6 text-lg leading-8 text-slate-600">
+          <p className="mt-6 text-lg leading-8 text-slate-300">
             Helping organisations improve software quality, streamline delivery,
             reduce risk, and scale with confidence.
           </p>
@@ -54,13 +57,27 @@ export default function Services() {
           {services.map((service) => (
             <article
               key={service.title}
-              className="rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="
+                rounded-2xl
+                border border-white/10
+                bg-white/10
+                p-6
+                shadow-lg
+                backdrop-blur
+                transition-all
+                duration-300
+                hover:-translate-y-1
+                hover:border-cyan-300/40
+                hover:bg-white/15
+                hover:shadow-lg
+                hover:shadow-cyan-500/10
+              "
             >
-              <h3 className="text-xl font-bold text-slate-950">
-                {service.title}
-              </h3>
+              <div className="mb-5 h-1 w-12 rounded-full bg-cyan-300" />
 
-              <p className="mt-4 text-sm leading-7 text-slate-600">
+              <h3 className="text-xl font-bold text-white">{service.title}</h3>
+
+              <p className="mt-4 text-sm leading-7 text-slate-300">
                 {service.description}
               </p>
             </article>

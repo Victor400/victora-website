@@ -33,7 +33,7 @@ const problems = [
 
 export default function Problems() {
   return (
-    <section id="problems" className="bg-slate-50 pt-20 pb-24">
+    <section id="problems" className="bg-slate-50 pt-14 pb-16">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-cyan-600">
