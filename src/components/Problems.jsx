@@ -33,7 +33,7 @@ const problems = [
 
 export default function Problems() {
   return (
-    <section id="problems" className="bg-slate-50 py-24">
+    <section id="problems" className="bg-slate-50 pt-20 pb-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-cyan-600">
@@ -51,7 +51,7 @@ export default function Problems() {
           </p>
         </div>
 
-        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {problems.map((problem) => (
             <article
               key={problem.title}
