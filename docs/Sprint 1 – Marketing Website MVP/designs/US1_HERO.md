@@ -152,19 +152,15 @@ Notes:
 
 ### Desktop
 
-Insert screenshot here:
+![US1 Hero Desktop](../screenshots/us1-hero-desktop.png)
 
-```text
-docs/screenshots/us1-hero-desktop.png
-```
+### Tablet
+
+![US0 Hero Tablet](../screenshots/us1-hero-tablet.png)
 
 ### Mobile
 
-Insert screenshot here:
-
-```text
-docs/screenshots/us1-hero-mobile.png
-```
+![US0 Hero Mobile](../screenshots/us1-hero-mobile.png)
 
 ---
 

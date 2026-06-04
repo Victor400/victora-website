@@ -81,8 +81,3 @@ Contact
 - Netlify deployment successful
 - Documentation updated
 - Moved to Done
-
-```
-
-
-```
