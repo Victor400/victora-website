@@ -32,7 +32,7 @@ export default function Header() {
           />
 
           <div className="leading-tight">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-850">
               Victora Technology
             </h1>
 
