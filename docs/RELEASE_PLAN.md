@@ -18,12 +18,15 @@ Launch Victora's public-facing website.
 
 ### Included User Stories
 
+- US0 Navigation Header
 - US1 Hero Section
 - US2 Problems We Solve
 - US3 Services Section
 - US4 Case Studies
 - US5 How We Work
 - US6 Audit Request Form
+- US7 Footer
+- US8 Website QA & Release Readiness
 
 ## Deliverables
 
