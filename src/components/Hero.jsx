@@ -17,17 +17,17 @@ export default function Hero() {
             through QA, DevOps, and software engineering expertise.
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <a
               href="#audit"
-              className="w-full rounded-lg bg-cyan-400 px-6 py-3 text-center font-semibold text-slate-950 transition hover:bg-cyan-300 sm:w-auto"
+              className="w-full max-w-[280px] rounded-lg bg-cyan-400 px-6 py-3 text-center font-semibold text-slate-950 transition hover:bg-cyan-300 sm:w-auto"
             >
               Request System Audit
             </a>
 
             <a
               href="#services"
-              className="w-full rounded-lg border border-white/20 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/10 sm:w-auto"
+              className="w-full max-w-[280px] rounded-lg border border-white/20 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/10 sm:w-auto"
             >
               Explore Services
             </a>

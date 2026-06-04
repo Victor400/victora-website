@@ -16,27 +16,27 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
       <nav
-        className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4 lg:px-8"
         aria-label="Main navigation"
       >
         {/* Logo & Brand */}
         <a
           href="/"
-          className="flex items-center gap-4"
+          className="flex min-w-0 items-center gap-3 sm:gap-4"
           aria-label="Victora Technology home"
         >
           <img
             src={logo}
             alt="Victora Technology logo"
-            className="h-16 w-16 object-contain"
+            className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14"
           />
 
-          <div className="leading-tight">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-850">
+          <div className="min-w-0 leading-tight">
+            <h1 className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-2xl">
               Victora Technology
             </h1>
 
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-xs sm:tracking-widest">
               Software • QA • DevOps
             </p>
           </div>
@@ -57,7 +57,7 @@ export default function Header() {
 
         {/* Desktop CTA */}
         <a
-          href="#contact"
+          href="#audit"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
           Request Audit
@@ -70,7 +70,7 @@ export default function Header() {
           aria-expanded={isOpen}
           aria-controls="mobile-navigation"
           onClick={() => setIsOpen(!isOpen)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-50 lg:hidden"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-50 lg:hidden"
         >
           <span className="sr-only">Toggle navigation</span>
 
@@ -113,7 +113,7 @@ export default function Header() {
           id="mobile-navigation"
           className="border-t border-slate-200 bg-white shadow-lg lg:hidden"
         >
-          <div className="mx-auto flex max-w-7xl flex-col px-6 py-4">
+          <div className="mx-auto flex max-w-7xl flex-col px-4 py-4 sm:px-6">
             {navLinks.map((link) => (
               <a
                 key={link.label}
@@ -126,7 +126,7 @@ export default function Header() {
             ))}
 
             <a
-              href="#contact"
+              href="#audit"
               className="mt-4 rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white"
               onClick={() => setIsOpen(false)}
             >
