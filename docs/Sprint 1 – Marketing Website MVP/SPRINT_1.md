@@ -26,6 +26,8 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 | US1 – Hero Section                   | ✅ Complete    |
 | US2 – Problems We Solve              | ✅ Complete    |
 | US3 – Services Section               | ✅ Complete    |
+| US3.1 – About Section                | ✅ Complete    |
+| US3.2 – TechStack Section            | ✅ Complete    |
 | US4 – Case Studies                   | ⏳ Not Started |
 | US5 – How We Work                    | ⏳ Not Started |
 | US6 – Audit Request Form             | ⏳ Not Started |
@@ -34,12 +36,16 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 
 ## Sprint Progress
 
-Completed Stories: 4 / 9
+## Sprint Progress
 
-✅ US0 – Navigation Header  
-✅ US1 – Hero Section  
-✅ US2 – Problems We Solve  
-✅ US3 – Services Section
+Completed Stories: 6 / 11
+
+✅ US0 Navigation Header
+✅ US1 Hero Section
+✅ US2 Problems We Solve
+✅ US3 Services Section
+✅ US3.1 About Section
+✅ US3.2 Tech Stack Section
 
 ➡️ Current Focus: US4 – Case Studies
 
@@ -208,6 +214,40 @@ Present outcome-focused service offerings that clearly communicate how Victora T
 - [x] Responsive design implemented
 - [x] Consistent card layout
 - [x] Professional visual presentation
+
+---
+
+# US3.1 – About Section
+
+## Status
+
+✅ Complete
+
+## Acceptance Criteria
+
+- [x] About section displayed on homepage
+- [x] Clear company introduction
+- [x] Business-focused messaging
+- [x] Mentions QA, DevOps, Software Engineering and Digital Transformation
+- [x] Responsive on mobile, tablet and desktop
+- [x] Header About link scrolls correctly
+
+---
+
+# US3.2 – Tech Stack Section
+
+## Status
+
+✅ Complete
+
+## Acceptance Criteria
+
+- [x] Tech Stack section displayed
+- [x] Technologies grouped clearly
+- [x] Includes software, QA, DevOps and database technologies
+- [x] Easy to understand
+- [x] Responsive on mobile, tablet and desktop
+- [x] Header Tech Stack link scrolls correctly
 
 ---
 
