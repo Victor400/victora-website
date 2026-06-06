@@ -37,7 +37,7 @@ export default function Services() {
       id="services"
       className="scroll-mt-24 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-16 pb-20 text-white"
     >
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-200 sm:text-sm">
             Services

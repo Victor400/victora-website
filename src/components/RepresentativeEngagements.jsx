@@ -41,7 +41,7 @@ const engagements = [
 export default function CaseStudies() {
   return (
     <section id="work" className="scroll-mt-24 bg-white pt-16 pb-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-700 sm:text-sm">
             Projects & Representative Engagements
@@ -62,7 +62,7 @@ export default function CaseStudies() {
           {engagements.map((engagement) => (
             <article
               key={engagement.title}
-              className={`rounded-3xl border p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
+              className={`rounded-3xl border p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-8 ${
                 engagement.type === 'Featured Project'
                   ? 'border-cyan-200 bg-gradient-to-br from-cyan-50 to-white'
                   : 'border-slate-200 bg-white'
