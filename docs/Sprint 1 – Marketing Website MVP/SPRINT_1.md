@@ -38,6 +38,7 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 
 Completed Stories: 7 / 11
 
+```
 ✅ US0 Navigation Header
 ✅ US1 Hero Section
 ✅ US2 Problems We Solve
@@ -47,6 +48,7 @@ Completed Stories: 7 / 11
 ✅ US4 Projects & Representative Engagements
 
 ➡️ Current Focus: US5 – How We Work
+```
 
 # Sprint Deliverable
 

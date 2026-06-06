@@ -6,6 +6,7 @@ import Services from './components/Services';
 import About from './components/About';
 import TechStack from './components/TechStack';
 import RepresentativeEngagements from './components/RepresentativeEngagements';
+import HowWeWork from './components/HowWeWork';
 import './style.css';
 
 createRoot(document.getElementById('root')).render(
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')).render(
     <About />
     <TechStack />
     <RepresentativeEngagements />
+    <HowWeWork />
   </main>,
 );
 
