@@ -21,7 +21,7 @@ export default function TechStack() {
   return (
     <section
       id="tech-stack"
-      className="scroll-mt-24 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-20 pb-24 text-white"
+      className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-16 pb-24 text-white"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">

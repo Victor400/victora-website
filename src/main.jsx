@@ -9,7 +9,7 @@ import RepresentativeEngagements from './components/RepresentativeEngagements';
 import './style.css';
 
 createRoot(document.getElementById('root')).render(
-  <main>
+  <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
     <Header />
     <Hero />
     <Problems />
@@ -18,4 +18,18 @@ createRoot(document.getElementById('root')).render(
     <TechStack />
     <RepresentativeEngagements />
   </main>,
+);
+
+createRoot(document.getElementById('root')).render(
+  <>
+    <Header />
+    <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+      <Hero />
+      <Problems />
+      <Services />
+      <About />
+      <TechStack />
+      <CaseStudies />
+    </main>
+  </>,
 );
