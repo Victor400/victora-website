@@ -7,7 +7,7 @@ const navLinks = [
   { label: 'Tech Stack', href: '#tech-stack' },
   { label: 'Work', href: '#work' },
   { label: 'Insights', href: '#insights' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Contact', href: '#audit' },
 ];
 
 export default function Header() {
@@ -60,7 +60,7 @@ export default function Header() {
           href="#audit"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
-          Request Audit
+          Get In Touch
         </a>
 
         {/* Mobile Menu Button */}
@@ -130,7 +130,7 @@ export default function Header() {
               className="mt-4 rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white"
               onClick={() => setIsOpen(false)}
             >
-              Request Audit
+              Get in Touch
             </a>
           </div>
         </div>

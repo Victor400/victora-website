@@ -7,6 +7,7 @@ import About from './components/About';
 import TechStack from './components/TechStack';
 import RepresentativeEngagements from './components/RepresentativeEngagements';
 import HowWeWork from './components/HowWeWork';
+import AuditRequestForm from './components/AuditRequestForm';
 import './style.css';
 
 createRoot(document.getElementById('root')).render(
@@ -19,19 +20,6 @@ createRoot(document.getElementById('root')).render(
     <TechStack />
     <RepresentativeEngagements />
     <HowWeWork />
+    <AuditRequestForm />
   </main>,
-);
-
-createRoot(document.getElementById('root')).render(
-  <>
-    <Header />
-    <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
-      <Hero />
-      <Problems />
-      <Services />
-      <About />
-      <TechStack />
-      <CaseStudies />
-    </main>
-  </>,
 );

@@ -22,7 +22,7 @@ export default function Hero() {
               href="#audit"
               className="w-full max-w-[280px] rounded-lg bg-cyan-400 px-6 py-3 text-center font-semibold text-slate-950 transition hover:bg-cyan-300 sm:w-auto"
             >
-              Request System Audit
+              Discuss Your Project
             </a>
 
             <a
