@@ -29,16 +29,15 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 | US3.1 – About Section                       | ✅ Complete    |
 | US3.2 – TechStack Section                   | ✅ Complete    |
 | US4 – Projects & Representative Engagements | ✅ Completed   |
-| US5 – How We Work                           | ⏳ Not Started |
+| US5 – How We Work                           | ✅ Completed   |
 | US6 – Audit Request Form                    | ⏳ Not Started |
 | US7 – Footer                                | ⏳ Not Started |
 | US8 – Website QA & Release Readiness        | ⏳ Not Started |
 
 ## Sprint Progress
 
-Completed Stories: 7 / 11
+Completed Stories: 8 / 11
 
-```
 ✅ US0 Navigation Header
 ✅ US1 Hero Section
 ✅ US2 Problems We Solve
@@ -46,9 +45,11 @@ Completed Stories: 7 / 11
 ✅ US3.1 About Section
 ✅ US3.2 Tech Stack Section
 ✅ US4 Projects & Representative Engagements
+✅ US5 How We Work
 
-➡️ Current Focus: US5 – How We Work
-```
+➡️ Current Focus: US6 – Audit Request Form
+
+````
 
 # Sprint Deliverable
 
@@ -63,7 +64,7 @@ Home Page
 ├── How We Work
 ├── Audit Request Form
 └── Footer
-```
+````
 
 ---
 
@@ -272,21 +273,15 @@ Present outcome-focused service offerings that clearly communicate how Victora T
 
 # US5 – How We Work
 
-## Description
+## Status
 
-Explain Victora Technology's delivery process.
-
-## Tasks
-
-- Create process section
-- Add four delivery stages
-- Create responsive layout
+✅ Complete
 
 ## Acceptance Criteria
 
-- Four-step process visible
-- Clear progression shown
-- Responsive design
+- [x] Four-step process visible
+- [x] Clear progression shown
+- [x] Responsive design implemented
 
 ---
 
