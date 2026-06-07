@@ -62,10 +62,10 @@ function App() {
         <Hero />
         <Problems />
         <Services />
-        <About />
-        <TechStack />
         <RepresentativeEngagements />
         <HowWeWork />
+        <TechStack />
+        <About />
         <AuditRequestForm />
       </main>
       <Footer />

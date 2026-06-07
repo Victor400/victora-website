@@ -28,7 +28,7 @@ const steps = [
 export default function HowWeWork() {
   return (
     <section
-      id="process"
+      id="approach"
       className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-12 pb-24 text-white"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

@@ -3,10 +3,9 @@ import logo from '../assets/logo.png';
 
 const navLinks = [
   { label: 'Services', href: '#services' },
-  { label: 'About', href: '#about' },
-  { label: 'Tech Stack', href: '#tech-stack' },
+  { label: 'Approach', href: '#approach' },
   { label: 'Work', href: '#work' },
-  { label: 'Insights', href: '#insights' },
+  { label: 'About', href: '#about' },
   { label: 'Contact', href: '#audit' },
 ];
 
