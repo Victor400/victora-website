@@ -8,6 +8,7 @@ import TechStack from './components/TechStack';
 import RepresentativeEngagements from './components/RepresentativeEngagements';
 import HowWeWork from './components/HowWeWork';
 import AuditRequestForm from './components/AuditRequestForm';
+import Footer from './components/Footer';
 import './style.css';
 
 createRoot(document.getElementById('root')).render(
@@ -21,5 +22,6 @@ createRoot(document.getElementById('root')).render(
     <RepresentativeEngagements />
     <HowWeWork />
     <AuditRequestForm />
+    <Footer />
   </main>,
 );
