@@ -53,8 +53,8 @@ export default function CaseStudies() {
 
           <p className="mt-6 text-lg leading-8 text-slate-600">
             Examples of real projects and representative business scenarios that
-            demonstrate how Victora Technology approaches software delivery,
-            quality engineering, DevOps, and digital transformation.
+            demonstrate how Victora Software Technology Ltd. approaches software
+            delivery, quality engineering, DevOps, and digital transformation.
           </p>
         </div>
 

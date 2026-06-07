@@ -45,8 +45,8 @@ export default function AuditRequestForm() {
               Tell us about your project, business challenges, or technology
               goals. Whether you're looking to improve software quality,
               streamline delivery, modernise systems, or discuss a new
-              initiative, we'd be happy to explore how Victora Technology can
-              help.
+              initiative, we'd be happy to explore how Victora Software
+              Technology can help.
             </p>
           </div>
 
@@ -152,8 +152,8 @@ export default function AuditRequestForm() {
               {submitted && (
                 <p className="rounded-lg bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-700">
                   Thank you for your enquiry. Your request has been received
-                  successfully. A member of the Victora Technology team will
-                  review the information provided and respond as soon as
+                  successfully. A member of the Victora Software Technology team
+                  will review the information provided and respond as soon as
                   possible.
                 </p>
               )}

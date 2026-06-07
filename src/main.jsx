@@ -9,19 +9,68 @@ import RepresentativeEngagements from './components/RepresentativeEngagements';
 import HowWeWork from './components/HowWeWork';
 import AuditRequestForm from './components/AuditRequestForm';
 import Footer from './components/Footer';
+
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfUse from './pages/TermsOfUse';
+import CookiePolicy from './pages/CookiePolicy';
+
 import './style.css';
 
-createRoot(document.getElementById('root')).render(
-  <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
-    <Header />
-    <Hero />
-    <Problems />
-    <Services />
-    <About />
-    <TechStack />
-    <RepresentativeEngagements />
-    <HowWeWork />
-    <AuditRequestForm />
-    <Footer />
-  </main>,
-);
+function App() {
+  const path = window.location.pathname;
+
+  if (path === '/privacy-policy') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <PrivacyPolicy />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (path === '/terms-of-use') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <TermsOfUse />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (path === '/cookie-policy') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <CookiePolicy />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+      <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+        <Hero />
+        <Problems />
+        <Services />
+        <About />
+        <TechStack />
+        <RepresentativeEngagements />
+        <HowWeWork />
+        <AuditRequestForm />
+      </main>
+      <Footer />
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
