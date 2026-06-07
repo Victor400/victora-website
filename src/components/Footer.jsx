@@ -1,8 +1,8 @@
 const footerLinks = [
   { label: 'Services', href: '#services' },
-  { label: 'About', href: '#about' },
-  { label: 'Tech Stack', href: '#tech-stack' },
+  { label: 'Approach', href: '#approach' },
   { label: 'Work', href: '#work' },
+  { label: 'About', href: '#about' },
   { label: 'Contact', href: '#audit' },
 ];
 
@@ -25,7 +25,6 @@ export default function Footer() {
     <footer className="bg-slate-950 text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-20">
-          {/* Company Information */}
           <div className="lg:col-span-1">
             <h2 className="text-2xl font-extrabold tracking-tight">
               Victora Technology
@@ -45,7 +44,6 @@ export default function Footer() {
             </a>
           </div>
 
-          {/* Navigation */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-300">
               Navigation
@@ -65,7 +63,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Services */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-300">
               Services
@@ -80,7 +77,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Legal */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-300">
               Legal
@@ -101,7 +97,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Bar */}
         <div className="mt-12 border-t border-white/10 pt-6">
           <div className="flex flex-col gap-3 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Victora Software Technology Ltd. All rights reserved.</p>
