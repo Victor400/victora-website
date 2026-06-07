@@ -52,9 +52,9 @@ Helping organisations improve software quality, streamline delivery, modernise s
 ### Footer Navigation
 
 - Services
-- About
-- Tech Stack
+- Approach
 - Work
+- About
 - Contact
 
 ### Future Links
