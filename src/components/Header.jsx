@@ -2,11 +2,11 @@ import { useState } from 'react';
 import logo from '../assets/logo.png';
 
 const navLinks = [
-  { label: 'Services', href: '#services' },
-  { label: 'Approach', href: '#approach' },
-  { label: 'Work', href: '#work' },
-  { label: 'About', href: '#about' },
-  { label: 'Contact', href: '#audit' },
+  { label: 'Services', href: '/#services' },
+  { label: 'Approach', href: '/#approach' },
+  { label: 'Work', href: '/#work' },
+  { label: 'About', href: '/#about' },
+  { label: 'Contact', href: '/#audit' },
 ];
 
 export default function Header() {
@@ -53,7 +53,7 @@ export default function Header() {
         </div>
 
         <a
-          href="#audit"
+          href="/#audit"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
           Start a Conversation
@@ -121,7 +121,7 @@ export default function Header() {
 
             <div className="mt-4 flex justify-center">
               <a
-                href="#audit"
+                href="/#audit"
                 className="w-full rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:min-w-[240px]"
                 onClick={() => setIsOpen(false)}
               >
