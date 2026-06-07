@@ -19,7 +19,6 @@ export default function Header() {
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4 lg:px-8"
         aria-label="Main navigation"
       >
-        {/* Logo & Brand */}
         <a
           href="/"
           className="flex min-w-0 items-center gap-3 sm:gap-4"
@@ -42,7 +41,6 @@ export default function Header() {
           </div>
         </a>
 
-        {/* Desktop Navigation */}
         <div className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) => (
             <a
@@ -55,15 +53,13 @@ export default function Header() {
           ))}
         </div>
 
-        {/* Desktop CTA */}
         <a
           href="#audit"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
-          Get In Touch
+          Start a Conversation
         </a>
 
-        {/* Mobile Menu Button */}
         <button
           type="button"
           aria-label="Toggle navigation menu"
@@ -107,7 +103,6 @@ export default function Header() {
         </button>
       </nav>
 
-      {/* Mobile Navigation */}
       {isOpen && (
         <div
           id="mobile-navigation"
@@ -125,13 +120,15 @@ export default function Header() {
               </a>
             ))}
 
-            <a
-              href="#audit"
-              className="mt-4 rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white"
-              onClick={() => setIsOpen(false)}
-            >
-              Get in Touch
-            </a>
+            <div className="mt-4 flex justify-center">
+              <a
+                href="#audit"
+                className="w-full rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:min-w-[240px]"
+                onClick={() => setIsOpen(false)}
+              >
+                Start a Conversation
+              </a>
+            </div>
           </div>
         </div>
       )}

@@ -52,7 +52,17 @@ export default function AuditRequestForm() {
 
           <form
             onSubmit={handleSubmit}
-            className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm sm:p-8"
+            className="
+              rounded-3xl
+              border
+              border-slate-200
+              bg-gradient-to-br
+              from-white
+              to-slate-50
+              p-5
+              shadow-sm
+              sm:p-8
+            "
           >
             <div className="space-y-5">
               <div>
@@ -115,12 +125,29 @@ export default function AuditRequestForm() {
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-slate-950 px-6 py-3 font-semibold text-white transition hover:bg-slate-800"
-              >
-                Request a Consultation
-              </button>
+              <div className="flex justify-center pt-2">
+                <button
+                  type="submit"
+                  className="
+                    w-full
+                    rounded-lg
+                    bg-slate-950
+                    px-6
+                    py-3
+                    text-sm
+                    font-semibold
+                    text-white
+                    transition
+                    hover:bg-slate-800
+                    sm:w-auto
+                    sm:min-w-[220px]
+                    sm:px-8
+                    sm:text-base
+                  "
+                >
+                  Send Enquiry
+                </button>
+              </div>
 
               {submitted && (
                 <p className="rounded-lg bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-700">
