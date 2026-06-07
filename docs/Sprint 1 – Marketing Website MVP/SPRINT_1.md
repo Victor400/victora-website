@@ -30,13 +30,13 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 | US3.2 – TechStack Section                   | ✅ Complete    |
 | US4 – Projects & Representative Engagements | ✅ Completed   |
 | US5 – How We Work                           | ✅ Completed   |
-| US6 – Audit Request Form                    | ⏳ Not Started |
+| US6 – Audit Request Form                    | ✅ Not Started |
 | US7 – Footer                                | ⏳ Not Started |
 | US8 – Website QA & Release Readiness        | ⏳ Not Started |
 
 ## Sprint Progress
 
-Completed Stories: 8 / 11
+Completed Stories: 9 / 11
 
 ✅ US0 Navigation Header
 ✅ US1 Hero Section
@@ -46,8 +46,9 @@ Completed Stories: 8 / 11
 ✅ US3.2 Tech Stack Section
 ✅ US4 Projects & Representative Engagements
 ✅ US5 How We Work
+✅ US6 Audit Request Form
 
-➡️ Current Focus: US6 – Audit Request Form
+➡️ Current Focus: US7 – Footer
 
 ````
 
@@ -287,23 +288,19 @@ Present outcome-focused service offerings that clearly communicate how Victora T
 
 # US6 – Audit Request Form
 
-## Description
+## Status
 
-Create a lead capture form for future backend integration.
-
-## Tasks
-
-- Name field
-- Email field
-- Message field
-- Submit button
-- Client-side validation
+✅ Complete
 
 ## Acceptance Criteria
 
-- Required fields validated
-- Form submission available
-- Ready for backend integration
+- [x] Name field implemented
+- [x] Email field implemented
+- [x] Message field implemented
+- [x] Submit button implemented
+- [x] Client-side validation enabled
+- [x] Form submission available
+- [x] Ready for backend integration
 
 ---
 
