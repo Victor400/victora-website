@@ -20,13 +20,13 @@ export default function Header() {
       >
         <a
           href="/"
-          className="flex min-w-0 items-center gap-3 sm:gap-4"
+          className="group flex min-w-0 items-center gap-3 transition-transform duration-300 ease-out hover:scale-[1.03] sm:gap-4"
           aria-label="Victora Technology home"
         >
           <img
             src={logo}
             alt="Victora Technology logo"
-            className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14"
+            className="h-10 w-10 shrink-0 object-contain transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:drop-shadow-[0_0_12px_rgba(34,211,238,0.45)] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
           />
 
           <div className="min-w-0 leading-tight">
