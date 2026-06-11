@@ -1,0 +1,78 @@
+import { createRoot } from 'react-dom/client';
+import Header from './components/Header';
+import Hero from './components/Hero';
+import Problems from './components/Problems';
+import Services from './components/Services';
+import About from './components/About';
+import TechStack from './components/TechStack';
+import RepresentativeEngagements from './components/RepresentativeEngagements';
+import HowWeWork from './components/HowWeWork';
+import AuditRequestForm from './components/AuditRequestForm';
+import Footer from './components/Footer';
+
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfUse from './pages/TermsOfUse';
+import CookiePolicy from './pages/CookiePolicy';
+
+import './style.css';
+
+function App() {
+  const path = window.location.pathname;
+
+  if (path === '/privacy-policy') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <PrivacyPolicy />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (path === '/terms-of-use') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <TermsOfUse />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (path === '/cookie-policy') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <CookiePolicy />
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+
+      <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+        <Hero />
+        <Problems />
+        <Services />
+        <RepresentativeEngagements />
+        <HowWeWork />
+        <About />
+        <TechStack />
+        <AuditRequestForm />
+      </main>
+
+      <Footer />
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);

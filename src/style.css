@@ -1,1 +1,12 @@
 @import 'tailwindcss';
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 70px;
+}
+
+html,
+body,
+#root {
+  overflow-x: hidden;
+}
