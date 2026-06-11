@@ -20,10 +20,10 @@ export default function Hero() {
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <a
-              href="#audit"
+              href="#contact"
               className="w-full max-w-[280px] rounded-lg bg-cyan-400 px-6 py-3 text-center font-semibold text-slate-950 transition hover:bg-cyan-300 sm:w-auto"
             >
-              Discuss Your Project
+              Request a Technology Review
             </a>
 
             <a

@@ -145,7 +145,7 @@ export default function CaseStudies() {
 
         <div className="mt-10 text-center">
           <a
-            href="#audit"
+            href="#contact"
             className="inline-flex rounded-lg bg-slate-950 px-6 py-3 font-semibold text-white transition hover:bg-slate-800"
           >
             Discuss Your Requirements
