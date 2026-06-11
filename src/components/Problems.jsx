@@ -1,33 +1,33 @@
 const problems = [
   {
-    title: 'Projects take longer than expected',
+    title: 'Software defects impact customer experience',
     description:
-      'Delays and missed deadlines can slow growth, frustrate customers, and increase delivery costs.',
+      'Quality issues can reduce customer confidence, increase support costs, and affect business reputation.',
   },
   {
-    title: 'Software issues reach customers',
+    title: 'Delivery processes are slow and inefficient',
     description:
-      'Unexpected problems can damage trust, create support pressure, and affect your reputation.',
+      'Manual workflows and inefficient release practices can delay projects and slow business growth.',
   },
   {
-    title: 'Manual processes waste valuable time',
+    title: 'Systems become difficult to scale',
     description:
-      'Teams lose hours on repetitive work that could be automated or improved.',
+      'As organisations grow, existing systems may struggle to support increasing demand and operational complexity.',
   },
   {
-    title: 'Systems struggle as the business grows',
+    title: 'Operational costs continue to increase',
     description:
-      'What worked before may become slow, unreliable, or difficult to manage as demand increases.',
+      'Inefficient technology, duplicated effort, and outdated processes can quietly reduce profitability.',
   },
   {
-    title: 'Poor visibility into delivery progress',
+    title: 'Limited visibility into progress and risk',
     description:
-      'Without clear reporting, it becomes harder to understand progress, risks, and priorities.',
+      'Without clear reporting and quality controls, it becomes difficult to make informed business decisions.',
   },
   {
-    title: 'Operational costs keep rising',
+    title: 'Legacy processes restrict innovation',
     description:
-      'Inefficient systems and workflows can quietly increase costs and reduce profitability.',
+      'Businesses relying on manual or outdated systems often miss opportunities to improve efficiency and competitiveness.',
   },
 ];
 
@@ -40,17 +40,17 @@ export default function Problems() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-cyan-600">
-            Problems We Solve
+            Challenges We Help Address
           </p>
 
           <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl">
-            Business challenges should not slow your growth
+            Technology challenges should not limit business growth
           </h2>
 
           <p className="mt-6 text-lg leading-8 text-slate-600">
-            Victora Technology helps organisations remove the barriers that
-            affect delivery, reliability, customer trust, and operational
-            efficiency.
+            Victora Technology helps organisations improve software quality,
+            delivery performance, operational efficiency, and technology
+            reliability through practical engineering and consultancy services.
           </p>
         </div>
 

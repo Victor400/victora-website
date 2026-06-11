@@ -8,7 +8,8 @@ export default function Hero() {
           </span>
 
           <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            Build Reliable Software Systems That Scale With Your Business
+            Technology Solutions Designed to Improve Reliability, Efficiency,
+            and Growth
           </h1>
 
           <p className="mt-6 text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">

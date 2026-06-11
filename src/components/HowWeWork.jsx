@@ -3,25 +3,25 @@ const steps = [
     number: '01',
     title: 'Discovery',
     description:
-      'We take time to understand your goals, challenges, systems, and priorities so we can identify where the greatest value can be delivered.',
+      'We understand your business objectives, technical challenges, and operational constraints.',
   },
   {
     number: '02',
     title: 'Assessment',
     description:
-      'We review current processes, technology, and delivery practices to uncover risks, gaps, and opportunities for improvement.',
+      'We review your systems, processes, and delivery practices to identify risks, gaps, and improvement opportunities.',
   },
   {
     number: '03',
-    title: 'Implementation',
+    title: 'Delivery',
     description:
-      'We deliver agreed solutions with a focus on quality, reliability, efficiency, and long-term business value.',
+      'We implement practical solutions focused on quality, reliability, efficiency, and measurable business value.',
   },
   {
     number: '04',
     title: 'Support & Optimisation',
     description:
-      'We continue to support, improve, and optimise systems so your business can scale with confidence.',
+      'We provide ongoing support, improvement, and optimisation so your systems can scale with confidence.',
   },
 ];
 

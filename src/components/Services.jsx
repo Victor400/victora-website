@@ -2,32 +2,32 @@ const services = [
   {
     title: 'QA & Quality Engineering',
     description:
-      'Reduce costly defects, improve reliability, and deliver better experiences for customers.',
+      'Improve software reliability, reduce delivery risk, and strengthen customer confidence through structured testing, automation, and quality engineering practices.',
   },
   {
     title: 'DevOps & Cloud Delivery',
     description:
-      'Accelerate delivery cycles, improve operational efficiency, and support business growth.',
+      'Increase deployment efficiency, improve operational resilience, and optimise infrastructure through modern DevOps, cloud, and automation practices.',
   },
   {
     title: 'Web Development',
     description:
-      'Build modern digital platforms that help attract customers and support business objectives.',
+      'Design and build secure, scalable digital platforms that improve customer experiences and support business growth.',
   },
   {
     title: 'Digital Transformation',
     description:
-      'Modernise processes and technology to improve productivity and long-term scalability.',
+      'Modernise business processes and systems to improve efficiency, reduce manual effort, and create a foundation for future growth.',
   },
   {
     title: 'Maintenance & Support',
     description:
-      'Keep critical systems secure, reliable, and performing at their best.',
+      'Keep critical systems secure, reliable, and performing effectively through proactive monitoring, updates, and ongoing support.',
   },
   {
     title: 'Technical Consultancy',
     description:
-      'Gain expert guidance to make informed technology decisions and reduce delivery risks.',
+      'Receive independent technology advice, system reviews, and practical recommendations that support informed decision-making and reduce operational risk.',
   },
 ];
 
@@ -35,7 +35,7 @@ export default function Services() {
   return (
     <section
       id="services"
-      className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-12 pb-20 text-white"
+      className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-12 pb-24 text-white"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
@@ -44,12 +44,13 @@ export default function Services() {
           </span>
 
           <h2 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            Technology services focused on business outcomes
+            Engineering and consultancy services that support business growth
           </h2>
 
           <p className="mt-6 text-lg leading-8 text-slate-300">
-            Helping organisations improve software quality, streamline delivery,
-            reduce risk, and scale with confidence.
+            Victora Technology helps organisations improve software quality,
+            streamline delivery, modernise systems, and reduce operational risk
+            through practical engineering expertise and technology consultancy.
           </p>
         </div>
 
@@ -57,21 +58,7 @@ export default function Services() {
           {services.map((service) => (
             <article
               key={service.title}
-              className="
-                rounded-2xl
-                border border-white/10
-                bg-white/10
-                p-6
-                shadow-lg
-                backdrop-blur
-                transition-all
-                duration-300
-                hover:-translate-y-1
-                hover:border-cyan-300/40
-                hover:bg-white/15
-                hover:shadow-lg
-                hover:shadow-cyan-500/10
-              "
+              className="rounded-2xl border border-white/10 bg-white/10 p-6 shadow-lg backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-cyan-300/40 hover:bg-white/15 hover:shadow-lg hover:shadow-cyan-500/10"
             >
               <div className="mb-5 h-1 w-12 rounded-full bg-cyan-300" />
 
@@ -82,6 +69,14 @@ export default function Services() {
               </p>
             </article>
           ))}
+        </div>
+
+        <div className="mt-12 rounded-2xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur">
+          <p className="text-lg leading-8 text-slate-300">
+            Our focus is not simply implementing technology. Every engagement is
+            designed to improve reliability, efficiency, delivery performance,
+            and measurable business outcomes.
+          </p>
         </div>
       </div>
     </section>

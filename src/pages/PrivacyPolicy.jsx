@@ -32,7 +32,7 @@ const sections = [
   {
     title: '7. Your Rights',
     content:
-      'Under UK GDPR, you may request access, correction, deletion, restriction, objection, or transfer of your personal information. Requests can be sent to contact@victoratechnology.com.',
+      'Under UK GDPR, you may request access, correction, deletion, restriction, objection, or transfer of your personal information. Requests can be sent to contact@victora-technology.com.',
   },
   {
     title: '8. Cookies',
@@ -103,13 +103,13 @@ export default function PrivacyPolicy() {
               </p>
 
               <a
-                href="mailto:contact@victoratechnology.com"
+                href="mailto:contact@victora-technology.com"
                 className="font-medium text-cyan-700 transition hover:text-cyan-600"
               >
-                contact@victoratechnology.com
+                contact@victora-technology.com
               </a>
 
-              <p className="text-slate-600">victoratechnology.com</p>
+              <p className="text-slate-600">victora-technology.com</p>
             </div>
           </section>
         </div>

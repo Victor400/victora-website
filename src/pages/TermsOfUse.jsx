@@ -146,13 +146,13 @@ export default function TermsOfUse() {
               </p>
 
               <a
-                href="mailto:contact@victoratechnology.com"
+                href="mailto:contact@victora-technology.com"
                 className="font-medium text-cyan-700 transition hover:text-cyan-600"
               >
-                contact@victoratechnology.com
+                contact@victora-technology.com
               </a>
 
-              <p className="text-slate-600">victoratechnology.com</p>
+              <p className="text-slate-600">victora-technology.com</p>
             </div>
           </section>
         </div>

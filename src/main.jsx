@@ -58,16 +58,18 @@ function App() {
   return (
     <>
       <Header />
+
       <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
         <Hero />
         <Problems />
         <Services />
         <RepresentativeEngagements />
         <HowWeWork />
-        <TechStack />
         <About />
+        <TechStack />
         <AuditRequestForm />
       </main>
+
       <Footer />
     </>
   );

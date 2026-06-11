@@ -3,10 +3,11 @@ import logo from '../assets/logo.png';
 
 const navLinks = [
   { label: 'Services', href: '/#services' },
+  { label: 'Challenges', href: '/#problems' },
   { label: 'Approach', href: '/#approach' },
   { label: 'Work', href: '/#work' },
   { label: 'About', href: '/#about' },
-  { label: 'Contact', href: '/#audit' },
+  { label: 'Contact', href: '/#contact' },
 ];
 
 export default function Header() {
@@ -53,10 +54,10 @@ export default function Header() {
         </div>
 
         <a
-          href="/#audit"
+          href="/#contact"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
-          Start a Conversation
+          Request Technology Review
         </a>
 
         <button
@@ -121,11 +122,11 @@ export default function Header() {
 
             <div className="mt-4 flex justify-center">
               <a
-                href="/#audit"
+                href="/#contact"
                 className="w-full rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:min-w-[240px]"
                 onClick={() => setIsOpen(false)}
               >
-                Start a Conversation
+                Request Technology Review
               </a>
             </div>
           </div>
