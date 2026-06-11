@@ -2,35 +2,34 @@ const services = [
   {
     title: 'QA & Quality Engineering',
     description:
-      'Improve software reliability, reduce delivery risk, and strengthen customer confidence through structured testing, automation, and quality engineering practices.',
+      'Improve software quality, reduce delivery risk, and increase confidence through testing, automation, and quality engineering practices.',
   },
   {
     title: 'DevOps & Cloud Delivery',
     description:
-      'Increase deployment efficiency, improve operational resilience, and optimise infrastructure through modern DevOps, cloud, and automation practices.',
+      'Accelerate software delivery, improve operational resilience, and optimise cloud infrastructure through modern DevOps practices.',
   },
   {
     title: 'Web Development',
     description:
-      'Design and build secure, scalable digital platforms that improve customer experiences and support business growth.',
+      'Design and build secure, scalable web applications that improve customer experiences and support business growth.',
   },
   {
     title: 'Digital Transformation',
     description:
-      'Modernise business processes and systems to improve efficiency, reduce manual effort, and create a foundation for future growth.',
+      'Modernise systems and business processes to increase efficiency, reduce manual effort, and enable future growth.',
   },
   {
     title: 'Maintenance & Support',
     description:
-      'Keep critical systems secure, reliable, and performing effectively through proactive monitoring, updates, and ongoing support.',
+      'Protect critical business systems through proactive monitoring, updates, backups, and ongoing technical support.',
   },
   {
     title: 'Technical Consultancy',
     description:
-      'Receive independent technology advice, system reviews, and practical recommendations that support informed decision-making and reduce operational risk.',
+      'Receive independent technology guidance, system reviews, and practical recommendations that support better business decisions.',
   },
 ];
-
 export default function Services() {
   return (
     <section

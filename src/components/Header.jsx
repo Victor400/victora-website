@@ -5,7 +5,7 @@ const navLinks = [
   { label: 'Services', href: '/#services' },
   { label: 'Challenges', href: '/#problems' },
   { label: 'Approach', href: '/#approach' },
-  { label: 'Work', href: '/#work' },
+  { label: 'Case Studies', href: '/#work' },
   { label: 'About', href: '/#about' },
   { label: 'Contact', href: '/#contact' },
 ];
@@ -20,7 +20,7 @@ export default function Header() {
         aria-label="Main navigation"
       >
         <a
-          href="/"
+          href="/#top"
           className="group flex min-w-0 items-center gap-3 transition-transform duration-300 ease-out hover:scale-[1.03] sm:gap-4"
           aria-label="Victora Technology home"
         >
@@ -57,7 +57,7 @@ export default function Header() {
           href="/#contact"
           className="hidden rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 lg:inline-flex"
         >
-          Request Technology Review
+          Request Free Technology Review
         </a>
 
         <button
@@ -126,7 +126,7 @@ export default function Header() {
                 className="w-full rounded-lg bg-slate-950 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:min-w-[240px]"
                 onClick={() => setIsOpen(false)}
               >
-                Request Technology Review
+                Request Free Technology Review
               </a>
             </div>
           </div>

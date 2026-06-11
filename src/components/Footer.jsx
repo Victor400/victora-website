@@ -4,7 +4,7 @@ const navLinks = [
   { label: 'Services', href: '/#services' },
   { label: 'Challenges', href: '/#problems' },
   { label: 'Approach', href: '/#approach' },
-  { label: 'Work', href: '/#work' },
+  { label: 'Case Studies', href: '/#work' },
   { label: 'About', href: '/#about' },
   { label: 'Contact', href: '/#contact' },
 ];
@@ -43,7 +43,7 @@ export default function Footer() {
               href="/#contact"
               className="mt-6 inline-flex rounded-lg bg-cyan-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400"
             >
-              Request Technology Review
+              Request Free Technology Review
             </a>
           </div>
 
