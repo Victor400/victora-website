@@ -5,8 +5,8 @@ import Problems from './components/Problems';
 import Services from './components/Services';
 import About from './components/About';
 import TechStack from './components/TechStack';
-import RepresentativeEngagements from './components/RepresentativeEngagements';
 import HowWeWork from './components/HowWeWork';
+import RepresentativeEngagements from './components/RepresentativeEngagements';
 import AuditRequestForm from './components/AuditRequestForm';
 import Footer from './components/Footer';
 
@@ -57,14 +57,16 @@ function App() {
 
   return (
     <>
+      <div id="top"></div>
+
       <Header />
 
       <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
         <Hero />
         <Problems />
         <Services />
-        <RepresentativeEngagements />
         <HowWeWork />
+        <RepresentativeEngagements />
         <About />
         <TechStack />
         <AuditRequestForm />
