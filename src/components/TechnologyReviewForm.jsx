@@ -6,8 +6,9 @@ const initialForm = {
   company: '',
   website: '',
   service: '',
-  urgency: '',
-  message: '',
+  timeline: '',
+  budget: '',
+  challenge: '',
 };
 
 export default function TechnologyReviewForm() {
@@ -132,7 +133,7 @@ export default function TechnologyReviewForm() {
                     htmlFor="website"
                     className="block text-sm font-semibold text-slate-700"
                   >
-                    Website / System URL
+                    Company Website (Optional)
                   </label>
 
                   <input
@@ -142,7 +143,7 @@ export default function TechnologyReviewForm() {
                     value={formData.website}
                     onChange={handleChange}
                     className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
-                    placeholder="https://example.com"
+                    placeholder="https://yourcompany.com"
                   />
                 </div>
               </div>
@@ -153,7 +154,7 @@ export default function TechnologyReviewForm() {
                     htmlFor="service"
                     className="block text-sm font-semibold text-slate-700"
                   >
-                    What do you need help with?
+                    Primary Area of Interest
                   </label>
 
                   <select
@@ -165,59 +166,83 @@ export default function TechnologyReviewForm() {
                     className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
                   >
                     <option value="">Select an option</option>
-                    <option value="qa">QA & Quality Engineering</option>
+                    <option value="qa">Software Quality & Testing</option>
                     <option value="devops">DevOps & Cloud Delivery</option>
-                    <option value="web-development">Web Development</option>
-                    <option value="digital-transformation">
+                    <option value="web_dev">Web Development</option>
+                    <option value="digital_transformation">
                       Digital Transformation
                     </option>
-                    <option value="maintenance-support">
-                      Maintenance & Support
-                    </option>
-                    <option value="technical-consultancy">
-                      Technical Consultancy
-                    </option>
+                    <option value="maintenance">Maintenance & Support</option>
+                    <option value="consultancy">Technology Consultancy</option>
+                    <option value="other">Not Sure Yet</option>
                   </select>
                 </div>
 
                 <div>
                   <label
-                    htmlFor="urgency"
+                    htmlFor="timeline"
                     className="block text-sm font-semibold text-slate-700"
                   >
-                    How urgent is this?
+                    Project Timeline
                   </label>
 
                   <select
-                    id="urgency"
-                    name="urgency"
+                    id="timeline"
+                    name="timeline"
                     required
-                    value={formData.urgency}
+                    value={formData.timeline}
                     onChange={handleChange}
                     className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
                   >
-                    <option value="">Select urgency</option>
-                    <option value="urgent">Urgent: 1–2 weeks</option>
-                    <option value="soon">Soon: 1–2 months</option>
-                    <option value="exploring">Exploring options</option>
+                    <option value="">Select timeline</option>
+                    <option value="immediate">Immediately</option>
+                    <option value="1_3_months">1–3 Months</option>
+                    <option value="3_6_months">3–6 Months</option>
+                    <option value="6_plus_months">6+ Months</option>
+                    <option value="not_sure">Not Sure</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label
-                  htmlFor="message"
+                  htmlFor="budget"
+                  className="block text-sm font-semibold text-slate-700"
+                >
+                  Estimated Budget
+                </label>
+
+                <select
+                  id="budget"
+                  name="budget"
+                  required
+                  value={formData.budget}
+                  onChange={handleChange}
+                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                >
+                  <option value="">Select budget</option>
+                  <option value="under_5k">Under £5,000</option>
+                  <option value="5_10k">£5,000–£10,000</option>
+                  <option value="10_25k">£10,000–£25,000</option>
+                  <option value="25k_plus">£25,000+</option>
+                  <option value="not_sure">Not Sure</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="challenge"
                   className="block text-sm font-semibold text-slate-700"
                 >
                   Tell us about your challenge
                 </label>
 
                 <textarea
-                  id="message"
-                  name="message"
+                  id="challenge"
+                  name="challenge"
                   required
                   rows="5"
-                  value={formData.message}
+                  value={formData.challenge}
                   onChange={handleChange}
                   className="mt-2 w-full resize-none rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
                   placeholder="Briefly describe your system, project, challenge, or business goal..."

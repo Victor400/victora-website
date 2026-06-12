@@ -4,18 +4,19 @@ export default function Hero() {
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-4xl text-center">
           <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-200 sm:text-sm">
-            Victora Software Technology
+            Victora Technology
           </span>
+
           <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            Helping Organisations Improve Software Quality, Delivery
-            Performance, and Business Growth
+            Helping Organisations Improve Software Quality, Accelerate Delivery,
+            and Drive Business Growth
           </h1>
 
           <p className="mt-6 text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
-            We help businesses reduce delivery risk, improve operational
+            We help organisations reduce delivery risk, improve operational
             efficiency, modernise technology platforms, and build reliable
-            software through quality engineering, DevOps, cloud solutions, and
-            digital transformation expertise.
+            software through quality engineering, DevOps, cloud delivery, and
+            digital transformation services.
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
