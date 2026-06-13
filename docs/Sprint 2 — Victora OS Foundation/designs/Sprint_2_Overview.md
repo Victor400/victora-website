@@ -15,8 +15,8 @@ Transform the Victora Technology website from a marketing site into a lead acqui
 | US2.3 | Build Lead API Endpoint              | ✅ Complete |
 | US2.4 | Enable Django Admin Lead Dashboard   | ✅ Complete |
 | US2.5 | Prepare System for SaaS Expansion    | ✅ Complete |
-| US2.6 | Connect Frontend Form to Backend API | 🔄 Next     |
-| US2.7 | Lead Scoring Engine                  | ⏳ Pending  |
+| US2.6 | Connect Frontend Form to Backend API | ✅ Complete |
+| US2.7 | Lead Scoring Engine                  | 🔄 Next     |
 | US2.8 | Lead Qualification Questions         | ⏳ Pending  |
 | US2.9 | Lead Status Workflow                 | ⏳ Pending  |
 
@@ -99,29 +99,42 @@ Django Admin Dashboard
 
 ---
 
+## Completed Deliverables
+
+### US2.6 – Connect Frontend Form to Backend API
+
+- React form integrated with Django API
+- Fetch API implemented
+- Loading states implemented
+- Success handling implemented
+- Error handling implemented
+- Form reset functionality implemented
+- End-to-end lead capture operational
+
+---
+
 ## Sprint Completion
 
 | Metric                     | Progress    |
 | -------------------------- | ----------- |
-| Stories Completed          | 5 / 9       |
-| Sprint Completion          | 56%         |
+| Stories Completed          | 6 / 9       |
+| Sprint Completion          | 67%         |
 | Backend Foundation         | ✅ Complete |
 | Lead Management Foundation | ✅ Complete |
 | SaaS Foundation            | ✅ Complete |
+| Lead Capture Workflow      | ✅ Complete |
 
 ---
 
 ## Next Story
 
-### US2.6 – Connect Frontend Form to Backend API
+### US2.7 – Lead Scoring Engine
 
 Objectives:
 
-- Replace `console.log()` submission
-- Connect React form to Django API
-- Handle loading states
-- Handle success responses
-- Handle error responses
-- Persist leads directly to database
+- Calculate lead score automatically
+- Categorise leads by opportunity level
+- Display score in Django Admin
+- Support future lead prioritisation
 
-This story will activate the complete end-to-end lead capture flow for Victora Technology.
+The platform now captures real leads and is ready for automated lead qualification and scoring.
