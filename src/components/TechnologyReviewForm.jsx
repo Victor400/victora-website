@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const API_URL = 'http://127.0.0.1:8000/api/leads/';
+
 const initialForm = {
   name: '',
   email: '',
@@ -13,7 +15,9 @@ const initialForm = {
 
 export default function TechnologyReviewForm() {
   const [formData, setFormData] = useState(initialForm);
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -24,13 +28,45 @@ export default function TechnologyReviewForm() {
     }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setSubmitted(true);
 
-    console.log('Technology review request submitted:', formData);
+    setIsSubmitting(true);
+    setSuccessMessage('');
+    setErrorMessage('');
 
-    setFormData(initialForm);
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setErrorMessage(
+          data?.errors
+            ? 'Please check the form and try again.'
+            : 'Something went wrong. Please try again.',
+        );
+        return;
+      }
+
+      setSuccessMessage(
+        'Thank you. Your technology review request has been submitted successfully.',
+      );
+
+      setFormData(initialForm);
+    } catch {
+      setErrorMessage(
+        'Unable to submit your request. Please check your connection and try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -252,16 +288,22 @@ export default function TechnologyReviewForm() {
               <div className="flex justify-center pt-2">
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:min-w-[220px] sm:px-8 sm:text-base"
+                  disabled={isSubmitting}
+                  className="w-full rounded-lg bg-slate-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[220px] sm:px-8 sm:text-base"
                 >
-                  Request Review
+                  {isSubmitting ? 'Submitting...' : 'Request Review'}
                 </button>
               </div>
 
-              {submitted && (
+              {successMessage && (
                 <p className="rounded-lg bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-700">
-                  Thank you. Your technology review request has been received.
-                  We’ll review the information and respond shortly.
+                  {successMessage}
+                </p>
+              )}
+
+              {errorMessage && (
+                <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                  {errorMessage}
                 </p>
               )}
             </div>
