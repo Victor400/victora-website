@@ -16,20 +16,71 @@ class LeadAdmin(admin.ModelAdmin):
         "status",
         "created_at",
     )
+
     list_filter = (
+        "status",
         "service",
         "timeline",
         "budget",
-        "status",
         "created_at",
     )
+
     search_fields = (
         "name",
         "email",
         "company",
         "challenge",
     )
+
     readonly_fields = (
+        "lead_score",
         "created_at",
         "updated_at",
+    )
+
+    ordering = ("-created_at",)
+
+    list_per_page = 25
+
+    fieldsets = (
+        (
+            "Lead Contact Details",
+            {
+                "fields": (
+                    "name",
+                    "email",
+                    "company",
+                    "website",
+                )
+            },
+        ),
+        (
+            "Technology Review Details",
+            {
+                "fields": (
+                    "service",
+                    "timeline",
+                    "budget",
+                    "challenge",
+                )
+            },
+        ),
+        (
+            "Lead Management",
+            {
+                "fields": (
+                    "lead_score",
+                    "status",
+                )
+            },
+        ),
+        (
+            "System Information",
+            {
+                "fields": (
+                    "created_at",
+                    "updated_at",
+                )
+            },
+        ),
     )
