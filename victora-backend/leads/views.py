@@ -1,3 +1,4 @@
+
 from django.shortcuts import render
 
 # Create your views here.
@@ -5,12 +6,13 @@ from django.shortcuts import render
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from .validators import validate_lead_submission
 from .serializers import LeadSerializer
 
 
 class LeadCreateView(APIView):
     def post(self, request):
+        validate_lead_submission(request.data)
         serializer = LeadSerializer(data=request.data)
 
         if serializer.is_valid():
