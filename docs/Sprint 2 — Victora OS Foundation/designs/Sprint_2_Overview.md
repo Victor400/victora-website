@@ -16,8 +16,8 @@ Transform the Victora Technology website from a marketing site into a lead acqui
 | US2.4 | Enable Django Admin Lead Dashboard   | ✅ Complete |
 | US2.5 | Prepare System for SaaS Expansion    | ✅ Complete |
 | US2.6 | Connect Frontend Form to Backend API | ✅ Complete |
-| US2.7 | Lead Scoring Engine                  | 🔄 Next     |
-| US2.8 | Lead Qualification Questions         | ⏳ Pending  |
+| US2.7 | Lead Scoring Engine                  | ✅ Complete |
+| US2.8 | Lead Qualification Questions         | 🔄 Next     |
 | US2.9 | Lead Status Workflow                 | ⏳ Pending  |
 
 ---
@@ -71,6 +71,38 @@ Transform the Victora Technology website from a marketing site into a lead acqui
   - Subscription management
   - Multi-tenant architecture
 
+### US2.6 – Connect Frontend Form to Backend API
+
+- React form integrated with Django API
+- Fetch API implemented
+- Loading states implemented
+- Success handling implemented
+- Error handling implemented
+- Form reset functionality implemented
+- End-to-end lead capture operational
+
+### US2.7 – Lead Scoring Engine
+
+- Automatic lead score calculation implemented
+- Lead score stored in database
+- Lead temperature assignment implemented
+
+  - Cold
+  - Warm
+  - Hot
+
+- Lead category assignment implemented
+
+  - Low Priority
+  - Medium Priority
+  - High Priority
+  - Qualified Opportunity
+
+- Scoring logic moved into backend service layer
+- Automatic recalculation on lead update
+- Django Admin enhanced with scoring insights
+- Lead prioritisation framework established
+
 ---
 
 ## Current Architecture
@@ -88,7 +120,7 @@ REST API (/api/leads/)
 Validation Layer
         │
         ▼
-Service Layer
+Lead Scoring Service
         │
         ▼
 Lead Model
@@ -99,17 +131,40 @@ Django Admin Dashboard
 
 ---
 
-## Completed Deliverables
+## Business Capabilities Delivered
 
-### US2.6 – Connect Frontend Form to Backend API
+### Lead Capture
 
-- React form integrated with Django API
-- Fetch API implemented
-- Loading states implemented
-- Success handling implemented
-- Error handling implemented
-- Form reset functionality implemented
-- End-to-end lead capture operational
+- Technology Review form
+- API integration
+- Database persistence
+- Error handling
+- Success feedback
+
+### Lead Management
+
+- Django Admin Dashboard
+- Search
+- Filtering
+- Status tracking
+
+### Lead Qualification
+
+- Automated lead scoring
+- Lead temperature assignment
+- Lead category assignment
+- Opportunity prioritisation
+
+### SaaS Foundations
+
+- Service layer architecture
+- Validation layer architecture
+- REST API structure
+- Environment configuration management
+- Future CRM readiness
+- Future authentication readiness
+- Future multi-tenant readiness
+- Future subscription readiness
 
 ---
 
@@ -117,24 +172,46 @@ Django Admin Dashboard
 
 | Metric                     | Progress    |
 | -------------------------- | ----------- |
-| Stories Completed          | 6 / 9       |
-| Sprint Completion          | 67%         |
+| Stories Completed          | 7 / 9       |
+| Sprint Completion          | 78%         |
 | Backend Foundation         | ✅ Complete |
 | Lead Management Foundation | ✅ Complete |
 | SaaS Foundation            | ✅ Complete |
 | Lead Capture Workflow      | ✅ Complete |
+| Lead Scoring Engine        | ✅ Complete |
 
 ---
 
-## Next Story
+## Remaining Stories
 
-### US2.7 – Lead Scoring Engine
+### US2.8 – Lead Qualification Questions
 
 Objectives:
 
-- Calculate lead score automatically
-- Categorise leads by opportunity level
-- Display score in Django Admin
-- Support future lead prioritisation
+- Capture additional qualification data
+- Improve lead scoring accuracy
+- Support opportunity qualification
+- Enhance lead prioritisation
+- Prepare for CRM integration
 
-The platform now captures real leads and is ready for automated lead qualification and scoring.
+### US2.9 – Lead Status Workflow
+
+Objectives:
+
+- Implement lead lifecycle tracking
+- Support sales pipeline management
+- Improve lead visibility
+- Enable workflow automation
+- Prepare for CRM-style functionality
+
+---
+
+## Sprint Outcome
+
+Upon completion of Sprint 2, Victora Technology will have evolved from a marketing website into a functional Lead Acquisition and Lead Management Platform capable of:
+
+- Capturing enquiries
+- Qualifying prospects
+- Scoring opportunities
+- Managing lead workflows
+- Supporting future SaaS expansion
