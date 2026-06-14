@@ -1,7 +1,7 @@
 from django.db import models
 
-class Lead(models.Model):
 
+class Lead(models.Model):
     class Service(models.TextChoices):
         QA = "qa", "Software Quality & Testing"
         DEVOPS = "devops", "DevOps & Cloud Delivery"
@@ -92,6 +92,12 @@ class Lead(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        from .services import apply_lead_scoring
+
+        apply_lead_scoring(self)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.name} - {self.email}"
