@@ -21,6 +21,10 @@ class LeadAdmin(admin.ModelAdmin):
         "created_at",
     )
 
+    list_editable = (
+        "status",
+    )
+
     list_filter = (
         "status",
         "service",
