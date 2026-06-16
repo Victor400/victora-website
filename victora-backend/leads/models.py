@@ -62,9 +62,14 @@ class Lead(models.Model):
 
     class Status(models.TextChoices):
         NEW = "new", "New"
-        REVIEWED = "reviewed", "Reviewed"
-        CONTACTED = "contacted", "Contacted"
-        CLOSED = "closed", "Closed"
+        QUALIFIED = "qualified", "Qualified"
+        DISCOVERY_SCHEDULED = (
+        "discovery_scheduled",
+        "Discovery Scheduled",
+    )
+    PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
+    WON = "won", "Won"
+    LOST = "lost", "Lost"
 
     name = models.CharField(max_length=120)
     email = models.EmailField()
