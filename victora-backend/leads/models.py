@@ -25,6 +25,27 @@ class Lead(models.Model):
         TWENTY_FIVE_PLUS = "25k_plus", "£25,000+"
         NOT_SURE = "not_sure", "Not Sure"
 
+    class SystemType(models.TextChoices):
+        WEB_APP = "web_app", "Web Application"
+        MOBILE_APP = "mobile_app", "Mobile Application"
+        INTERNAL_SYSTEM = "internal_system", "Internal Business System"
+        ECOMMERCE = "ecommerce", "E-commerce Platform"
+        CLOUD = "cloud", "Cloud Infrastructure"
+        QA_AUTOMATION = "qa_automation", "QA/Test Automation"
+        NOT_SURE = "not_sure", "Not Sure"
+
+    class CompanySize(models.TextChoices):
+        ONE_TO_TEN = "1_10", "1–10"
+        ELEVEN_TO_FIFTY = "11_50", "11–50"
+        FIFTY_ONE_TO_250 = "51_250", "51–250"
+        OVER_250 = "251_plus", "251+"
+
+    class SystemMaturity(models.TextChoices):
+        STARTUP = "startup", "New / Startup"
+        GROWING = "growing", "Growing"
+        ESTABLISHED = "established", "Established"
+        LEGACY = "legacy", "Legacy System"
+
     class LeadTemperature(models.TextChoices):
         COLD = "cold", "Cold"
         WARM = "warm", "Warm"
@@ -53,6 +74,24 @@ class Lead(models.Model):
     service = models.CharField(
         max_length=50,
         choices=Service.choices,
+    )
+
+    system_type = models.CharField(
+        max_length=50,
+        choices=SystemType.choices,
+        default=SystemType.NOT_SURE,
+    )
+
+    company_size = models.CharField(
+        max_length=20,
+        choices=CompanySize.choices,
+        blank=True,
+    )
+
+    system_maturity = models.CharField(
+        max_length=30,
+        choices=SystemMaturity.choices,
+        blank=True,
     )
 
     timeline = models.CharField(
