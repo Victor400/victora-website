@@ -17,8 +17,8 @@ Transform the Victora Technology website from a marketing site into a lead acqui
 | US2.5 | Prepare System for SaaS Expansion    | ✅ Complete |
 | US2.6 | Connect Frontend Form to Backend API | ✅ Complete |
 | US2.7 | Lead Scoring Engine                  | ✅ Complete |
-| US2.8 | Lead Qualification Questions         | 🔄 Next     |
-| US2.9 | Lead Status Workflow                 | ⏳ Pending  |
+| US2.8 | Lead Qualification Questions         | ✅ Complete |
+| US2.9 | Lead Status Workflow                 | 🔄 Next     |
 
 ---
 
@@ -86,22 +86,22 @@ Transform the Victora Technology website from a marketing site into a lead acqui
 - Automatic lead score calculation implemented
 - Lead score stored in database
 - Lead temperature assignment implemented
-
-  - Cold
-  - Warm
-  - Hot
-
 - Lead category assignment implemented
-
-  - Low Priority
-  - Medium Priority
-  - High Priority
-  - Qualified Opportunity
-
-- Scoring logic moved into backend service layer
-- Automatic recalculation on lead update
-- Django Admin enhanced with scoring insights
+- Automatic score recalculation implemented
+- Django Admin enhanced with lead scoring insights
 - Lead prioritisation framework established
+
+### US2.8 – Lead Qualification Questions
+
+- Qualification fields added to Lead model
+- System Type captured
+- Company Size captured
+- System Maturity captured
+- Qualification data integrated into API
+- Qualification data stored in database
+- Qualification data visible in Django Admin
+- Form validation enhanced
+- Lead scoring inputs improved
 
 ---
 
@@ -141,6 +141,15 @@ Django Admin Dashboard
 - Error handling
 - Success feedback
 
+### Lead Qualification
+
+- System Type capture
+- Company Size capture
+- System Maturity capture
+- Challenge capture
+- Timeline qualification
+- Budget qualification
+
 ### Lead Management
 
 - Django Admin Dashboard
@@ -148,9 +157,9 @@ Django Admin Dashboard
 - Filtering
 - Status tracking
 
-### Lead Qualification
+### Lead Scoring
 
-- Automated lead scoring
+- Automatic lead scoring
 - Lead temperature assignment
 - Lead category assignment
 - Opportunity prioritisation
@@ -172,27 +181,18 @@ Django Admin Dashboard
 
 | Metric                     | Progress    |
 | -------------------------- | ----------- |
-| Stories Completed          | 7 / 9       |
-| Sprint Completion          | 78%         |
+| Stories Completed          | 8 / 9       |
+| Sprint Completion          | 89%         |
 | Backend Foundation         | ✅ Complete |
 | Lead Management Foundation | ✅ Complete |
 | SaaS Foundation            | ✅ Complete |
 | Lead Capture Workflow      | ✅ Complete |
 | Lead Scoring Engine        | ✅ Complete |
+| Lead Qualification Engine  | ✅ Complete |
 
 ---
 
-## Remaining Stories
-
-### US2.8 – Lead Qualification Questions
-
-Objectives:
-
-- Capture additional qualification data
-- Improve lead scoring accuracy
-- Support opportunity qualification
-- Enhance lead prioritisation
-- Prepare for CRM integration
+## Remaining Story
 
 ### US2.9 – Lead Status Workflow
 
@@ -203,6 +203,21 @@ Objectives:
 - Improve lead visibility
 - Enable workflow automation
 - Prepare for CRM-style functionality
+
+Acceptance Criteria:
+
+- Status options available:
+
+  - New
+  - Qualified
+  - Discovery Scheduled
+  - Proposal Sent
+  - Won
+  - Lost
+
+- Status changes recorded
+- Current status visible in dashboard
+- Status manageable via Django Admin
 
 ---
 
@@ -215,3 +230,4 @@ Upon completion of Sprint 2, Victora Technology will have evolved from a marketi
 - Scoring opportunities
 - Managing lead workflows
 - Supporting future SaaS expansion
+- Providing the foundation for CRM and automation features
