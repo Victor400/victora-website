@@ -8,6 +8,9 @@ const initialForm = {
   company: '',
   website: '',
   service: '',
+  system_type: '',
+  company_size: '',
+  system_maturity: '',
   timeline: '',
   budget: '',
   challenge: '',
@@ -216,6 +219,87 @@ export default function TechnologyReviewForm() {
 
                 <div>
                   <label
+                    htmlFor="system_type"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    System Type
+                  </label>
+
+                  <select
+                    id="system_type"
+                    name="system_type"
+                    required
+                    value={formData.system_type}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    <option value="">Select system type</option>
+                    <option value="web_app">Web Application</option>
+                    <option value="mobile_app">Mobile Application</option>
+                    <option value="internal_system">
+                      Internal Business System
+                    </option>
+                    <option value="ecommerce">E-commerce Platform</option>
+                    <option value="cloud">Cloud Infrastructure</option>
+                    <option value="qa_automation">QA/Test Automation</option>
+                    <option value="not_sure">Not Sure</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="company_size"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    Company Size
+                  </label>
+
+                  <select
+                    id="company_size"
+                    name="company_size"
+                    required
+                    value={formData.company_size}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    <option value="">Select company size</option>
+                    <option value="1_10">1–10 Employees</option>
+                    <option value="11_50">11–50 Employees</option>
+                    <option value="51_250">51–250 Employees</option>
+                    <option value="251_plus">251+ Employees</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="system_maturity"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    System Maturity
+                  </label>
+
+                  <select
+                    id="system_maturity"
+                    name="system_maturity"
+                    required
+                    value={formData.system_maturity}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    <option value="">Select maturity level</option>
+                    <option value="startup">New / Startup</option>
+                    <option value="growing">Growing</option>
+                    <option value="established">Established</option>
+                    <option value="legacy">Legacy System</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label
                     htmlFor="timeline"
                     className="block text-sm font-semibold text-slate-700"
                   >
@@ -238,31 +322,31 @@ export default function TechnologyReviewForm() {
                     <option value="not_sure">Not Sure</option>
                   </select>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="budget"
-                  className="block text-sm font-semibold text-slate-700"
-                >
-                  Estimated Budget
-                </label>
+                <div>
+                  <label
+                    htmlFor="budget"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    Estimated Budget
+                  </label>
 
-                <select
-                  id="budget"
-                  name="budget"
-                  required
-                  value={formData.budget}
-                  onChange={handleChange}
-                  className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
-                >
-                  <option value="">Select budget</option>
-                  <option value="under_5k">Under £5,000</option>
-                  <option value="5_10k">£5,000–£10,000</option>
-                  <option value="10_25k">£10,000–£25,000</option>
-                  <option value="25k_plus">£25,000+</option>
-                  <option value="not_sure">Not Sure</option>
-                </select>
+                  <select
+                    id="budget"
+                    name="budget"
+                    required
+                    value={formData.budget}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    <option value="">Select budget</option>
+                    <option value="under_5k">Under £5,000</option>
+                    <option value="5_10k">£5,000–£10,000</option>
+                    <option value="10_25k">£10,000–£25,000</option>
+                    <option value="25k_plus">£25,000+</option>
+                    <option value="not_sure">Not Sure</option>
+                  </select>
+                </div>
               </div>
 
               <div>
