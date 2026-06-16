@@ -6,22 +6,27 @@ from .models import Lead
 @admin.register(Lead)
 class LeadAdmin(admin.ModelAdmin):
     list_display = (
-    "name",
-    "email",
-    "company",
-    "service",
-    "timeline",
-    "budget",
-    "lead_score",
-    "lead_temperature",
-    "lead_category",
-    "status",
-    "created_at",
-)
+        "name",
+        "email",
+        "company",
+        "system_type",
+        "company_size",
+        "service",
+        "timeline",
+        "budget",
+        "lead_score",
+        "lead_temperature",
+        "lead_category",
+        "status",
+        "created_at",
+    )
 
     list_filter = (
         "status",
         "service",
+        "system_type",
+        "company_size",
+        "system_maturity",
         "timeline",
         "budget",
         "lead_temperature",
@@ -39,7 +44,7 @@ class LeadAdmin(admin.ModelAdmin):
     readonly_fields = (
         "lead_score",
         "lead_temperature",
-        "lead_category", 
+        "lead_category",
         "created_at",
         "updated_at",
     )
@@ -57,6 +62,16 @@ class LeadAdmin(admin.ModelAdmin):
                     "email",
                     "company",
                     "website",
+                )
+            },
+        ),
+        (
+            "Qualification Information",
+            {
+                "fields": (
+                    "system_type",
+                    "company_size",
+                    "system_maturity",
                 )
             },
         ),
