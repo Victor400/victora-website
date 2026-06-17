@@ -14,11 +14,24 @@ import Footer from './components/Footer';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfUse from './pages/TermsOfUse';
 import CookiePolicy from './pages/CookiePolicy';
+import CRM from './pages/CRM';
 
 import './style.css';
 
 function App() {
   const path = window.location.pathname;
+
+  if (path === '/crm') {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <CRM />
+        </main>
+        <Footer />
+      </>
+    );
+  }
 
   if (path === '/privacy-policy') {
     return (

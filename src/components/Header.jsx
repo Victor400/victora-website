@@ -8,6 +8,7 @@ const navLinks = [
   { label: 'Case Studies', href: '/#work' },
   { label: 'About', href: '/#about' },
   { label: 'Contact', href: '/#contact' },
+  { label: 'CRM', href: '/crm', highlight: true },
 ];
 
 export default function Header() {

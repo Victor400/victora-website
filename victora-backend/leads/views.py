@@ -1,18 +1,52 @@
-
 from django.shortcuts import render
-
-# Create your views here.
 
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.decorators import api_view
 from rest_framework.views import APIView
-from .validators import validate_lead_submission
+
+from .models import Lead
 from .serializers import LeadSerializer
+from .validators import validate_lead_submission
 
 
+# -------------------------
+# CRM DASHBOARD API
+# -------------------------
+@api_view(["GET"])
+def crm_dashboard(request):
+
+    leads = Lead.objects.all()
+
+    data = {
+        "total_leads": leads.count(),
+        "new_leads": leads.filter(status="new").count(),
+        "qualified_leads": leads.filter(status="qualified").count(),
+        "won_leads": leads.filter(status="won").count(),
+        "lost_leads": leads.filter(status="lost").count(),
+        "leads": list(leads.values())
+    }
+
+    return Response(data)
+
+
+# -------------------------
+# CREATE LEAD API
+# -------------------------
 class LeadCreateView(APIView):
+
     def post(self, request):
-        validate_lead_submission(request.data)
+        try:
+            validate_lead_submission(request.data)
+        except Exception as e:
+            return Response(
+                {
+                    "success": False,
+                    "message": str(e)
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         serializer = LeadSerializer(data=request.data)
 
         if serializer.is_valid():
