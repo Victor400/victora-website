@@ -1,5 +1,3 @@
-from django.shortcuts import render
-
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
@@ -15,7 +13,6 @@ from .validators import validate_lead_submission
 # -------------------------
 @api_view(["GET"])
 def crm_dashboard(request):
-
     leads = Lead.objects.all()
 
     data = {
@@ -24,17 +21,34 @@ def crm_dashboard(request):
         "qualified_leads": leads.filter(status="qualified").count(),
         "won_leads": leads.filter(status="won").count(),
         "lost_leads": leads.filter(status="lost").count(),
-        "leads": list(leads.values())
+        "leads": list(leads.values()),
     }
 
     return Response(data)
+
+
+@api_view(["GET"])
+def lead_detail(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "lead": LeadSerializer(lead).data,
+        }
+    )
 
 
 # -------------------------
 # CREATE LEAD API
 # -------------------------
 class LeadCreateView(APIView):
-
     def post(self, request):
         try:
             validate_lead_submission(request.data)
@@ -42,7 +56,7 @@ class LeadCreateView(APIView):
             return Response(
                 {
                     "success": False,
-                    "message": str(e)
+                    "message": str(e),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
