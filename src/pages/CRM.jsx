@@ -1,65 +1,347 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+const API_URL = 'http://127.0.0.1:8000/api/crm/dashboard/';
+const PAGE_SIZE = 5;
+
+function formatStatus(status) {
+  return status
+    .replaceAll('_', ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export default function CRM() {
-  const [data, setData] = useState(null);
-  const [filter, setFilter] = useState('all');
+  const [dashboardData, setDashboardData] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortOption, setSortOption] = useState('date_desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/crm/dashboard/')
-      .then((res) => res.json())
-      .then(setData);
+    async function fetchDashboardData() {
+      try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+          throw new Error('Unable to load CRM dashboard data.');
+        }
+
+        const data = await response.json();
+        setDashboardData(data);
+      } catch {
+        setErrorMessage(
+          'Unable to load CRM dashboard. Please make sure the backend server is running.',
+        );
+      }
+    }
+
+    fetchDashboardData();
   }, []);
 
-  if (!data) return <p>Loading CRM...</p>;
+  const leads = dashboardData?.leads || [];
 
-  const leads = data.leads;
+  const filteredLeads = useMemo(() => {
+    let result = [...leads];
 
-  const filteredLeads =
-    filter === 'all' ? leads : leads.filter((l) => l.status === filter);
+    if (activeFilter !== 'all') {
+      result = result.filter((lead) => lead.status === activeFilter);
+    }
+
+    if (searchTerm.trim()) {
+      const query = searchTerm.toLowerCase();
+
+      result = result.filter(
+        (lead) =>
+          lead.name?.toLowerCase().includes(query) ||
+          lead.email?.toLowerCase().includes(query) ||
+          lead.company?.toLowerCase().includes(query),
+      );
+    }
+
+    result.sort((a, b) => {
+      if (sortOption === 'score_desc') {
+        return b.lead_score - a.lead_score;
+      }
+
+      if (sortOption === 'score_asc') {
+        return a.lead_score - b.lead_score;
+      }
+
+      if (sortOption === 'date_asc') {
+        return new Date(a.created_at) - new Date(b.created_at);
+      }
+
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+
+    return result;
+  }, [leads, activeFilter, searchTerm, sortOption]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE));
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const currentLeads = filteredLeads.slice(startIndex, startIndex + PAGE_SIZE);
+
+  function handleFilterChange(filter) {
+    setActiveFilter(filter);
+    setCurrentPage(1);
+  }
+
+  function handleSearchChange(event) {
+    setSearchTerm(event.target.value);
+    setCurrentPage(1);
+  }
+
+  function handleSortChange(event) {
+    setSortOption(event.target.value);
+    setCurrentPage(1);
+  }
+
+  if (errorMessage) {
+    return (
+      <section className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700">
+          {errorMessage}
+        </div>
+      </section>
+    );
+  }
+
+  if (!dashboardData) {
+    return (
+      <section className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl text-slate-600">
+          Loading CRM dashboard...
+        </div>
+      </section>
+    );
+  }
+
+  const metricCards = [
+    {
+      label: 'Total Leads',
+      value: dashboardData.total_leads,
+      filter: 'all',
+    },
+    {
+      label: 'New Leads',
+      value: dashboardData.new_leads,
+      filter: 'new',
+    },
+    {
+      label: 'Qualified',
+      value: dashboardData.qualified_leads,
+      filter: 'qualified',
+    },
+    {
+      label: 'Won',
+      value: dashboardData.won_leads,
+      filter: 'won',
+    },
+    {
+      label: 'Lost',
+      value: dashboardData.lost_leads,
+      filter: 'lost',
+    },
+  ];
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4">CRM Dashboard</h1>
+    <section className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div>
+            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-700">
+              CRM Foundation
+            </span>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-5 gap-4 mb-6">
-        <button onClick={() => setFilter('all')}>
-          Total: {data.total_leads}
-        </button>
-        <button onClick={() => setFilter('new')}>New: {data.new_leads}</button>
-        <button onClick={() => setFilter('qualified')}>
-          Qualified: {data.qualified_leads}
-        </button>
-        <button onClick={() => setFilter('won')}>Won: {data.won_leads}</button>
-        <button onClick={() => setFilter('lost')}>
-          Lost: {data.lost_leads}
-        </button>
+            <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              CRM Dashboard
+            </h1>
+
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+              Manage Technology Review leads, monitor opportunity quality, and
+              track prospects through the sales pipeline.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Active View
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">
+              {activeFilter === 'all'
+                ? 'All Leads'
+                : `${formatStatus(activeFilter)} Leads`}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {metricCards.map((card) => {
+            const isActive = activeFilter === card.filter;
+
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => handleFilterChange(card.filter)}
+                className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+                  isActive
+                    ? 'border-cyan-400 ring-2 ring-cyan-400/20'
+                    : 'border-slate-200'
+                }`}
+              >
+                <p className="text-sm font-medium text-slate-500">
+                  {card.label}
+                </p>
+                <p className="mt-3 text-3xl font-bold text-slate-950">
+                  {card.value}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-950">
+                Lead Pipeline
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                {filteredLeads.length} lead
+                {filteredLeads.length === 1 ? '' : 's'} found
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={handleSearchChange}
+                placeholder="Search name, email, company..."
+                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 sm:w-72"
+              />
+
+              <select
+                value={sortOption}
+                onChange={handleSortChange}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                <option value="date_desc">Newest first</option>
+                <option value="date_asc">Oldest first</option>
+                <option value="score_desc">Highest score</option>
+                <option value="score_asc">Lowest score</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Lead
+                  </th>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Company
+                  </th>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Service
+                  </th>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Score
+                  </th>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Status
+                  </th>
+                  <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Created
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {currentLeads.map((lead) => (
+                  <tr key={lead.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-4">
+                      <p className="font-semibold text-slate-950">
+                        {lead.name}
+                      </p>
+                      <p className="text-sm text-slate-500">{lead.email}</p>
+                    </td>
+
+                    <td className="px-5 py-4 text-sm text-slate-700">
+                      {lead.company || '—'}
+                    </td>
+
+                    <td className="px-5 py-4 text-sm text-slate-700">
+                      {formatStatus(lead.service)}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold text-white">
+                          {lead.lead_score}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {formatStatus(lead.lead_category)}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
+                        {formatStatus(lead.status)}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4 text-sm text-slate-500">
+                      {new Date(lead.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+
+                {currentLeads.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan="6"
+                      className="px-5 py-10 text-center text-sm text-slate-500"
+                    >
+                      No leads match the selected filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-slate-500">
+              Page {currentPage} of {totalPages}
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => page - 1)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+
+              <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((page) => page + 1)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-
-      {/* Table */}
-      <table className="w-full border">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Company</th>
-            <th>Status</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredLeads.map((lead) => (
-            <tr key={lead.id}>
-              <td>{lead.name}</td>
-              <td>{lead.email}</td>
-              <td>{lead.company}</td>
-              <td>{lead.status}</td>
-              <td>{lead.lead_score}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    </section>
   );
 }
