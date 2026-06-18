@@ -3,14 +3,11 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 
-from .models import Lead
-from .serializers import LeadSerializer
+from .models import Lead, LeadNote
+from .serializers import LeadSerializer, LeadNoteSerializer
 from .validators import validate_lead_submission
 
 
-# -------------------------
-# CRM DASHBOARD API
-# -------------------------
 @api_view(["GET"])
 def crm_dashboard(request):
     leads = Lead.objects.all()
@@ -45,9 +42,67 @@ def lead_detail(request, lead_id):
     )
 
 
-# -------------------------
-# CREATE LEAD API
-# -------------------------
+@api_view(["GET", "POST"])
+def lead_notes(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if request.method == "GET":
+        notes = LeadNote.objects.filter(lead=lead)
+        serializer = LeadNoteSerializer(notes, many=True)
+        return Response({"success": True, "notes": serializer.data})
+
+    serializer = LeadNoteSerializer(
+        data={
+            "lead": lead.id,
+            "note": request.data.get("note"),
+        }
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response(
+            {"success": True, "note": serializer.data},
+            status=status.HTTP_201_CREATED,
+        )
+
+    return Response(
+        {"success": False, "errors": serializer.errors},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+@api_view(["PUT"])
+def update_note(request, note_id):
+    try:
+        note = LeadNote.objects.get(id=note_id)
+    except LeadNote.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Note not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    serializer = LeadNoteSerializer(
+        note,
+        data=request.data,
+        partial=True,
+    )
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"success": True, "note": serializer.data})
+
+    return Response(
+        {"success": False, "errors": serializer.errors},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
 class LeadCreateView(APIView):
     def post(self, request):
         try:
