@@ -11,7 +11,7 @@ Build the foundation of the Victora CRM system to enable lead visibility, filter
 | User Story | Description           | Status      |
 | ---------- | --------------------- | ----------- |
 | US3.0      | Build CRM Dashboard   | ✅ Complete |
-| US3.1      | Lead Detail View      | ⬜ Planned  |
+| US3.1      | Lead Detail View      | ✅ Complete |
 | US3.2      | Internal Notes System | ⬜ Planned  |
 
 ---
