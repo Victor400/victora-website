@@ -67,6 +67,7 @@ def lead_notes(request, lead_id):
 
     if serializer.is_valid():
         serializer.save()
+
         return Response(
             {"success": True, "note": serializer.data},
             status=status.HTTP_201_CREATED,
@@ -96,6 +97,7 @@ def update_note(request, note_id):
 
     if serializer.is_valid():
         serializer.save()
+
         return Response({"success": True, "note": serializer.data})
 
     return Response(
@@ -123,7 +125,9 @@ class LeadCreateView(APIView):
             lead = serializer.save()
 
             try:
+                print("Sending lead confirmation email...")
                 send_lead_confirmation_email(lead)
+                print("Lead confirmation email sent.")
 
                 EmailLog.objects.create(
                     lead=lead,
@@ -131,7 +135,9 @@ class LeadCreateView(APIView):
                     status=EmailLog.Status.SENT,
                 )
 
-            except Exception:
+            except Exception as error:
+                print(f"Lead confirmation email failed: {error}")
+
                 EmailLog.objects.create(
                     lead=lead,
                     recipient=lead.email,

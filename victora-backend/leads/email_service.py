@@ -6,12 +6,12 @@ def send_lead_confirmation_email(lead):
     subject = "We've Received Your Technology Review Request"
 
     message = f"""
-Victora Technology
+Victora Software Technology
 Software • QA • DevOps
 
 Hello {lead.name},
 
-Thank you for contacting Victora Technology.
+Thank you for contacting Victora Software Technology.
 
 We have successfully received your Technology Review request.
 
