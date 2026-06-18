@@ -64,12 +64,12 @@ class Lead(models.Model):
         NEW = "new", "New"
         QUALIFIED = "qualified", "Qualified"
         DISCOVERY_SCHEDULED = (
-        "discovery_scheduled",
-        "Discovery Scheduled",
-    )
-    PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
-    WON = "won", "Won"
-    LOST = "lost", "Lost"
+            "discovery_scheduled",
+            "Discovery Scheduled",
+        )
+        PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
+        WON = "won", "Won"
+        LOST = "lost", "Lost"
 
     name = models.CharField(max_length=120)
     email = models.EmailField()
@@ -145,3 +145,27 @@ class Lead(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.email}"
+
+
+class LeadNote(models.Model):
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="notes",
+    )
+
+    note = models.TextField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Lead #{self.lead.id} Note #{self.id}"
