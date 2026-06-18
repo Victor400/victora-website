@@ -133,6 +133,10 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5175",
 ]
 
+# Email Configuration
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "support@victora-tech.co.uk"
+
 # Future SaaS configuration
 # Authentication
 # CRM integrations
