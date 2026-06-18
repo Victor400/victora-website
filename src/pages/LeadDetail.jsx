@@ -5,9 +5,43 @@ function formatValue(value) {
     return '—';
   }
 
-  return String(value)
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const mappings = {
+    '1_10': '1-10',
+    '11_50': '11-50',
+    '51_250': '51-250',
+    '251_plus': '251+',
+
+    under_5k: 'Under £5k',
+    '5_10k': '£5k-£10k',
+    '10_25k': '£10k-£25k',
+    '25k_plus': '£25k+',
+
+    '1_3_months': '1-3 Months',
+    '3_6_months': '3-6 Months',
+    '6_plus_months': '6+ Months',
+
+    web_dev: 'Web Development',
+    web_app: 'Web Application',
+    internal_system: 'Internal System',
+    mobile_app: 'Mobile Application',
+    qa_automation: 'QA Automation',
+    digital_transformation: 'Digital Transformation',
+
+    low_priority: 'Low Priority',
+    medium_priority: 'Medium Priority',
+    high_priority: 'High Priority',
+    qualified_opportunity: 'Qualified Opportunity',
+
+    discovery_scheduled: 'Discovery Scheduled',
+    proposal_sent: 'Proposal Sent',
+  };
+
+  return (
+    mappings[value] ||
+    String(value)
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
 }
 
 function formatDate(value) {
