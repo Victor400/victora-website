@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Lead, LeadNote
+from .models import Lead, LeadNote, EmailLog
 
 
 @admin.register(Lead)
@@ -112,7 +112,6 @@ class LeadAdmin(admin.ModelAdmin):
         ),
     )
 
-
 @admin.register(LeadNote)
 class LeadNoteAdmin(admin.ModelAdmin):
     list_display = (
@@ -141,3 +140,23 @@ class LeadNoteAdmin(admin.ModelAdmin):
     ordering = ("-created_at",)
 
     list_per_page = 25
+
+@admin.register(EmailLog)
+class EmailLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "email_type",
+        "recipient",
+        "status",
+        "sent_at",
+    )
+
+    list_filter = (
+        "status",
+        "email_type",
+    )
+
+    search_fields = (
+        "recipient",
+    )
+
+    ordering = ("-sent_at",)

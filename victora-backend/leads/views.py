@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 
-from .models import Lead, LeadNote
+from .email_service import send_lead_confirmation_email
+from .models import Lead, LeadNote, EmailLog
 from .serializers import LeadSerializer, LeadNoteSerializer
 from .validators import validate_lead_submission
 
@@ -119,7 +120,23 @@ class LeadCreateView(APIView):
         serializer = LeadSerializer(data=request.data)
 
         if serializer.is_valid():
-            serializer.save()
+            lead = serializer.save()
+
+            try:
+                send_lead_confirmation_email(lead)
+
+                EmailLog.objects.create(
+                    lead=lead,
+                    recipient=lead.email,
+                    status=EmailLog.Status.SENT,
+                )
+
+            except Exception:
+                EmailLog.objects.create(
+                    lead=lead,
+                    recipient=lead.email,
+                    status=EmailLog.Status.FAILED,
+                )
 
             return Response(
                 {
