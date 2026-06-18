@@ -2,180 +2,105 @@
 
 ## Sprint Goal
 
-Build the foundation of the Victora CRM system to enable lead visibility, filtering, search, and pipeline management.
+Build the foundation of the Victora CRM platform, enabling lead management, qualification tracking, lead scoring visibility, and internal sales workflows.
+
+---
+
+## Epic 5 — CRM Dashboard
+
+### US3.0 Build CRM Dashboard
+
+**Status:** ✅ Complete
+
+Features Delivered:
+
+- CRM Dashboard
+- Lead Metrics
+- Lead Search
+- Lead Filtering
+- Lead Sorting
+- Lead Dashboard Cards
+- Dashboard KPI Filters
+
+---
+
+### US3.1 Lead Detail View
+
+**Status:** ✅ Complete
+
+Features Delivered:
+
+- Lead Detail Page
+- Contact Information
+- Qualification Answers
+- Lead Score
+- Lead Temperature
+- Lead Category
+- Status Display
+- Created Date
+- Updated Date
+
+---
+
+### US3.2 Internal Notes System
+
+**Status:** ✅ Complete
+
+Features Delivered:
+
+- LeadNote Database Model
+- LeadNote Serializer
+- Notes API Endpoints
+- Notes Django Admin Management
+- Add Note Functionality
+- Edit Note Functionality
+- Multiple Notes Support
+- Note Timestamp Tracking
+- Notes Display in Lead Detail Page
+
+---
+
+## Epic 6 — Email Automation
+
+### US3.3 Lead Confirmation Email
+
+**Status:** ⏳ Planned
+
+### US3.4 Nurture Email Sequence
+
+**Status:** ⏳ Planned
+
+### US3.5 Email Activity Tracking
+
+**Status:** ⏳ Planned
 
 ---
 
 ## Sprint Progress
 
-| User Story | Description           | Status      |
-| ---------- | --------------------- | ----------- |
-| US3.0      | Build CRM Dashboard   | ✅ Complete |
-| US3.1      | Lead Detail View      | ✅ Complete |
-| US3.2      | Internal Notes System | ⬜ Planned  |
+| User Story                    | Status      |
+| ----------------------------- | ----------- |
+| US3.0 Build CRM Dashboard     | ✅ Complete |
+| US3.1 Lead Detail View        | ✅ Complete |
+| US3.2 Internal Notes System   | ✅ Complete |
+| US3.3 Lead Confirmation Email | ⏳ Planned  |
+| US3.4 Nurture Email Sequence  | ⏳ Planned  |
+| US3.5 Email Activity Tracking | ⏳ Planned  |
 
 ---
 
-## User Story
+## Current Sprint Completion
 
-### US3.0 — Build CRM Dashboard
+Completed: 3 / 6 User Stories
 
-As an administrator, I want a dedicated CRM dashboard so I can manage leads efficiently.
-
----
-
-## Acceptance Criteria
-
-### Dashboard Displays All Leads
-
-- Implemented CRM dashboard API endpoint.
-- Dashboard retrieves all leads from the database.
-- Lead data displayed in CRM dashboard.
-
-### Dashboard Metrics
-
-- Total Leads displayed.
-- New Leads displayed.
-- Qualified Leads displayed.
-- Won Leads displayed.
-- Lost Leads displayed.
-
-### Search Functionality
-
-- Search leads by:
-  - Name
-  - Email
-  - Company
-
-### Sorting
-
-- Sort by creation date.
-- Sort by lead score.
-
-### Filtering
-
-- Dashboard metric cards can be clicked.
-- Clicking a metric filters the lead list.
-
-### Pagination
-
-- Pagination implemented for large lead lists.
+Sprint Progress: 50%
 
 ---
 
-## Technical Implementation
+## Next Priority
 
-### Backend
+US3.3 — Lead Confirmation Email
 
-#### API Endpoint
+Goal:
 
-```text
-GET /api/crm/dashboard/
-```
-
-Returns:
-
-```json
-{
-  "total_leads": 4,
-  "new_leads": 4,
-  "qualified_leads": 0,
-  "won_leads": 0,
-  "lost_leads": 0,
-  "leads": [...]
-}
-```
-
-#### Files Updated
-
-```text
-victora-backend/leads/views.py
-victora-backend/leads/urls.py
-```
-
----
-
-### Frontend
-
-#### CRM Dashboard Page
-
-```text
-src/pages/CRM.jsx
-```
-
-Features:
-
-- Dashboard metrics cards
-- Lead table
-- Search
-- Sorting
-- Pagination
-- Lead filtering
-
-#### Routing
-
-```text
-/CRM
-```
-
-Added route handling in:
-
-```text
-src/main.jsx
-```
-
-#### Navigation
-
-CRM access added for development purposes.
-
-Updated:
-
-```text
-src/components/Header.jsx
-```
-
----
-
-## Deliverables Completed
-
-### CRM Dashboard
-
-- [x] Dashboard page created
-- [x] CRM API endpoint created
-- [x] Dashboard metrics displayed
-- [x] Lead list displayed
-- [x] Search functionality
-- [x] Sorting functionality
-- [x] Pagination
-- [x] Filter by dashboard metrics
-
-### Lead Visibility
-
-- [x] Total Leads
-- [x] New Leads
-- [x] Qualified Leads
-- [x] Won Leads
-- [x] Lost Leads
-
----
-
-## Sprint Outcome
-
-Victora CRM Foundation is now operational.
-
-Administrators can:
-
-- View all leads
-- Monitor pipeline metrics
-- Search leads
-- Sort leads
-- Filter leads
-- Navigate lead data through pagination
-
-The CRM platform is now ready for:
-
-### Next User Story
-
-US3.1 — Lead Detail View
-
-This will allow administrators to view detailed lead information, qualification answers, lead score insights, notes, and status history.
+Automatically send a branded confirmation email whenever a prospect submits a Technology Review request.
