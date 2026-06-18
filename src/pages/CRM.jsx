@@ -262,7 +262,13 @@ export default function CRM() {
 
               <tbody className="divide-y divide-slate-200 bg-white">
                 {currentLeads.map((lead) => (
-                  <tr key={lead.id} className="hover:bg-slate-50">
+                  <tr
+                    key={lead.id}
+                    onClick={() => {
+                      window.location.href = `/crm/leads/${lead.id}`;
+                    }}
+                    className="cursor-pointer hover:bg-slate-50"
+                  >
                     <td className="px-5 py-4">
                       <p className="font-semibold text-slate-950">
                         {lead.name}

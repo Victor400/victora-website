@@ -15,11 +15,24 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfUse from './pages/TermsOfUse';
 import CookiePolicy from './pages/CookiePolicy';
 import CRM from './pages/CRM';
+import LeadDetail from './pages/LeadDetail';
 
 import './style.css';
 
 function App() {
   const path = window.location.pathname;
+
+  if (path.startsWith('/crm/leads/')) {
+    return (
+      <>
+        <Header />
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <LeadDetail />
+        </main>
+        <Footer />
+      </>
+    );
+  }
 
   if (path === '/crm') {
     return (
