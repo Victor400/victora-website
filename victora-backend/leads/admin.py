@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Lead
+from .models import Lead, LeadNote
 
 
 @admin.register(Lead)
@@ -111,3 +111,33 @@ class LeadAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+@admin.register(LeadNote)
+class LeadNoteAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "created_at",
+        "updated_at",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "lead__company",
+        "note",
+    )
+
+    list_filter = (
+        "created_at",
+        "updated_at",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    ordering = ("-created_at",)
+
+    list_per_page = 25
