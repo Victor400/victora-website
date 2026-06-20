@@ -203,3 +203,80 @@ class EmailLog(models.Model):
 
     def __str__(self):
         return f"{self.email_type} - {self.recipient} - {self.status}"
+
+
+class NurtureEmail(models.Model):
+    class EmailType(models.TextChoices):
+        WELCOME = "welcome", "Welcome Email"
+        PROBLEM_AWARENESS = "problem_awareness", "Problem Awareness Email"
+        AUTHORITY = "authority", "Authority Email"
+        DISCOVERY_CALL = "discovery_call", "Discovery Call Invitation"
+
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        SENT = "sent", "Sent"
+        SKIPPED = "skipped", "Skipped"
+        FAILED = "failed", "Failed"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="nurture_emails",
+    )
+
+    email_type = models.CharField(
+        max_length=50,
+        choices=EmailType.choices,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+
+    scheduled_for = models.DateTimeField()
+
+    sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["scheduled_for"]
+
+    def __str__(self):
+        return f"{self.email_type} - {self.lead.email} - {self.status}"
+
+
+class LeadUnsubscribe(models.Model):
+    lead = models.OneToOneField(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="unsubscribe",
+    )
+
+    unsubscribed = models.BooleanField(
+        default=False,
+    )
+
+    unsubscribed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    reason = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    def __str__(self):
+        return f"{self.lead.email} - unsubscribed: {self.unsubscribed}"
