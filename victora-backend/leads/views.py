@@ -4,10 +4,10 @@ from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 
 from .email_service import send_lead_confirmation_email
-from .models import Lead, LeadNote, EmailLog
+from .models import Lead, LeadNote, EmailLog, EmailActivity
+from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import LeadSerializer, LeadNoteSerializer
 from .validators import validate_lead_submission
-from .nurture_service import create_nurture_sequence_for_lead
 
 
 @api_view(["GET"])
@@ -134,6 +134,12 @@ class LeadCreateView(APIView):
                     lead=lead,
                     recipient=lead.email,
                     status=EmailLog.Status.SENT,
+                )
+
+                EmailActivity.objects.create(
+                    lead=lead,
+                    email_type="lead_confirmation",
+                    activity_type=EmailActivity.ActivityType.SENT,
                 )
 
             except Exception as error:
