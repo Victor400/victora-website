@@ -280,3 +280,38 @@ class LeadUnsubscribe(models.Model):
 
     def __str__(self):
         return f"{self.lead.email} - unsubscribed: {self.unsubscribed}"
+
+class EmailActivity(models.Model):
+
+    class ActivityType(models.TextChoices):
+        SENT = "sent", "Sent"
+        OPENED = "opened", "Opened"
+        CLICKED = "clicked", "Clicked"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="email_activities",
+    )
+
+    email_type = models.CharField(
+        max_length=50,
+    )
+
+    activity_type = models.CharField(
+        max_length=20,
+        choices=ActivityType.choices,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return (
+            f"{self.lead.email} - "
+            f"{self.activity_type}"
+        )
