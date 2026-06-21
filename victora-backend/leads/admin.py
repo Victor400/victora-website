@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from .models import Lead, LeadNote, EmailLog, LeadUnsubscribe, NurtureEmail
+from .models import (
+    EmailActivity,
+    EmailLog,
+    Lead,
+    LeadNote,
+    LeadUnsubscribe,
+    NurtureEmail,
+)
 
 
 @admin.register(Lead)
@@ -112,6 +119,7 @@ class LeadAdmin(admin.ModelAdmin):
         ),
     )
 
+
 @admin.register(LeadNote)
 class LeadNoteAdmin(admin.ModelAdmin):
     list_display = (
@@ -141,6 +149,7 @@ class LeadNoteAdmin(admin.ModelAdmin):
 
     list_per_page = 25
 
+
 @admin.register(EmailLog)
 class EmailLogAdmin(admin.ModelAdmin):
     list_display = (
@@ -160,6 +169,7 @@ class EmailLogAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-sent_at",)
+
 
 @admin.register(NurtureEmail)
 class NurtureEmailAdmin(admin.ModelAdmin):
@@ -206,3 +216,28 @@ class LeadUnsubscribeAdmin(admin.ModelAdmin):
         "lead__email",
         "reason",
     )
+
+
+@admin.register(EmailActivity)
+class EmailActivityAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "email_type",
+        "activity_type",
+        "created_at",
+    )
+
+    list_filter = (
+        "activity_type",
+        "email_type",
+        "created_at",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "lead__company",
+        "email_type",
+    )
+
+    ordering = ("-created_at",)
