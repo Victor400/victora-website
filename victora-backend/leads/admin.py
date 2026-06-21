@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Lead, LeadNote, EmailLog
+from .models import Lead, LeadNote, EmailLog, LeadUnsubscribe, NurtureEmail
 
 
 @admin.register(Lead)
@@ -160,3 +160,49 @@ class EmailLogAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-sent_at",)
+
+@admin.register(NurtureEmail)
+class NurtureEmailAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "email_type",
+        "status",
+        "scheduled_for",
+        "sent_at",
+        "created_at",
+    )
+
+    list_filter = (
+        "email_type",
+        "status",
+        "scheduled_for",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "lead__company",
+    )
+
+    ordering = ("scheduled_for",)
+
+
+@admin.register(LeadUnsubscribe)
+class LeadUnsubscribeAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "unsubscribed",
+        "unsubscribed_at",
+        "created_at",
+    )
+
+    list_filter = (
+        "unsubscribed",
+        "unsubscribed_at",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "reason",
+    )

@@ -7,6 +7,7 @@ from .email_service import send_lead_confirmation_email
 from .models import Lead, LeadNote, EmailLog
 from .serializers import LeadSerializer, LeadNoteSerializer
 from .validators import validate_lead_submission
+from .nurture_service import create_nurture_sequence_for_lead
 
 
 @api_view(["GET"])
@@ -143,6 +144,13 @@ class LeadCreateView(APIView):
                     recipient=lead.email,
                     status=EmailLog.Status.FAILED,
                 )
+
+            try:
+                create_nurture_sequence_for_lead(lead)
+                print("Nurture email sequence scheduled.")
+
+            except Exception as error:
+                print(f"Nurture sequence creation failed: {error}")
 
             return Response(
                 {
