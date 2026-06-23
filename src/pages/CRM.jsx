@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-const API_URL = 'http://127.0.0.1:8000/api/crm/dashboard/';
+const API_URL = 'http://localhost:8000/api/crm/dashboard/';
 const PAGE_SIZE = 5;
 
 function formatStatus(status) {
@@ -20,7 +20,9 @@ export default function CRM() {
   useEffect(() => {
     async function fetchDashboardData() {
       try {
-        const response = await fetch(API_URL);
+        const response = await fetch(API_URL, {
+          credentials: 'include',
+        });
 
         if (!response.ok) {
           throw new Error('Unable to load CRM dashboard data.');
@@ -96,6 +98,19 @@ export default function CRM() {
     setCurrentPage(1);
   }
 
+  async function handleLogout() {
+    try {
+      await fetch('http://localhost:8000/api/auth/logout/', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('Logout failed', error);
+    }
+
+    window.location.href = '/login';
+  }
+
   if (errorMessage) {
     return (
       <section className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
@@ -163,15 +178,26 @@ export default function CRM() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Active View
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-900">
-              {activeFilter === 'all'
-                ? 'All Leads'
-                : `${formatStatus(activeFilter)} Leads`}
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Active View
+              </p>
+
+              <p className="mt-1 text-sm font-semibold text-slate-900">
+                {activeFilter === 'all'
+                  ? 'All Leads'
+                  : `${formatStatus(activeFilter)} Leads`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              Logout
+            </button>
           </div>
         </div>
 

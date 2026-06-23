@@ -68,7 +68,7 @@ export default function LeadDetail() {
     async function fetchLead() {
       try {
         const response = await fetch(
-          `http://127.0.0.1:8000/api/crm/leads/${leadId}/`,
+          `http://localhost:8000/api/crm/leads/${leadId}/`,
         );
 
         const data = await response.json();
@@ -89,7 +89,7 @@ export default function LeadDetail() {
     async function fetchNotes() {
       try {
         const response = await fetch(
-          `http://127.0.0.1:8000/api/crm/leads/${leadId}/notes/`,
+          `http://localhost:8000/api/crm/leads/${leadId}/notes/`,
         );
 
         const data = await response.json();
@@ -124,8 +124,8 @@ export default function LeadDetail() {
 
     const isEditing = Boolean(editingNoteId);
     const url = isEditing
-      ? `http://127.0.0.1:8000/api/crm/notes/${editingNoteId}/`
-      : `http://127.0.0.1:8000/api/crm/leads/${leadId}/notes/`;
+      ? `http://localhost:8000/api/crm/notes/${editingNoteId}/`
+      : `http://localhost:8000/api/crm/leads/${leadId}/notes/`;
 
     try {
       const response = await fetch(url, {

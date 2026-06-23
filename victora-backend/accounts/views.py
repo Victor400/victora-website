@@ -1,4 +1,6 @@
 from django.contrib.auth import authenticate, login, logout
+from django.views.decorators.csrf import csrf_exempt
+
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -7,6 +9,7 @@ from rest_framework.response import Response
 from .serializers import UserSerializer
 
 
+@csrf_exempt
 @api_view(["POST"])
 def login_view(request):
     username = request.data.get("username")
@@ -20,7 +23,10 @@ def login_view(request):
 
     if user is None:
         return Response(
-            {"success": False, "message": "Invalid username or password."},
+            {
+                "success": False,
+                "message": "Invalid username or password.",
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -35,6 +41,7 @@ def login_view(request):
     )
 
 
+@csrf_exempt
 @api_view(["POST"])
 def logout_view(request):
     logout(request)
