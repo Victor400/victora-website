@@ -23,6 +23,7 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("leads.urls")),
+    path("api/auth/", include("accounts.urls")),
 ]
 
 if settings.DEBUG:
