@@ -24,20 +24,64 @@ Provide Victora Software Technology with a complete sales workflow system that e
 
 🚧 In Progress
 
+Sprint Progress:
+
+```text
+1 / 8 User Stories Complete
+12.5% Complete
+```
+
 ---
 
 ## Epic 7 — Sales Pipeline & Opportunity Management
 
-| User Story | Description                     | Status     |
-| ---------- | ------------------------------- | ---------- |
-| US4.0      | CRM Authentication              | ⏳ Planned |
-| US4.1      | CRM Role Permissions            | ⏳ Planned |
-| US4.2      | Lead Status Workflow Management | ⏳ Planned |
-| US4.3      | CRM Activity Timeline           | ⏳ Planned |
-| US4.4      | Sales Pipeline Dashboard        | ⏳ Planned |
-| US4.5      | Discovery Call Booking          | ⏳ Planned |
-| US4.6      | Discovery Call Management       | ⏳ Planned |
-| US4.7      | Opportunity Tracking            | ⏳ Planned |
+| User Story | Description                     | Status      |
+| ---------- | ------------------------------- | ----------- |
+| US4.0      | CRM Authentication              | ✅ Complete |
+| US4.1      | CRM Role Permissions            | ⏳ Next     |
+| US4.2      | Lead Status Workflow Management | ⏳ Planned  |
+| US4.3      | CRM Activity Timeline           | ⏳ Planned  |
+| US4.4      | Sales Pipeline Dashboard        | ⏳ Planned  |
+| US4.5      | Discovery Call Booking          | ⏳ Planned  |
+| US4.6      | Discovery Call Management       | ⏳ Planned  |
+| US4.7      | Opportunity Tracking            | ⏳ Planned  |
+
+---
+
+## Completed Features
+
+### US4.0 — CRM Authentication
+
+Implemented:
+
+- Django authentication API
+- Login endpoint
+- Logout endpoint
+- Current user endpoint
+- Session-based authentication
+- AuthContext implementation
+- CRM Login page
+- ProtectedRoute component
+- CRM route protection
+- Lead Detail route protection
+- Session persistence
+- Logout functionality
+
+Protected Routes:
+
+```text
+/login
+/crm
+/crm/leads/:id
+```
+
+Acceptance Criteria Achieved:
+
+- Login page available
+- CRM routes protected
+- Unauthenticated users redirected to login
+- Logout supported
+- Session management enabled
 
 ---
 
@@ -45,26 +89,68 @@ Provide Victora Software Technology with a complete sales workflow system that e
 
 ### Security
 
-- CRM Authentication
-- Role-Based Permissions
+- CRM Authentication ✅
+- Role-Based Permissions ⏳
 
 ### Workflow Management
 
-- Lead Status Tracking
-- CRM Activity Timeline
+- Lead Status Tracking ⏳
+- CRM Activity Timeline ⏳
 
 ### Sales Management
 
-- Sales Pipeline Dashboard
-- Opportunity Tracking
+- Sales Pipeline Dashboard ⏳
+- Opportunity Tracking ⏳
 
 ### Discovery Calls
 
-- Discovery Call Booking
-- Discovery Call Management
+- Discovery Call Booking ⏳
+- Discovery Call Management ⏳
+
+---
+
+## Architecture Added During Sprint
+
+### Frontend
+
+- Login Page
+- Auth Context
+- Protected Routes
+- Session Handling
+- Logout Functionality
+
+### Backend
+
+- Authentication API
+- Login Endpoint
+- Logout Endpoint
+- Current User Endpoint
+- Session Authentication
+
+---
+
+## Technical Debt / Future Improvements
+
+- Add role-based permissions
+- Add audit trail
+- Add activity logging for authentication events
+- Add password reset functionality
+- Add account lockout protection
+- Add remember-me functionality
+- Implement JWT support for future SaaS clients
 
 ---
 
 ## Expected Outcome
 
 At the end of Sprint 4, Victora CRM will support the complete journey from qualified lead through discovery call and opportunity management, creating the foundation for proposal generation and client onboarding.
+
+---
+
+## Next User Story
+
+### US4.1 — CRM Role Permissions
+
+Goal:
+
+Implement role-based access control so Administrators, Sales users, and Consultants have appropriate access to CRM functionality and data.
