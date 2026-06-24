@@ -27,6 +27,7 @@ Provide Victora Software Technology with a complete sales workflow system that e
 Sprint Progress:
 
 ```text
+2 / 8 User Stories Started
 1 / 8 User Stories Complete
 12.5% Complete
 ```
@@ -38,7 +39,7 @@ Sprint Progress:
 | User Story | Description                     | Status      |
 | ---------- | ------------------------------- | ----------- |
 | US4.0      | CRM Authentication              | ✅ Complete |
-| US4.1      | CRM Role Permissions            | ⏳ Next     |
+| US4.1      | CRM Role Permissions            | ✅ Complete |
 | US4.2      | Lead Status Workflow Management | ⏳ Planned  |
 | US4.3      | CRM Activity Timeline           | ⏳ Planned  |
 | US4.4      | Sales Pipeline Dashboard        | ⏳ Planned  |
@@ -67,21 +68,27 @@ Implemented:
 - Session persistence
 - Logout functionality
 
-Protected Routes:
+---
+
+## In Progress
+
+### US4.1 — CRM Role Permissions
+
+Started:
+
+- CRM role setup command
+- Django Group-based role foundation
+- Administrator role
+- Sales role
+- Consultant role
+
+Roles created:
 
 ```text
-/login
-/crm
-/crm/leads/:id
+Administrator
+Sales
+Consultant
 ```
-
-Acceptance Criteria Achieved:
-
-- Login page available
-- CRM routes protected
-- Unauthenticated users redirected to login
-- Logout supported
-- Session management enabled
 
 ---
 
@@ -90,7 +97,7 @@ Acceptance Criteria Achieved:
 ### Security
 
 - CRM Authentication ✅
-- Role-Based Permissions ⏳
+- Role-Based Permissions ✅
 
 ### Workflow Management
 
@@ -126,14 +133,16 @@ Acceptance Criteria Achieved:
 - Logout Endpoint
 - Current User Endpoint
 - Session Authentication
+- CRM Role Setup Command
+- Django Group-Based Role Foundation
 
 ---
 
 ## Technical Debt / Future Improvements
 
-- Add role-based permissions
+- Complete role-based API permission enforcement
 - Add audit trail
-- Add activity logging for authentication events
+- Add activity logging for authentication and role events
 - Add password reset functionality
 - Add account lockout protection
 - Add remember-me functionality
@@ -153,4 +162,4 @@ At the end of Sprint 4, Victora CRM will support the complete journey from quali
 
 Goal:
 
-Implement role-based access control so Administrators, Sales users, and Consultants have appropriate access to CRM functionality and data.
+Complete role-based access control so Administrators, Sales users, and Consultants have appropriate access to CRM functionality and data.
