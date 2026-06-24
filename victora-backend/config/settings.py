@@ -45,7 +45,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "leads",
-    
+    "accounts.apps.AccountsConfig",
 ]
 
 MIDDLEWARE = [
