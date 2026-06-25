@@ -1,96 +1,60 @@
-"""
-Business logic layer.
-
-Future home for:
-- Lead scoring
-- CRM integrations
-- Notifications
-- SaaS workflows
-"""
-
-"""
-Business logic layer.
-"""
-
-from .models import Lead
-
-
-FREE_EMAIL_DOMAINS = {
-    "gmail.com",
-    "yahoo.com",
-    "hotmail.com",
-    "outlook.com",
-    "icloud.com",
-}
-
-
-def is_business_email(email):
-    domain = email.split("@")[-1].lower()
-    return domain not in FREE_EMAIL_DOMAINS
-
-
-def calculate_lead_score(lead):
-    score = 0
-
-    if lead.website:
-        score += 10
-
-    if lead.email and is_business_email(lead.email):
-        score += 10
-
-    if lead.budget in {
-        Lead.Budget.FIVE_TO_10K,
-        Lead.Budget.TEN_TO_25K,
-        Lead.Budget.TWENTY_FIVE_PLUS,
-    }:
-        score += 20
-
-    if lead.timeline == Lead.Timeline.IMMEDIATE:
-        score += 20
-
-    if lead.company:
-        score += 10
-
-    if lead.service:
-        score += 10
-
-    if lead.challenge and len(lead.challenge.split()) >= 12:
-        score += 10
-
-    if lead.timeline:
-        score += 10
-
-    return min(score, 100)
-
-
-def get_lead_temperature(score):
-    if score <= 30:
-        return Lead.LeadTemperature.COLD
-
-    if score <= 60:
-        return Lead.LeadTemperature.WARM
-
-    return Lead.LeadTemperature.HOT
-
-
-def get_lead_category(score):
-    if score <= 30:
-        return Lead.LeadCategory.LOW_PRIORITY
-
-    if score <= 60:
-        return Lead.LeadCategory.MEDIUM_PRIORITY
-
-    if score <= 80:
-        return Lead.LeadCategory.HIGH_PRIORITY
-
-    return Lead.LeadCategory.QUALIFIED_OPPORTUNITY
+from .models import LeadStatusHistory
 
 
 def apply_lead_scoring(lead):
-    score = calculate_lead_score(lead)
+    score = 0
 
-    lead.lead_score = score
-    lead.lead_temperature = get_lead_temperature(score)
-    lead.lead_category = get_lead_category(score)
+    if lead.timeline == "immediate":
+        score += 30
+    elif lead.timeline == "1_3_months":
+        score += 20
+    elif lead.timeline == "3_6_months":
+        score += 10
+
+    if lead.budget == "25k_plus":
+        score += 30
+    elif lead.budget == "10_25k":
+        score += 20
+    elif lead.budget == "5_10k":
+        score += 10
+
+    if lead.system_maturity in ["growing", "established", "legacy"]:
+        score += 20
+
+    if lead.company_size in ["11_50", "51_250", "251_plus"]:
+        score += 20
+
+    lead.lead_score = min(score, 100)
+
+    if lead.lead_score >= 70:
+        lead.lead_temperature = "hot"
+        lead.lead_category = "qualified_opportunity"
+    elif lead.lead_score >= 40:
+        lead.lead_temperature = "warm"
+        lead.lead_category = "medium_priority"
+    else:
+        lead.lead_temperature = "cold"
+        lead.lead_category = "low_priority"
+
+
+def change_lead_status(lead, new_status, changed_by=None):
+    """
+    Update a lead's status and automatically record status history.
+    """
+
+    if lead.status == new_status:
+        return lead
+
+    old_status = lead.status
+
+    lead.status = new_status
+    lead.save(update_fields=["status", "updated_at"])
+
+    LeadStatusHistory.objects.create(
+        lead=lead,
+        old_status=old_status,
+        new_status=new_status,
+        changed_by=changed_by,
+    )
 
     return lead
