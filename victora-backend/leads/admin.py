@@ -1,4 +1,5 @@
 from django.contrib import admin
+from .models import LeadStatusHistory
 
 from .models import (
     EmailActivity,
@@ -238,6 +239,31 @@ class EmailActivityAdmin(admin.ModelAdmin):
         "lead__email",
         "lead__company",
         "email_type",
+    )
+
+    ordering = ("-created_at",)
+
+
+@admin.register(LeadStatusHistory)
+class LeadStatusHistoryAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "old_status",
+        "new_status",
+        "changed_by",
+        "created_at",
+    )
+
+    list_filter = (
+        "old_status",
+        "new_status",
+        "created_at",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "lead__company",
     )
 
     ordering = ("-created_at",)

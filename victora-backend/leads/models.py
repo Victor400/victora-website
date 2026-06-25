@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.contrib.auth.models import User
 
 class Lead(models.Model):
     class Service(models.TextChoices):
@@ -314,4 +314,39 @@ class EmailActivity(models.Model):
         return (
             f"{self.lead.email} - "
             f"{self.activity_type}"
+        )
+
+class LeadStatusHistory(models.Model):
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="status_history",
+    )
+
+    old_status = models.CharField(
+        max_length=50,
+    )
+
+    new_status = models.CharField(
+        max_length=50,
+    )
+
+    changed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return (
+            f"{self.lead.name}: "
+            f"{self.old_status} → {self.new_status}"
         )
