@@ -1,74 +1,54 @@
 import { useEffect, useState } from 'react';
+import { formatDate, formatValue } from '../utils/formatters';
 
-function formatValue(value) {
-  if (!value) {
-    return '—';
-  }
+const API_BASE_URL = 'http://localhost:8000';
 
-  const mappings = {
-    '1_10': '1-10',
-    '11_50': '11-50',
-    '51_250': '51-250',
-    '251_plus': '251+',
-
-    under_5k: 'Under £5k',
-    '5_10k': '£5k-£10k',
-    '10_25k': '£10k-£25k',
-    '25k_plus': '£25k+',
-
-    '1_3_months': '1-3 Months',
-    '3_6_months': '3-6 Months',
-    '6_plus_months': '6+ Months',
-
-    web_dev: 'Web Development',
-    web_app: 'Web Application',
-    internal_system: 'Internal System',
-    mobile_app: 'Mobile Application',
-    qa_automation: 'QA Automation',
-    digital_transformation: 'Digital Transformation',
-
-    low_priority: 'Low Priority',
-    medium_priority: 'Medium Priority',
-    high_priority: 'High Priority',
-    qualified_opportunity: 'Qualified Opportunity',
-
-    discovery_scheduled: 'Discovery Scheduled',
-    proposal_sent: 'Proposal Sent',
-  };
-
-  return (
-    mappings[value] ||
-    String(value)
-      .replaceAll('_', ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase())
-  );
-}
-
-function formatDate(value) {
-  if (!value) {
-    return '—';
-  }
-
-  return new Date(value).toLocaleString();
-}
+const leadStatuses = [
+  { value: 'new', label: 'New' },
+  { value: 'qualified', label: 'Qualified' },
+  { value: 'discovery_scheduled', label: 'Discovery Scheduled' },
+  { value: 'proposal_sent', label: 'Proposal Sent' },
+  { value: 'won', label: 'Won' },
+  { value: 'lost', label: 'Lost' },
+];
 
 export default function LeadDetail() {
   const [lead, setLead] = useState(null);
-  const [notes, setNotes] = useState([]);
-  const [noteText, setNoteText] = useState('');
-  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [statusHistory, setStatusHistory] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [noteMessage, setNoteMessage] = useState('');
-  const [isSavingNote, setIsSavingNote] = useState(false);
 
   const pathParts = window.location.pathname.split('/');
   const leadId = pathParts[pathParts.length - 1];
+
+  async function fetchStatusHistory() {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/`,
+        {
+          credentials: 'include',
+        },
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setStatusHistory(data.history);
+      }
+    } catch {
+      setStatusHistory([]);
+    }
+  }
 
   useEffect(() => {
     async function fetchLead() {
       try {
         const response = await fetch(
-          `http://localhost:8000/api/crm/leads/${leadId}/`,
+          `${API_BASE_URL}/api/crm/leads/${leadId}/`,
+          {
+            credentials: 'include',
+          },
         );
 
         const data = await response.json();
@@ -78,6 +58,7 @@ export default function LeadDetail() {
         }
 
         setLead(data.lead);
+        setSelectedStatus(data.lead.status);
       } catch (error) {
         setErrorMessage(
           error.message ||
@@ -86,98 +67,42 @@ export default function LeadDetail() {
       }
     }
 
-    async function fetchNotes() {
-      try {
-        const response = await fetch(
-          `http://localhost:8000/api/crm/leads/${leadId}/notes/`,
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data?.message || 'Unable to load notes.');
-        }
-
-        setNotes(data.notes || []);
-      } catch (error) {
-        setNoteMessage(
-          error.message ||
-            'Unable to load notes. Please make sure the backend server is running.',
-        );
-      }
-    }
-
     fetchLead();
-    fetchNotes();
+    fetchStatusHistory();
   }, [leadId]);
 
-  async function handleSubmitNote(event) {
-    event.preventDefault();
-
-    if (!noteText.trim()) {
-      setNoteMessage('Please enter a note before saving.');
-      return;
-    }
-
-    setIsSavingNote(true);
-    setNoteMessage('');
-
-    const isEditing = Boolean(editingNoteId);
-    const url = isEditing
-      ? `http://localhost:8000/api/crm/notes/${editingNoteId}/`
-      : `http://localhost:8000/api/crm/leads/${leadId}/notes/`;
+  async function handleStatusUpdate() {
+    setStatusMessage('');
 
     try {
-      const response = await fetch(url, {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        `${API_BASE_URL}/api/crm/leads/${leadId}/status/`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            status: selectedStatus,
+          }),
         },
-        body: JSON.stringify({
-          note: noteText,
-        }),
-      });
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data?.message || 'Unable to save note. Please try again.',
-        );
+        setStatusMessage(data.message || 'Unable to update status.');
+        return;
       }
 
-      if (isEditing) {
-        setNotes((currentNotes) =>
-          currentNotes.map((note) =>
-            note.id === editingNoteId ? data.note : note,
-          ),
-        );
-
-        setNoteMessage('Note updated successfully.');
-      } else {
-        setNotes((currentNotes) => [data.note, ...currentNotes]);
-        setNoteMessage('Note added successfully.');
-      }
-
-      setNoteText('');
-      setEditingNoteId(null);
-    } catch (error) {
-      setNoteMessage(error.message || 'Unable to save note. Please try again.');
-    } finally {
-      setIsSavingNote(false);
+      setLead(data.lead);
+      setSelectedStatus(data.lead.status);
+      setStatusMessage('Status updated successfully.');
+      fetchStatusHistory();
+    } catch {
+      setStatusMessage('Unable to update status. Please try again.');
     }
-  }
-
-  function handleEditNote(note) {
-    setEditingNoteId(note.id);
-    setNoteText(note.note);
-    setNoteMessage('');
-  }
-
-  function handleCancelEdit() {
-    setEditingNoteId(null);
-    setNoteText('');
-    setNoteMessage('');
   }
 
   if (errorMessage) {
@@ -310,113 +235,80 @@ export default function LeadDetail() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-950">Notes</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Add internal context, follow-up actions, and discussion notes.
-                </p>
-              </div>
-
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                {notes.length} note{notes.length === 1 ? '' : 's'}
-              </span>
-            </div>
-
-            <form onSubmit={handleSubmitNote} className="mt-5">
-              <textarea
-                value={noteText}
-                onChange={(event) => setNoteText(event.target.value)}
-                rows="4"
-                className="w-full resize-none rounded-2xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
-                placeholder="Add an internal note about this lead..."
-              />
-
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={isSavingNote}
-                    className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isSavingNote
-                      ? 'Saving...'
-                      : editingNoteId
-                        ? 'Update Note'
-                        : 'Add Note'}
-                  </button>
-
-                  {editingNoteId && (
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-
-                {noteMessage && (
-                  <p className="text-sm font-medium text-slate-600">
-                    {noteMessage}
-                  </p>
-                )}
-              </div>
-            </form>
-
-            <div className="mt-6 space-y-4">
-              {notes.map((note) => (
-                <div
-                  key={note.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <p className="text-sm leading-6 text-slate-700">
-                        {note.note}
-                      </p>
-
-                      <p className="mt-3 text-xs text-slate-500">
-                        Created: {formatDate(note.created_at)} · Updated:{' '}
-                        {formatDate(note.updated_at)}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleEditNote(note)}
-                      className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {notes.length === 0 && (
-                <p className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
-                  No notes have been added yet.
-                </p>
-              )}
-            </div>
-          </div>
-
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-950">Status History</h2>
+            <h2 className="text-lg font-bold text-slate-950">Notes</h2>
 
             <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
-              Status history will be expanded in a future workflow story.
+              Notes will be available in US3.2 Internal Notes System.
             </p>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-950">
+              Status Workflow
+            </h2>
+
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <select
+                value={selectedStatus}
+                onChange={(event) => setSelectedStatus(event.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                {leadStatuses.map((status) => (
+                  <option key={status.value} value={status.value}>
+                    {status.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleStatusUpdate}
+                className="rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              >
+                Update Status
+              </button>
+            </div>
+
+            {statusMessage && (
+              <p className="mt-3 text-sm text-slate-600">{statusMessage}</p>
+            )}
+
+            <div className="mt-6">
+              <h3 className="text-sm font-bold text-slate-950">
+                Status History
+              </h3>
+
+              {statusHistory.length === 0 ? (
+                <p className="mt-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
+                  No status changes recorded yet.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {statusHistory.map((item) => (
+                    <div key={item.id} className="rounded-2xl bg-slate-50 p-4">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {formatValue(item.old_status)} →{' '}
+                        {formatValue(item.new_status)}
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        Changed by {item.changed_by_username || 'System'} on{' '}
+                        {formatDate(item.created_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+            <h2 className="text-lg font-bold text-slate-950">
               System Information
             </h2>
 
-            <div className="mt-5 grid gap-4 text-sm">
+            <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
               <DetailRow
                 label="Created Date"
                 value={formatDate(lead.created_at)}
@@ -439,7 +331,8 @@ function DetailRow({ label, value }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </p>
-      <p className="mt-2 font-medium text-slate-900">{value || '—'}</p>
+
+      <p className="mt-2 font-medium text-slate-900">{value ?? '—'}</p>
     </div>
   );
 }

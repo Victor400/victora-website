@@ -1,18 +1,29 @@
 from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    permission_classes,
+)
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 
 from .email_service import send_lead_confirmation_email
-from .models import Lead, LeadNote, EmailLog, EmailActivity, LeadStatusHistory
+from .models import EmailActivity, EmailLog, Lead, LeadNote, LeadStatusHistory
 from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import (
-    LeadSerializer,
     LeadNoteSerializer,
+    LeadSerializer,
     LeadStatusHistorySerializer,
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
+
+
+class CsrfExemptSessionAuthentication(SessionAuthentication):
+    def enforce_csrf(self, request):
+        return
 
 
 @api_view(["GET"])
@@ -62,7 +73,13 @@ def lead_notes(request, lead_id):
     if request.method == "GET":
         notes = LeadNote.objects.filter(lead=lead)
         serializer = LeadNoteSerializer(notes, many=True)
-        return Response({"success": True, "notes": serializer.data})
+
+        return Response(
+            {
+                "success": True,
+                "notes": serializer.data,
+            }
+        )
 
     serializer = LeadNoteSerializer(
         data={
@@ -75,12 +92,18 @@ def lead_notes(request, lead_id):
         serializer.save()
 
         return Response(
-            {"success": True, "note": serializer.data},
+            {
+                "success": True,
+                "note": serializer.data,
+            },
             status=status.HTTP_201_CREATED,
         )
 
     return Response(
-        {"success": False, "errors": serializer.errors},
+        {
+            "success": False,
+            "errors": serializer.errors,
+        },
         status=status.HTTP_400_BAD_REQUEST,
     )
 
@@ -104,10 +127,18 @@ def update_note(request, note_id):
     if serializer.is_valid():
         serializer.save()
 
-        return Response({"success": True, "note": serializer.data})
+        return Response(
+            {
+                "success": True,
+                "note": serializer.data,
+            }
+        )
 
     return Response(
-        {"success": False, "errors": serializer.errors},
+        {
+            "success": False,
+            "errors": serializer.errors,
+        },
         status=status.HTTP_400_BAD_REQUEST,
     )
 
@@ -116,11 +147,11 @@ class LeadCreateView(APIView):
     def post(self, request):
         try:
             validate_lead_submission(request.data)
-        except Exception as e:
+        except Exception as error:
             return Response(
                 {
                     "success": False,
-                    "message": str(e),
+                    "message": str(error),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -178,9 +209,11 @@ class LeadCreateView(APIView):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
-    
+
 
 @api_view(["PUT"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_lead_status(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -191,7 +224,6 @@ def update_lead_status(request, lead_id):
         )
 
     new_status = request.data.get("status")
-
     allowed_statuses = [choice[0] for choice in Lead.Status.choices]
 
     if new_status not in allowed_statuses:
@@ -207,7 +239,7 @@ def update_lead_status(request, lead_id):
     lead = change_lead_status(
         lead=lead,
         new_status=new_status,
-        changed_by=request.user if request.user.is_authenticated else None,
+        changed_by=request.user,
     )
 
     return Response(
