@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Lead, LeadNote
+from .models import Lead, LeadNote, LeadStatusHistory
 
 
 class LeadSerializer(serializers.ModelSerializer):
@@ -31,3 +31,22 @@ class LeadNoteSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+class LeadStatusHistorySerializer(serializers.ModelSerializer):
+    changed_by_username = serializers.CharField(
+        source="changed_by.username",
+        read_only=True,
+    )
+
+    class Meta:
+        model = LeadStatusHistory
+        fields = (
+            "id",
+            "lead",
+            "old_status",
+            "new_status",
+            "changed_by",
+            "changed_by_username",
+            "created_at",
+        )
+        read_only_fields = fields

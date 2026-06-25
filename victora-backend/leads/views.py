@@ -4,9 +4,14 @@ from rest_framework.decorators import api_view
 from rest_framework.views import APIView
 
 from .email_service import send_lead_confirmation_email
-from .models import Lead, LeadNote, EmailLog, EmailActivity
+from .models import Lead, LeadNote, EmailLog, EmailActivity, LeadStatusHistory
 from .nurture_service import create_nurture_sequence_for_lead
-from .serializers import LeadSerializer, LeadNoteSerializer
+from .serializers import (
+    LeadSerializer,
+    LeadNoteSerializer,
+    LeadStatusHistorySerializer,
+)
+from .services import change_lead_status
 from .validators import validate_lead_submission
 
 
@@ -173,3 +178,63 @@ class LeadCreateView(APIView):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
+    
+
+@api_view(["PUT"])
+def update_lead_status(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    new_status = request.data.get("status")
+
+    allowed_statuses = [choice[0] for choice in Lead.Status.choices]
+
+    if new_status not in allowed_statuses:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid lead status.",
+                "allowed_statuses": allowed_statuses,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    lead = change_lead_status(
+        lead=lead,
+        new_status=new_status,
+        changed_by=request.user if request.user.is_authenticated else None,
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Lead status updated successfully.",
+            "lead": LeadSerializer(lead).data,
+        }
+    )
+
+
+@api_view(["GET"])
+def lead_status_history(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    history = LeadStatusHistory.objects.filter(lead=lead)
+    serializer = LeadStatusHistorySerializer(history, many=True)
+
+    return Response(
+        {
+            "success": True,
+            "history": serializer.data,
+        }
+    )
