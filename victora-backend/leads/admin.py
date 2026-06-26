@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import LeadStatusHistory
+from .models import CRMActivity, LeadStatusHistory
 
 from .models import (
     EmailActivity,
@@ -267,3 +267,34 @@ class LeadStatusHistoryAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-created_at",)
+
+@admin.register(CRMActivity)
+class CRMActivityAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "activity_type",
+        "title",
+        "performed_by",
+        "created_at",
+    )
+
+    list_filter = (
+        "activity_type",
+        "created_at",
+    )
+
+    search_fields = (
+        "lead__name",
+        "lead__email",
+        "lead__company",
+        "title",
+        "description",
+    )
+
+    readonly_fields = (
+        "created_at",
+    )
+
+    ordering = ("-created_at",)
+
+    list_per_page = 25

@@ -350,3 +350,44 @@ class LeadStatusHistory(models.Model):
             f"{self.lead.name}: "
             f"{self.old_status} → {self.new_status}"
         )
+class CRMActivity(models.Model):
+    class ActivityType(models.TextChoices):
+        LEAD_CREATED = "lead_created", "Lead Created"
+        NOTE_ADDED = "note_added", "Note Added"
+        EMAIL_SENT = "email_sent", "Email Sent"
+        STATUS_CHANGED = "status_changed", "Status Changed"
+        DISCOVERY_CALL = "discovery_call", "Discovery Call"
+        PROPOSAL_EVENT = "proposal_event", "Proposal Event"
+        OPPORTUNITY_EVENT = "opportunity_event", "Opportunity Event"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="activities",
+    )
+
+    activity_type = models.CharField(
+        max_length=50,
+        choices=ActivityType.choices,
+    )
+
+    title = models.CharField(max_length=150)
+
+    description = models.TextField(blank=True)
+
+    performed_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "CRM Activity"
+        verbose_name_plural = "CRM Activities"
+
+    def __str__(self):
+        return f"{self.lead.email} - {self.title}"
