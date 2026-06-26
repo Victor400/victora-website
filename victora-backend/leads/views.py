@@ -322,7 +322,9 @@ def lead_activity_timeline(request, lead_id):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    activities = CRMActivity.objects.filter(lead=lead)
+    activities = CRMActivity.objects.filter(
+      lead=lead
+    ).order_by("-created_at")
     serializer = CRMActivitySerializer(activities, many=True)
 
     return Response(
