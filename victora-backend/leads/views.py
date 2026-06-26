@@ -9,8 +9,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .activity_service import create_activity
 from .email_service import send_lead_confirmation_email
-from .models import EmailActivity, EmailLog, Lead, LeadNote, LeadStatusHistory
+from .models import (
+    CRMActivity,
+    EmailActivity,
+    EmailLog,
+    Lead,
+    LeadNote,
+    LeadStatusHistory,
+)
 from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import (
     LeadNoteSerializer,
@@ -89,7 +97,15 @@ def lead_notes(request, lead_id):
     )
 
     if serializer.is_valid():
-        serializer.save()
+        note = serializer.save()
+
+        create_activity(
+            lead=lead,
+            activity_type=CRMActivity.ActivityType.NOTE_ADDED,
+            title="Note Added",
+            description=note.note,
+            performed_by=request.user if request.user.is_authenticated else None,
+        )
 
         return Response(
             {
@@ -161,9 +177,24 @@ class LeadCreateView(APIView):
         if serializer.is_valid():
             lead = serializer.save()
 
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.LEAD_CREATED,
+                title="Lead Created",
+                description="Website enquiry submitted.",
+            )
+
             try:
                 print("Sending lead confirmation email...")
                 send_lead_confirmation_email(lead)
+
+                create_activity(
+                    lead=lead,
+                    activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                    title="Confirmation Email Sent",
+                    description="Lead confirmation email sent successfully.",
+                )
+
                 print("Lead confirmation email sent.")
 
                 EmailLog.objects.create(
@@ -189,6 +220,14 @@ class LeadCreateView(APIView):
 
             try:
                 create_nurture_sequence_for_lead(lead)
+
+                create_activity(
+                    lead=lead,
+                    activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                    title="Nurture Sequence Started",
+                    description="Automated nurture emails scheduled.",
+                )
+
                 print("Nurture email sequence scheduled.")
 
             except Exception as error:

@@ -1,4 +1,6 @@
 from .models import LeadStatusHistory
+from .activity_service import create_activity
+from .models import CRMActivity
 
 
 def apply_lead_scoring(lead):
@@ -57,4 +59,14 @@ def change_lead_status(lead, new_status, changed_by=None):
         changed_by=changed_by,
     )
 
+    create_activity(
+    lead=lead,
+    activity_type=CRMActivity.ActivityType.STATUS_CHANGED,
+    title="Lead Status Updated",
+    description=f"Status changed from {old_status} to {new_status}.",
+    performed_by=changed_by,
+    )
+
     return lead
+
+
