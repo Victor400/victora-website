@@ -15,6 +15,7 @@ const leadStatuses = [
 export default function LeadDetail() {
   const [lead, setLead] = useState(null);
   const [statusHistory, setStatusHistory] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -26,9 +27,7 @@ export default function LeadDetail() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/`,
-        {
-          credentials: 'include',
-        },
+        { credentials: 'include' },
       );
 
       const data = await response.json();
@@ -41,14 +40,29 @@ export default function LeadDetail() {
     }
   }
 
+  async function fetchActivities() {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/crm/leads/${leadId}/activity/`,
+        { credentials: 'include' },
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setActivities(data.activities);
+      }
+    } catch {
+      setActivities([]);
+    }
+  }
+
   useEffect(() => {
     async function fetchLead() {
       try {
         const response = await fetch(
           `${API_BASE_URL}/api/crm/leads/${leadId}/`,
-          {
-            credentials: 'include',
-          },
+          { credentials: 'include' },
         );
 
         const data = await response.json();
@@ -69,6 +83,7 @@ export default function LeadDetail() {
 
     fetchLead();
     fetchStatusHistory();
+    fetchActivities();
   }, [leadId]);
 
   async function handleStatusUpdate() {
@@ -100,6 +115,7 @@ export default function LeadDetail() {
       setSelectedStatus(data.lead.status);
       setStatusMessage('Status updated successfully.');
       fetchStatusHistory();
+      fetchActivities();
     } catch {
       setStatusMessage('Unable to update status. Please try again.');
     }
@@ -236,11 +252,46 @@ export default function LeadDetail() {
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-950">Notes</h2>
+            <h2 className="text-lg font-bold text-slate-950">
+              Activity Timeline
+            </h2>
 
-            <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
-              Notes will be available in US3.2 Internal Notes System.
-            </p>
+            {activities.length === 0 ? (
+              <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
+                No activity recorded yet.
+              </p>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {activities.map((activity) => (
+                  <div
+                    key={activity.id}
+                    className="rounded-2xl bg-slate-50 p-4"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-950">
+                          {activity.title}
+                        </p>
+
+                        <p className="mt-1 text-sm text-slate-600">
+                          {activity.description ||
+                            activity.activity_type_display}
+                        </p>
+                      </div>
+
+                      <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                        {activity.activity_type_display}
+                      </span>
+                    </div>
+
+                    <p className="mt-3 text-xs text-slate-500">
+                      {activity.performed_by_username || 'System'} ·{' '}
+                      {formatDate(activity.created_at)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -254,9 +305,9 @@ export default function LeadDetail() {
                 onChange={(event) => setSelectedStatus(event.target.value)}
                 className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
               >
-                {leadStatuses.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.label}
+                {leadStatuses.map((leadStatus) => (
+                  <option key={leadStatus.value} value={leadStatus.value}>
+                    {leadStatus.label}
                   </option>
                 ))}
               </select>
