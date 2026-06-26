@@ -4,6 +4,7 @@ from django.views.decorators.csrf import csrf_exempt
 from .views import (
     LeadCreateView,
     crm_dashboard,
+    lead_activity_timeline,
     lead_detail,
     lead_notes,
     update_note,
@@ -27,4 +28,9 @@ urlpatterns = [
         lead_status_history,
         name="lead-status-history",
     ),
+    path(
+    "crm/leads/<int:lead_id>/activity/",
+    lead_activity_timeline,
+    name="lead-activity-timeline",
+),
 ]

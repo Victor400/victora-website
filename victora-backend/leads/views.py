@@ -21,6 +21,7 @@ from .models import (
 )
 from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import (
+    CRMActivitySerializer,
     LeadNoteSerializer,
     LeadSerializer,
     LeadStatusHistorySerializer,
@@ -307,5 +308,26 @@ def lead_status_history(request, lead_id):
         {
             "success": True,
             "history": serializer.data,
+        }
+    )
+
+
+@api_view(["GET"])
+def lead_activity_timeline(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    activities = CRMActivity.objects.filter(lead=lead)
+    serializer = CRMActivitySerializer(activities, many=True)
+
+    return Response(
+        {
+            "success": True,
+            "activities": serializer.data,
         }
     )
