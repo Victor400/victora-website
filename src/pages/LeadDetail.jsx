@@ -12,6 +12,21 @@ const leadStatuses = [
   { value: 'lost', label: 'Lost' },
 ];
 
+function getActivityBadgeClass(activityType) {
+  const badgeClasses = {
+    lead_created: 'bg-emerald-50 text-emerald-700',
+    email_sent: 'bg-blue-50 text-blue-700',
+    status_changed: 'bg-orange-50 text-orange-700',
+    note_added: 'bg-purple-50 text-purple-700',
+    discovery_call: 'bg-cyan-50 text-cyan-700',
+    proposal_sent: 'bg-indigo-50 text-indigo-700',
+    proposal_viewed: 'bg-indigo-50 text-indigo-700',
+    task_created: 'bg-slate-100 text-slate-700',
+  };
+
+  return badgeClasses[activityType] || 'bg-slate-100 text-slate-700';
+}
+
 export default function LeadDetail() {
   const [lead, setLead] = useState(null);
   const [statusHistory, setStatusHistory] = useState([]);
@@ -279,7 +294,11 @@ export default function LeadDetail() {
                         </p>
                       </div>
 
-                      <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getActivityBadgeClass(
+                          activity.activity_type,
+                        )}`}
+                      >
                         {activity.activity_type_display}
                       </span>
                     </div>
