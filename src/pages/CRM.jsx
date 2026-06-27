@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatValue } from '../utils/formatters';
 
 const API_URL = 'http://localhost:8000/api/crm/dashboard/';
 const PAGE_SIZE = 5;
-
-function formatStatus(status) {
-  return status
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 export default function CRM() {
   const [dashboardData, setDashboardData] = useState(null);
@@ -41,6 +36,7 @@ export default function CRM() {
   }, []);
 
   const leads = dashboardData?.leads || [];
+  const pipeline = dashboardData?.pipeline || {};
 
   const filteredLeads = useMemo(() => {
     let result = [...leads];
@@ -61,14 +57,8 @@ export default function CRM() {
     }
 
     result.sort((a, b) => {
-      if (sortOption === 'score_desc') {
-        return b.lead_score - a.lead_score;
-      }
-
-      if (sortOption === 'score_asc') {
-        return a.lead_score - b.lead_score;
-      }
-
+      if (sortOption === 'score_desc') return b.lead_score - a.lead_score;
+      if (sortOption === 'score_asc') return a.lead_score - b.lead_score;
       if (sortOption === 'date_asc') {
         return new Date(a.created_at) - new Date(b.created_at);
       }
@@ -132,31 +122,25 @@ export default function CRM() {
   }
 
   const metricCards = [
-    {
-      label: 'Total Leads',
-      value: dashboardData.total_leads,
-      filter: 'all',
-    },
-    {
-      label: 'New Leads',
-      value: dashboardData.new_leads,
-      filter: 'new',
-    },
+    { label: 'Total Leads', value: dashboardData.total_leads, filter: 'all' },
+    { label: 'New Leads', value: dashboardData.new_leads, filter: 'new' },
     {
       label: 'Qualified',
       value: dashboardData.qualified_leads,
       filter: 'qualified',
     },
     {
-      label: 'Won',
-      value: dashboardData.won_leads,
-      filter: 'won',
+      label: 'Discovery',
+      value: dashboardData.discovery_scheduled_leads,
+      filter: 'discovery_scheduled',
     },
     {
-      label: 'Lost',
-      value: dashboardData.lost_leads,
-      filter: 'lost',
+      label: 'Proposals',
+      value: dashboardData.proposal_sent_leads,
+      filter: 'proposal_sent',
     },
+    { label: 'Won', value: dashboardData.won_leads, filter: 'won' },
+    { label: 'Lost', value: dashboardData.lost_leads, filter: 'lost' },
   ];
 
   return (
@@ -165,7 +149,7 @@ export default function CRM() {
         <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-700">
-              CRM Foundation
+              Sales Pipeline
             </span>
 
             <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -187,7 +171,7 @@ export default function CRM() {
               <p className="mt-1 text-sm font-semibold text-slate-900">
                 {activeFilter === 'all'
                   ? 'All Leads'
-                  : `${formatStatus(activeFilter)} Leads`}
+                  : `${formatValue(activeFilter)} Leads`}
               </p>
             </div>
 
@@ -201,7 +185,7 @@ export default function CRM() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-7">
           {metricCards.map((card) => {
             const isActive = activeFilter === card.filter;
 
@@ -220,11 +204,55 @@ export default function CRM() {
                   {card.label}
                 </p>
                 <p className="mt-3 text-3xl font-bold text-slate-950">
-                  {card.value}
+                  {card.value ?? 0}
                 </p>
               </button>
             );
           })}
+        </div>
+
+        <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-950">
+                Sales Pipeline
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Leads grouped by current sales stage.
+              </p>
+            </div>
+
+            <p className="text-sm font-semibold text-slate-600">
+              Total: {dashboardData.total_leads} leads
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {Object.entries(pipeline).map(([key, stage]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => handleFilterChange(key)}
+                className={`rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+                  activeFilter === key
+                    ? 'border-cyan-400 bg-cyan-50 ring-2 ring-cyan-400/20'
+                    : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {stage.label}
+                </p>
+
+                <p className="mt-4 text-4xl font-bold text-slate-950">
+                  {stage.count}
+                </p>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  Lead{stage.count === 1 ? '' : 's'}
+                </p>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mt-8 rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -307,7 +335,7 @@ export default function CRM() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-slate-700">
-                      {formatStatus(lead.service)}
+                      {formatValue(lead.service)}
                     </td>
 
                     <td className="px-5 py-4">
@@ -316,14 +344,14 @@ export default function CRM() {
                           {lead.lead_score}
                         </span>
                         <span className="text-xs text-slate-500">
-                          {formatStatus(lead.lead_category)}
+                          {formatValue(lead.lead_category)}
                         </span>
                       </div>
                     </td>
 
                     <td className="px-5 py-4">
                       <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
-                        {formatStatus(lead.status)}
+                        {formatValue(lead.status)}
                       </span>
                     </td>
 
