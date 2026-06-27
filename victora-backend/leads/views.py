@@ -34,22 +34,35 @@ class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
 
-
 @api_view(["GET"])
 def crm_dashboard(request):
     leads = Lead.objects.all()
+
+    pipeline = {}
+
+    for status_value, status_label in Lead.Status.choices:
+        stage_leads = leads.filter(status=status_value)
+
+        pipeline[status_value] = {
+            "label": status_label,
+            "count": stage_leads.count(),
+        }
 
     data = {
         "total_leads": leads.count(),
         "new_leads": leads.filter(status="new").count(),
         "qualified_leads": leads.filter(status="qualified").count(),
+        "discovery_scheduled_leads": leads.filter(
+            status="discovery_scheduled"
+        ).count(),
+        "proposal_sent_leads": leads.filter(status="proposal_sent").count(),
         "won_leads": leads.filter(status="won").count(),
         "lost_leads": leads.filter(status="lost").count(),
+        "pipeline": pipeline,
         "leads": list(leads.values()),
     }
 
     return Response(data)
-
 
 @api_view(["GET"])
 def lead_detail(request, lead_id):
