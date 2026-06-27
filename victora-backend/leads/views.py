@@ -48,22 +48,39 @@ def crm_dashboard(request):
             "count": stage_leads.count(),
         }
 
+    total_leads = leads.count()
+    won_leads = leads.filter(status="won").count()
+
+    conversion_rate = 0
+
+    if total_leads > 0:
+        conversion_rate = round((won_leads / total_leads) * 100)
+
+    hot_leads = leads.filter(lead_temperature="hot").count()
+
+    # Temporary estimated value until Opportunity model is added in US4.7
+    estimated_pipeline_value = leads.exclude(status="lost").count() * 5000
+
     data = {
-        "total_leads": leads.count(),
+        "total_leads": total_leads,
         "new_leads": leads.filter(status="new").count(),
         "qualified_leads": leads.filter(status="qualified").count(),
         "discovery_scheduled_leads": leads.filter(
             status="discovery_scheduled"
         ).count(),
         "proposal_sent_leads": leads.filter(status="proposal_sent").count(),
-        "won_leads": leads.filter(status="won").count(),
+        "won_leads": won_leads,
         "lost_leads": leads.filter(status="lost").count(),
         "pipeline": pipeline,
+        "pipeline_value": estimated_pipeline_value,
+        "hot_leads": hot_leads,
+        "conversion_rate": conversion_rate,
+        "discovery_calls_today": 0,
+        "opportunities_closing_this_month": 0,
         "leads": list(leads.values()),
     }
 
     return Response(data)
-
 @api_view(["GET"])
 def lead_detail(request, lead_id):
     try:
