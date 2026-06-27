@@ -351,14 +351,17 @@ class LeadStatusHistory(models.Model):
             f"{self.old_status} → {self.new_status}"
         )
 class CRMActivity(models.Model):
+
     class ActivityType(models.TextChoices):
         LEAD_CREATED = "lead_created", "Lead Created"
         NOTE_ADDED = "note_added", "Note Added"
         EMAIL_SENT = "email_sent", "Email Sent"
         STATUS_CHANGED = "status_changed", "Status Changed"
+
         DISCOVERY_CALL = "discovery_call", "Discovery Call"
-        PROPOSAL_EVENT = "proposal_event", "Proposal Event"
-        OPPORTUNITY_EVENT = "opportunity_event", "Opportunity Event"
+        PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
+        PROPOSAL_VIEWED = "proposal_viewed", "Proposal Viewed"
+        TASK_CREATED = "task_created", "Task Created"
 
     lead = models.ForeignKey(
         Lead,

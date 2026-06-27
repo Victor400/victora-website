@@ -41,16 +41,19 @@ def apply_lead_scoring(lead):
 
 def change_lead_status(lead, new_status, changed_by=None):
     """
-    Update a lead's status and automatically record status history.
+    Update a lead's status and automatically record status history and activity.
     """
 
     if lead.status == new_status:
         return lead
 
     old_status = lead.status
+    old_label = lead.get_status_display()
 
     lead.status = new_status
     lead.save(update_fields=["status", "updated_at"])
+
+    new_label = lead.get_status_display()
 
     LeadStatusHistory.objects.create(
         lead=lead,
@@ -60,13 +63,11 @@ def change_lead_status(lead, new_status, changed_by=None):
     )
 
     create_activity(
-    lead=lead,
-    activity_type=CRMActivity.ActivityType.STATUS_CHANGED,
-    title="Lead Status Updated",
-    description=f"Status changed from {old_status} to {new_status}.",
-    performed_by=changed_by,
+        lead=lead,
+        activity_type=CRMActivity.ActivityType.STATUS_CHANGED,
+        title="Lead Status Updated",
+        description=f"Status changed from {old_label} to {new_label}.",
+        performed_by=changed_by,
     )
 
     return lead
-
-
