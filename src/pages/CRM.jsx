@@ -4,6 +4,23 @@ import { formatValue } from '../utils/formatters';
 const API_URL = 'http://localhost:8000/api/crm/dashboard/';
 const PAGE_SIZE = 5;
 
+const stageStyles = {
+  new: 'border-slate-200 bg-slate-50/80 text-slate-700',
+  qualified: 'border-cyan-200 bg-cyan-50/80 text-cyan-700',
+  discovery_scheduled: 'border-blue-200 bg-blue-50/80 text-blue-700',
+  proposal_sent: 'border-amber-200 bg-amber-50/80 text-amber-700',
+  won: 'border-emerald-200 bg-emerald-50/80 text-emerald-700',
+  lost: 'border-red-200 bg-red-50/80 text-red-700',
+};
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency: 'GBP',
+    maximumFractionDigits: 0,
+  }).format(value || 0);
+}
+
 export default function CRM() {
   const [dashboardData, setDashboardData] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
@@ -143,8 +160,36 @@ export default function CRM() {
     { label: 'Lost', value: dashboardData.lost_leads, filter: 'lost' },
   ];
 
+  const pipelineHealthCards = [
+    {
+      label: 'Pipeline Value',
+      value: formatCurrency(dashboardData.pipeline_value),
+      helper: 'Estimated active opportunity value',
+    },
+    {
+      label: 'Hot Leads',
+      value: dashboardData.hot_leads ?? 0,
+      helper: 'High-intent opportunities',
+    },
+    {
+      label: 'Conversion Rate',
+      value: `${dashboardData.conversion_rate ?? 0}%`,
+      helper: 'Won leads vs total leads',
+    },
+    {
+      label: 'Discovery Calls Today',
+      value: dashboardData.discovery_calls_today ?? 0,
+      helper: 'Discovery module placeholder',
+    },
+    {
+      label: 'Closing This Month',
+      value: dashboardData.opportunities_closing_this_month ?? 0,
+      helper: 'Opportunity module placeholder',
+    },
+  ];
+
   return (
-    <section className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
@@ -163,7 +208,7 @@ export default function CRM() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <div className="rounded-2xl border border-white/60 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-xl">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Active View
               </p>
@@ -178,7 +223,7 @@ export default function CRM() {
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              className="rounded-xl border border-white/60 bg-white/70 px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-xl transition hover:bg-white"
             >
               Logout
             </button>
@@ -194,10 +239,10 @@ export default function CRM() {
                 key={card.label}
                 type="button"
                 onClick={() => handleFilterChange(card.filter)}
-                className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+                className={`rounded-2xl border bg-white/70 p-5 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-md ${
                   isActive
                     ? 'border-cyan-400 ring-2 ring-cyan-400/20'
-                    : 'border-slate-200'
+                    : 'border-white/60'
                 }`}
               >
                 <p className="text-sm font-medium text-slate-500">
@@ -211,7 +256,26 @@ export default function CRM() {
           })}
         </div>
 
-        <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          {pipelineHealthCards.map((card) => (
+            <div
+              key={card.label}
+              className="rounded-3xl border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {card.label}
+              </p>
+
+              <p className="mt-3 text-2xl font-bold text-slate-950">
+                {card.value}
+              </p>
+
+              <p className="mt-2 text-xs text-slate-500">{card.helper}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 rounded-[2rem] border border-white/60 bg-white/70 p-6 shadow-sm backdrop-blur-xl">
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-xl font-bold text-slate-950">
@@ -228,35 +292,39 @@ export default function CRM() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {Object.entries(pipeline).map(([key, stage]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleFilterChange(key)}
-                className={`rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
-                  activeFilter === key
-                    ? 'border-cyan-400 bg-cyan-50 ring-2 ring-cyan-400/20'
-                    : 'border-slate-200 bg-slate-50'
-                }`}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {stage.label}
-                </p>
+            {Object.entries(pipeline).map(([key, stage]) => {
+              const style =
+                stageStyles[key] ||
+                'border-slate-200 bg-slate-50/80 text-slate-700';
 
-                <p className="mt-4 text-4xl font-bold text-slate-950">
-                  {stage.count}
-                </p>
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleFilterChange(key)}
+                  className={`rounded-3xl border p-5 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-md ${
+                    activeFilter === key
+                      ? `${style} ring-2 ring-slate-400/20`
+                      : style
+                  }`}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
+                    {stage.label}
+                  </p>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  Lead{stage.count === 1 ? '' : 's'}
-                </p>
-              </button>
-            ))}
+                  <p className="mt-4 text-4xl font-bold">{stage.count}</p>
+
+                  <p className="mt-2 text-sm opacity-80">
+                    Lead{stage.count === 1 ? '' : 's'}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="mt-8 rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-8 rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
+          <div className="flex flex-col gap-4 border-b border-slate-200/70 p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-950">
                 Lead Pipeline
@@ -273,13 +341,13 @@ export default function CRM() {
                 value={searchTerm}
                 onChange={handleSearchChange}
                 placeholder="Search name, email, company..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 sm:w-72"
+                className="w-full rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 sm:w-72"
               />
 
               <select
                 value={sortOption}
                 onChange={handleSortChange}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
               >
                 <option value="date_desc">Newest first</option>
                 <option value="date_asc">Oldest first</option>
@@ -291,7 +359,7 @@ export default function CRM() {
 
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200">
-              <thead className="bg-slate-50">
+              <thead className="bg-slate-50/80">
                 <tr>
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Lead
@@ -314,14 +382,14 @@ export default function CRM() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200 bg-white">
+              <tbody className="divide-y divide-slate-200 bg-white/80">
                 {currentLeads.map((lead) => (
                   <tr
                     key={lead.id}
                     onClick={() => {
                       window.location.href = `/crm/leads/${lead.id}`;
                     }}
-                    className="cursor-pointer hover:bg-slate-50"
+                    className="cursor-pointer hover:bg-cyan-50/50"
                   >
                     <td className="px-5 py-4">
                       <p className="font-semibold text-slate-950">
@@ -375,7 +443,7 @@ export default function CRM() {
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-slate-200/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
               Page {currentPage} of {totalPages}
             </p>
@@ -385,7 +453,7 @@ export default function CRM() {
                 type="button"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((page) => page - 1)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -394,7 +462,7 @@ export default function CRM() {
                 type="button"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((page) => page + 1)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
