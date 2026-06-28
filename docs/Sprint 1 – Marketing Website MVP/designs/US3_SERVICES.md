@@ -110,12 +110,12 @@ to support sticky header navigation.
 
 ### Desktop
 
-[Add Desktop Screenshot](../screenshots/us3-services-desktop.png)
+![Add Desktop Screenshot](../screenshots/us3-services-desktop.png)
 
 ### Tablet
 
-[Add Tablet Screenshot](../screenshots/us3-services-tablet.png)
+![Add Tablet Screenshot](../screenshots/us3-services-tablet.png)
 
 ### Mobile
 
-[Add Mobile Screenshot](../screenshots/us3-services-mobile.png)
+![Add Mobile Screenshot](../screenshots/us3-services-mobile.png)
