@@ -1,27 +1,28 @@
+# Sprint_4_Overview.md
+
 # Sprint 4 — Sales Pipeline & Workflow Automation
 
 ## Sprint Goal
 
-Transform the Victora CRM foundation into a structured sales management platform capable of managing opportunities, discovery calls, and sales progression through a defined sales pipeline.
+Transform the Victora CRM foundation into a structured sales management platform capable of managing opportunities, discovery calls, and sales progression through a defined pipeline.
 
 ---
 
-## Business Objective
+# Business Objective
 
-Provide Victora Software Technology with a complete sales workflow platform that enables:
+Provide Victora Software Technology with a complete sales workflow system that enables:
 
-- Secure CRM authentication
-- Role-based permissions
-- Lead status workflow management
-- CRM activity tracking
+- Secure CRM access
+- Controlled user permissions
+- Lead progression tracking
 - Sales pipeline visibility
-- Discovery call scheduling
+- Discovery call management
 - Opportunity management
 - Revenue forecasting
 
 ---
 
-## Sprint Status
+# Sprint Status
 
 🚧 In Progress
 
@@ -29,17 +30,17 @@ Provide Victora Software Technology with a complete sales workflow platform that
 
 # Epic 7 — Sales Pipeline & Opportunity Management
 
-| User Story | Description                      | Status       |
-| ---------- | -------------------------------- | ------------ |
-| US4.0      | CRM Authentication               | ✅ Completed |
-| US4.1      | CRM Role Permissions             | ✅ Completed |
-| US4.2      | Lead Status Workflow Management  | ✅ Completed |
-| US4.3      | CRM Activity Timeline            | ✅ Completed |
-| US4.4      | Sales Pipeline Dashboard         | ⏳ Planned   |
-| US4.5      | Discovery Call Booking           | ⏳ Planned   |
-| US4.6      | Discovery Call Management        | ⏳ Planned   |
-| US4.7      | Opportunity Tracking             | ⏳ Planned   |
-| US4.8      | Lead Magnet & Client Acquisition | ⏳ Planned   |
+| User Story | Description                      | Status      |
+| ---------- | -------------------------------- | ----------- |
+| US4.0      | CRM Authentication               | ✅ Complete |
+| US4.1      | CRM Role Permissions             | ✅ Complete |
+| US4.2      | Lead Status Workflow Management  | ✅ Complete |
+| US4.3      | CRM Activity Timeline            | ⏳ Planned  |
+| US4.4      | Sales Pipeline Dashboard         | ✅ Complete |
+| US4.5      | Discovery Call Booking           | ⏳ Planned  |
+| US4.6      | Discovery Call Management        | ⏳ Planned  |
+| US4.7      | Opportunity Tracking             | ⏳ Planned  |
+| US4.8      | Lead Magnet & Client Acquisition | ⏳ Planned  |
 
 ---
 
@@ -55,14 +56,15 @@ Provide Victora Software Technology with a complete sales workflow platform that
 ## Workflow Management
 
 - ✅ Lead Status Workflow
-- ✅ Status History Tracking
-- ✅ CRM Activity Timeline
+- ⏳ CRM Activity Timeline
 
 ---
 
 ## Sales Management
 
-- ⏳ Sales Pipeline Dashboard
+- ✅ Sales Pipeline Dashboard
+- ✅ Pipeline Health Metrics
+- ✅ Lead Status Analytics
 - ⏳ Opportunity Tracking
 
 ---
@@ -74,34 +76,91 @@ Provide Victora Software Technology with a complete sales workflow platform that
 
 ---
 
-## Marketing & Client Acquisition
+## Marketing
 
 - ⏳ Free Website Audit Lead Magnet
-- ⏳ Website Audit Landing Page
-- ⏳ Lead Qualification Workflow
-- ⏳ Automated Client Acquisition Funnel
+- ⏳ Client Acquisition Funnel
 
 ---
 
-# Sprint Progress
+# Completed Features
 
-Completed
+## CRM Authentication
 
-- US4.0 CRM Authentication
-- US4.1 CRM Role Permissions
-- US4.2 Lead Status Workflow Management
-- US4.3 CRM Activity Timeline
+- Secure login
+- Session authentication
+- Protected routes
+- Logout
 
-Remaining
+---
 
-- US4.4 Sales Pipeline Dashboard
-- US4.5 Discovery Call Booking
-- US4.6 Discovery Call Management
-- US4.7 Opportunity Tracking
-- US4.8 Lead Magnet & Client Acquisition
+## Role Permissions
+
+- CRM Admin
+- CRM Manager
+- CRM Sales
+- CRM Viewer
+
+---
+
+## Lead Status Workflow
+
+- New
+
+- Qualified
+
+- Discovery Scheduled
+
+- Proposal Sent
+
+- Won
+
+- Lost
+
+- Status history
+
+- Automatic audit trail
+
+- Status API
+
+- Frontend status management
+
+---
+
+## Sales Pipeline Dashboard
+
+### Dashboard Metrics
+
+- Total Leads
+- Qualified Leads
+- Pipeline Value
+- Hot Leads
+- Conversion Rate
+- Discovery Calls Today
+- Opportunities Closing This Month
+
+### Pipeline Stages
+
+- New
+- Qualified
+- Discovery Scheduled
+- Proposal Sent
+- Won
+- Lost
+
+### Dashboard Features
+
+- Glassmorphism UI
+- Colour-coded stages
+- Lead filtering
+- Search
+- Sorting
+- Pagination
+- Live pipeline metrics
+- Responsive design
 
 ---
 
 # Expected Outcome
 
-At the end of Sprint 4, Victora CRM will support the complete customer journey from initial enquiry through qualification, discovery call, proposal, opportunity management and sales tracking, creating the foundation for proposal generation, client onboarding and long-term customer relationship management.
+At the end of Sprint 4, Victora CRM will support the complete journey from lead generation through sales pipeline management, discovery planning, and opportunity tracking, providing the foundation for proposal generation and client onboarding.
