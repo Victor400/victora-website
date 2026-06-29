@@ -3,6 +3,7 @@ import { formatValue } from '../utils/formatters';
 
 const API_URL = 'http://localhost:8000/api/crm/dashboard/';
 const PAGE_SIZE = 5;
+const REFRESH_INTERVAL = 30000;
 
 const stageStyles = {
   new: 'border-slate-200 bg-slate-50/80 text-slate-700',
@@ -42,6 +43,7 @@ export default function CRM() {
 
         const data = await response.json();
         setDashboardData(data);
+        setErrorMessage('');
       } catch {
         setErrorMessage(
           'Unable to load CRM dashboard. Please make sure the backend server is running.',
@@ -50,6 +52,10 @@ export default function CRM() {
     }
 
     fetchDashboardData();
+
+    const intervalId = setInterval(fetchDashboardData, REFRESH_INTERVAL);
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const leads = dashboardData?.leads || [];
@@ -191,19 +197,95 @@ export default function CRM() {
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50 px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="mb-8 overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-slate-950 shadow-xl">
+          <div className="relative grid min-h-[340px] gap-0 lg:grid-cols-[1fr_1.1fr]">
+            <div className="absolute inset-0 opacity-40">
+              <div className="h-full w-full bg-[radial-gradient(circle_at_72%_28%,rgba(34,211,238,0.35),transparent_34%),radial-gradient(circle_at_88%_72%,rgba(59,130,246,0.25),transparent_34%)]" />
+            </div>
+
+            <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10">
+              <div className="mb-6 flex items-center gap-3">
+                <img
+                  src="/logo.png"
+                  alt="Victora Technology"
+                  className="h-12 w-12 rounded-2xl bg-white/10 object-contain p-2"
+                />
+
+                <div>
+                  <p className="text-lg font-bold tracking-wide text-white">
+                    Victora Technology
+                  </p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
+                    Software • QA • DevOps
+                  </p>
+                </div>
+              </div>
+
+              <span className="w-fit rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-cyan-200">
+                Sales Pipeline
+              </span>
+
+              <h1 className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                CRM Dashboard
+              </h1>
+
+              <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+                Manage Technology Review leads, monitor opportunity quality, and
+                track prospects through the sales pipeline.
+              </p>
+
+              <div className="mt-7 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleFilterChange('all')}
+                  className="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300"
+                >
+                  View All Leads
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleFilterChange('new')}
+                  className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
+                >
+                  New Leads
+                </button>
+              </div>
+            </div>
+
+            <div className="relative z-10 hidden items-center justify-center p-10 lg:flex">
+              <div className="relative flex h-64 w-64 items-center justify-center rounded-full border border-cyan-300/30 bg-cyan-400/10 shadow-[0_0_80px_rgba(34,211,238,0.25)]">
+                <div className="absolute h-48 w-48 rounded-full border border-cyan-300/30" />
+                <div className="absolute h-32 w-32 rounded-full border border-cyan-300/40" />
+
+                <div className="text-5xl font-black tracking-tight text-cyan-200">
+                  CRM
+                </div>
+
+                <div className="absolute -right-20 top-8 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs font-semibold text-white backdrop-blur">
+                  Lead Scoring
+                </div>
+
+                <div className="absolute -left-20 bottom-8 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs font-semibold text-white backdrop-blur">
+                  Pipeline Health
+                </div>
+
+                <div className="absolute -bottom-6 right-6 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs font-semibold text-white backdrop-blur">
+                  Live Metrics
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-700">
-              Sales Pipeline
-            </span>
-
-            <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-              CRM Dashboard
-            </h1>
-
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-              Manage Technology Review leads, monitor opportunity quality, and
-              track prospects through the sales pipeline.
+            <p className="text-sm font-semibold uppercase tracking-wide text-cyan-700">
+              CRM Workspace
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              Monitor leads, pipeline health, and opportunity movement in one
+              place.
             </p>
           </div>
 

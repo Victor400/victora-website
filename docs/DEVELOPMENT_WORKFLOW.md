@@ -1,412 +1,620 @@
 # Victora Technology Development Workflow
 
-## Purpose
-
-This document defines the standard development workflow for Victora Technology.
-
-All future development should follow this process to ensure consistency, quality, traceability, and production readiness.
+**Version:** 2.0
+**Status:** Active
+**Owner:** Victora Software Technology Ltd
+**Last Updated:** June 2026
 
 ---
 
-# 1. Product Planning Process
+# Purpose
 
-All work begins as a User Story.
+This document defines the official software engineering workflow used to design, develop, test, document, release, and maintain the Victora Technology platform.
+
+It provides a consistent process that supports:
+
+- Agile delivery
+- High software quality
+- Traceable development
+- Continuous documentation
+- Scalable architecture
+- Professional release management
+
+All development should follow this workflow.
+
+---
+
+# 1. Product Planning
+
+Every feature begins as a GitHub Issue written as a User Story.
 
 User Stories are organised into:
 
 - Epics
 - Releases
 - Sprints
+- GitHub Projects
 
-Current Product Structure:
+Current Product Roadmap
 
-- Epic 1 – Marketing Website
-- Epic 2 – Backend Foundation
-- Epic 3 – System Integration
-- Epic 4 – Lead Qualification
-- Epic 5 – CRM Dashboard
-- Epic 6 – Email Automation
-- Epic 7 – Discovery Calls
-- Epic 8 – Proposal Generator
-- Epic 9 – Client Onboarding
-- Epic 10 – Analytics
-- Epic 11 – AI Features
-- Epic 12 – SaaS Platform
+| Epic    | Description                             |
+| ------- | --------------------------------------- |
+| Epic 1  | Marketing Website                       |
+| Epic 2  | Backend Foundation                      |
+| Epic 3  | System Integration                      |
+| Epic 4  | Lead Qualification                      |
+| Epic 5  | CRM Dashboard                           |
+| Epic 6  | Email Automation                        |
+| Epic 7  | Sales Pipeline & Opportunity Management |
+| Epic 8  | Proposal Management                     |
+| Epic 9  | Client Onboarding                       |
+| Epic 10 | Analytics                               |
+| Epic 11 | AI Features                             |
+| Epic 12 | Multi-Tenant SaaS Platform              |
 
 ---
 
 # 2. Sprint Workflow
 
-## Backlog
+## Product Backlog
 
-All stories begin in Backlog.
+All ideas, improvements, defects and enhancements begin in the **Backlog**.
 
-Example:
+Every issue should include:
 
-US1 – Hero Section
+- User Story
+- Business Value
+- Acceptance Criteria
+- Epic
+- Labels
+- Priority
 
-US2 – Problems We Solve
+---
 
-US3 – Services Section
+## Ready
 
-US4 – Case Studies
+Before work can begin, a story moves into the **Ready** column.
 
-US5 – How We Work
+Stories in Ready must have:
 
-US6 – Audit Request Form
+- Acceptance Criteria completed
+- Dependencies identified
+- Business value understood
+- Technical approach agreed
+- Estimated effort (optional)
+
+Only stories in **Ready** may enter a Sprint.
 
 ---
 
 ## Sprint Planning
 
-Move selected stories into the sprint.
+At the beginning of each sprint, the Product Owner selects stories from the Ready column.
+
+Only work that can realistically be completed during the sprint should be committed.
 
 Example:
 
-Sprint 1
+### Sprint 5
 
-- US1
-- US2
-- US3
-- US4
-- US5
-- US6
+- US4.5 — Free Website & System Audit Landing Page
+- US4.5.1 — Technology Review Rebranding
+- US4.5.2 — Lead Magnet Optimisation
+- US4.5.3 — Client Conversion Funnel
+- US5.0 — CRM Navigation Experience
 
 Sprint Goal:
 
-Deliver Victora Marketing Website v1.0
+Deliver the next evolution of Victora CRM by improving lead conversion and introducing a dedicated authenticated CRM experience.
 
 ---
 
-## Story Progression
+# 3. GitHub Project Workflow
 
+All development follows the GitHub Project board.
+
+```text
 Backlog
-↓
+    ↓
 Ready
-↓
+    ↓
+Sprint
+    ↓
 In Progress
-↓
-Review
-↓
+    ↓
+Code Review
+    ↓
+Testing
+    ↓
 Done
-
-Only move stories to Done when acceptance criteria have been satisfied.
+    ↓
+Release
+```
 
 ---
 
-# 3. Branching Strategy
+## Column Definitions
+
+### Backlog
+
+Ideas awaiting refinement.
+
+### Ready
+
+Fully refined stories ready for sprint planning.
+
+### Sprint
+
+Stories committed to the current sprint.
+
+Sprint scope should remain stable once the sprint begins.
+
+### In Progress
+
+Development actively taking place.
+
+Work in Progress should be kept to a minimum.
+
+### Code Review
+
+Implementation completed and awaiting review.
+
+Requirements:
+
+- Code review completed
+- Coding standards followed
+- Documentation updated
+
+### Testing
+
+Feature undergoing verification.
+
+Validation includes:
+
+- Functional testing
+- Responsive testing
+- Manual QA
+- Integration validation
+
+### Done
+
+Acceptance Criteria satisfied.
+
+Feature ready for release.
+
+### Release
+
+Feature included in an official GitHub Release.
+
+---
+
+# 4. Sprint Completion
+
+At the end of every sprint:
+
+Completed work
+
+- moves to Done
+- is included in the Sprint Release
+- receives Release Notes
+- updates CHANGELOG.md
+- updates Sprint Documentation
+- updates Product Documentation
+
+Incomplete work
+
+- returns to Ready
+- is reviewed during the next Sprint Planning session
+- is not automatically carried into the next sprint
+
+This ensures sprint commitments remain realistic while maintaining planning flexibility.
+
+---
+
+# 5. Branching Strategy
 
 ## Main Branch
 
+```
 main
+```
 
 Purpose:
 
 Production-ready code only.
 
-No direct commits allowed.
+No direct commits should be made to `main`.
 
 ---
 
 ## Feature Branches
 
-Every sprint receives a dedicated feature branch.
+Every sprint or feature is developed in its own branch.
 
-Example:
+Examples:
 
+```
 feature/marketing-website-foundation
-
-Future Examples:
 
 feature/backend-foundation
 
 feature/crm-dashboard
 
-feature/ai-lead-scoring
+feature/sales-pipeline
+
+feature/proposal-generator
+
+feature/client-onboarding
+
+feature/analytics
+
+feature/ai-platform
+```
 
 ---
 
-# 4. Creating a New Feature Branch
+# 6. Creating a Feature Branch
 
 ## Step 1
 
-Switch to main:
-
+```bash
 git checkout main
+```
 
 ---
 
 ## Step 2
 
-Pull latest changes:
-
+```bash
 git pull origin main
+```
 
 ---
 
 ## Step 3
 
-Create feature branch:
+```bash
+git checkout -b feature/<feature-name>
+```
 
-git checkout -b feature/marketing-website-foundation
+Example
+
+```bash
+git checkout -b feature/crm-dashboard
+```
 
 ---
 
 ## Step 4
 
-Push branch:
-
-git push -u origin feature/marketing-website-foundation
+```bash
+git push -u origin feature/crm-dashboard
+```
 
 ---
 
 ## Step 5
 
-Verify branch exists on GitHub.
+Verify the branch exists on GitHub.
 
 ---
 
-# 5. Development Process
+# 7. Development Process
 
-Work on one User Story at a time.
+Develop one User Story at a time.
 
-Recommended order:
+Recommended flow
 
-US1
-↓
-US2
-↓
-US3
-↓
-US4
-↓
-US5
-↓
-US6
+```
+Select Story
 
-Avoid working on multiple stories simultaneously.
+↓
+
+Implement Feature
+
+↓
+
+Run Local Validation
+
+↓
+
+Update Documentation
+
+↓
+
+Commit Changes
+
+↓
+
+Push Branch
+
+↓
+
+Open Pull Request
+```
+
+Avoid working on multiple unrelated stories simultaneously.
 
 ---
 
-# 6. Commit Strategy
+# 8. Commit Strategy
 
-Create meaningful commits.
+Follow Conventional Commits.
 
-Examples:
+Examples
 
-feat(us1): implement hero section
+```text
+feat(crm): implement dashboard metrics
 
-feat(us2): add problems we solve section
+feat(leads): add lead scoring engine
 
-feat(us3): implement services section
+feat(pipeline): build opportunity tracker
 
-feat(us4): add representative case studies
+fix(api): resolve lead filtering issue
 
-feat(us5): implement delivery process section
+docs(sprint): update sprint documentation
 
-feat(us6): create audit request form
+refactor(auth): simplify authentication flow
+
+test(api): add dashboard endpoint tests
+```
 
 ---
 
-# 7. Quality Validation
+# 9. Local Quality Validation
 
 Before every push:
 
-Run lint:
+Run lint
 
-npm run lint:ci
+```bash
+npm run lint
+```
 
-Run formatting:
+Run formatting
 
+```bash
 npm run format
+```
 
-Run build:
+Run production build
 
+```bash
 npm run build
+```
 
-All commands must pass.
+Run backend tests (where applicable)
 
----
+```bash
+python manage.py test
+```
 
-# 8. CI Pipeline Validation
-
-Every push triggers:
-
-Lint
-↓
-Format Check
-↓
-Build
-
-Pipeline must be green.
-
-No failing pipeline should be merged.
+All commands should pass before committing.
 
 ---
 
-# 9. Deployment Validation
+# 10. Continuous Integration
 
-Netlify Preview Deployment should succeed.
+Every Pull Request triggers automated validation.
 
-Verify:
+Pipeline includes:
 
-- Homepage loads
-- Mobile view works
-- Links work
-- Forms display correctly
+- Linting
+- Formatting
+- Build validation
+- Dependency installation
+- Future automated testing
+
+No Pull Request should be merged if the pipeline fails.
 
 ---
 
-# 10. Pull Request Process
+# 11. Pull Request Workflow
 
 When sprint work is complete:
 
-Create Pull Request:
+Create Pull Request
 
-feature/marketing-website-foundation
+```
+feature/<feature>
+
 ↓
+
 main
+```
 
 ---
 
 ## Pull Request Title
 
-Sprint 1 - Marketing Website Foundation
+Example
+
+```
+Sprint 5 — CRM Navigation Experience
+```
 
 ---
 
 ## Pull Request Description
 
-Implements Sprint 1 deliverables:
+Include:
 
-- US1 Hero Section
-- US2 Problems We Solve
-- US3 Services Section
-- US4 Case Studies
-- US5 How We Work
-- US6 Audit Request Form
-
-Release Target: v1.0.0
+- User Stories implemented
+- Acceptance Criteria completed
+- Documentation updated
+- Release version
+- Screenshots (if applicable)
 
 ---
 
-# 11. Merge Criteria
+# 12. Merge Criteria
 
 A Pull Request may only be merged when:
 
-- Acceptance criteria met
+- Acceptance Criteria satisfied
+- Documentation updated
+- Code review completed
 - CI pipeline passes
-- Netlify deployment passes
-- No unresolved issues exist
+- No unresolved issues remain
 
 ---
 
-# 12. Release Process
+# 13. Documentation Requirements
 
-After merge:
+Every completed feature should update documentation where applicable.
 
-Navigate to GitHub Releases.
+Required documents include:
 
-Create Release:
+- User Story
+- Sprint Overview
+- Sprint Completion Report
+- Sprint Screenshots
+- Architecture Overview
+- Release Notes
+- CHANGELOG.md
+- README.md (if affected)
+- System Design (if architecture changes)
 
-Tag:
-
-v1.0.0
-
-Title:
-
-Marketing Website Foundation
-
-Description:
-
-Initial public release of Victora Technology website including Hero Section, Services, Case Studies, Process Flow, and Audit Request Form.
+Documentation is considered part of the feature.
 
 ---
 
-# 13. Release Progression
+# 14. Release Process
 
-v1.0.0 Marketing Website
+After sprint completion:
 
-↓
-
-v1.1.0 Backend Foundation
-
-↓
-
-v1.2.0 System Integration
-
-↓
-
-v1.3.0 Lead Qualification
-
-↓
-
-v1.4.0 CRM Dashboard
-
-↓
-
-v1.5.0 Email Automation
-
-↓
-
-v2.0.0 Sales Platform
-
-↓
-
-v3.0.0 Analytics Platform
-
-↓
-
-v4.0.0 AI Platform
-
-↓
-
-v5.0.0 Multi-Tenant SaaS Platform
+1. Merge Pull Request
+2. Update main
+3. Create GitHub Release
+4. Create Semantic Version Tag
+5. Publish Release Notes
+6. Update CHANGELOG.md
+7. Archive Sprint Documentation
+8. Publish Sprint Completion Report
+9. Update Product Roadmap if required
+10. Mark Sprint Released in GitHub Projects
 
 ---
 
-# 14. Definition of Done
+## Current Version Progression
+
+| Version | Release                                |
+| ------- | -------------------------------------- |
+| v1.0.0  | Marketing Website MVP                  |
+| v2.0.0  | Victora OS Foundation                  |
+| v3.0.0  | CRM Dashboard & Email Automation       |
+| v4.0.0  | Sales Pipeline & Workflow Automation   |
+| v5.0.0  | Proposal Management _(Planned)_        |
+| v6.0.0  | Client Onboarding _(Planned)_          |
+| v7.0.0  | Analytics Platform _(Planned)_         |
+| v8.0.0  | AI Platform _(Planned)_                |
+| v9.0.0  | Multi-Tenant SaaS Platform _(Planned)_ |
+
+---
+
+# 15. Definition of Done
 
 A User Story is complete when:
 
 - Requirements implemented
-- Acceptance criteria met
+- Acceptance Criteria satisfied
 - Code committed
+- Pull Request created
+- Code review completed
 - CI passes
-- Build passes
-- Netlify deployment succeeds
+- Build succeeds
 - Documentation updated
+- Tests completed
+- Ready for release
 
 ---
 
-# 15. Long-Term Engineering Standards
+# 16. Engineering Standards
 
-Future releases must include:
+Victora Technology follows modern engineering practices.
 
+## Development
+
+- Agile Scrum
+- SOLID Principles
+- Clean Architecture
+- Separation of Concerns
+- Feature Branch Workflow
+- Semantic Versioning
+- Conventional Commits
+
+---
+
+## Quality
+
+- Manual Testing
 - Unit Testing
 - Integration Testing
-- Test Automation
-- Security Scanning
-- Infrastructure as Code
-- Containerisation
-- Kubernetes Deployment
-- Monitoring
-- AI Integration
+- API Testing
+- Responsive Testing
+- Continuous Integration
 
 ---
 
-# End Goal
+## Security
 
-Victora Technology evolves from a marketing website into a complete SaaS platform providing:
+- Role-Based Access Control
+- Secure Authentication
+- HTTPS
+- Environment Variables
+- Input Validation
 
-- Lead Management
+---
+
+## DevOps
+
+Future platform capabilities include:
+
+- Docker
+- Infrastructure as Code
+- Kubernetes
+- Monitoring
+- Logging
+- CI/CD Automation
+- Cloud Deployment
+
+---
+
+## Documentation
+
+Documentation is maintained alongside development.
+
+Current documentation includes:
+
+- Product Vision
+- Product Roadmap
+- User Stories
+- Sprint Documentation
+- System Design
+- System Architecture
+- API Design
+- Database Design
+- Security Architecture
+- Deployment Architecture
+- Release Notes
+- Changelog
+
+---
+
+# 17. Long-Term Product Vision
+
+Victora Technology will evolve from a consultancy website into a complete business operations platform.
+
+Future platform modules include:
+
 - CRM
-- AI Lead Scoring
-- Proposal Automation
+- Sales Pipeline
+- Proposal Management
 - Client Onboarding
-- Test Automation
-- DevOps Services
-- Cloud Management
-- Multi-Tenant SaaS Capabilities
+- Business Analytics
+- Workflow Automation
+- AI Lead Scoring
+- AI Business Assistant
+- Multi-Tenant SaaS Platform
 
-All development follows this workflow to ensure quality, scalability, and maintainability.
+The engineering workflow defined in this document ensures every release is delivered consistently, documented thoroughly, and built on a scalable foundation that supports Victora's long-term vision.
