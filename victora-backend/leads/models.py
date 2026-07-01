@@ -394,3 +394,47 @@ class CRMActivity(models.Model):
 
     def __str__(self):
         return f"{self.lead.email} - {self.title}"
+    
+class DiscoveryCall(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "No Show"
+
+    class MeetingType(models.TextChoices):
+        PHONE = "phone", "Phone"
+        GOOGLE_MEET = "google_meet", "Google Meet"
+        MICROSOFT_TEAMS = "microsoft_teams", "Microsoft Teams"
+        ZOOM = "zoom", "Zoom"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="discovery_calls",
+    )
+    scheduled_at = models.DateTimeField()
+    duration_minutes = models.PositiveIntegerField(default=30)
+    meeting_type = models.CharField(
+        max_length=30,
+        choices=MeetingType.choices,
+        default=MeetingType.PHONE,
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+    notes = models.TextField(blank=True)
+    meeting_link = models.URLField(blank=True)
+    timezone = models.CharField(max_length=64, default="Europe/London")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["scheduled_at"]
+        verbose_name = "Discovery Call"
+        verbose_name_plural = "Discovery Calls"
+
+    def __str__(self):
+        return f"{self.lead.name} - {self.scheduled_at:%d %b %Y %H:%M}"

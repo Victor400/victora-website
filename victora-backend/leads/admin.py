@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import CRMActivity, LeadStatusHistory
-
+from .models import DiscoveryCall
 from .models import (
     EmailActivity,
     EmailLog,
@@ -8,6 +8,7 @@ from .models import (
     LeadNote,
     LeadUnsubscribe,
     NurtureEmail,
+    DiscoveryCall,
 )
 
 
@@ -298,3 +299,18 @@ class CRMActivityAdmin(admin.ModelAdmin):
     ordering = ("-created_at",)
 
     list_per_page = 25
+
+@admin.register(DiscoveryCall)
+class DiscoveryCallAdmin(admin.ModelAdmin):
+    list_display = (
+        "lead",
+        "scheduled_at",
+        "duration_minutes",
+        "meeting_type",
+        "status",
+        "timezone",
+        "created_at",
+    )
+    list_filter = ("status", "meeting_type", "timezone", "scheduled_at")
+    search_fields = ("lead__name", "lead__email", "lead__company", "notes")
+    ordering = ("scheduled_at",)
