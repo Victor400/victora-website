@@ -1,0 +1,11 @@
+name: Local Development
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:8000/api'
+    disabled: true
+  - key: leadId
+    value: '1'
+  - key: bookingId
+    value: '1'
+  - key: baseUrl
+    value: ''

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/discovery-calls/"
+method: GET
+order: 1000
