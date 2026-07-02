@@ -20,6 +20,7 @@ import CookiePolicy from './pages/CookiePolicy';
 import CRM from './pages/CRM';
 import LeadDetail from './pages/LeadDetail';
 import Login from './pages/Login';
+import DiscoveryBookingPage from './pages/DiscoveryBookingPage';
 
 import './style.css';
 
@@ -58,6 +59,21 @@ function App() {
 
         <Footer />
       </ProtectedRoute>
+    );
+  }
+
+  // Discovery Call Booking Page
+  if (path === '/book-discovery-call') {
+    return (
+      <>
+        <Header />
+
+        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+          <DiscoveryBookingPage />
+        </main>
+
+        <Footer />
+      </>
     );
   }
 
