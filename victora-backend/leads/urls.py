@@ -1,36 +1,80 @@
 from django.urls import path
-from django.views.decorators.csrf import csrf_exempt
 
 from .views import (
+    AvailabilityView,
+    DiscoveryCallListCreateView,
     LeadCreateView,
     crm_dashboard,
     lead_activity_timeline,
     lead_detail,
     lead_notes,
-    update_note,
-    update_lead_status,
     lead_status_history,
+    update_lead_status,
+    update_note,
 )
 
 urlpatterns = [
+    # ----------------------------------------
+    # Lead Management
+    # ----------------------------------------
     path("leads/", LeadCreateView.as_view(), name="create-lead"),
+
+    # ----------------------------------------
+    # CRM Dashboard
+    # ----------------------------------------
     path("crm/dashboard/", crm_dashboard, name="crm-dashboard"),
-    path("crm/leads/<int:lead_id>/", lead_detail, name="lead-detail"),
-    path("crm/leads/<int:lead_id>/notes/", lead_notes, name="lead-notes"),
-    path("crm/notes/<int:note_id>/", update_note, name="update-note"),
+
+    # ----------------------------------------
+    # Lead Details
+    # ----------------------------------------
     path(
-    "crm/leads/<int:lead_id>/status/",
-    update_lead_status,
-    name="update-lead-status",
-),
+        "crm/leads/<int:lead_id>/",
+        lead_detail,
+        name="lead-detail",
+    ),
+
+    path(
+        "crm/leads/<int:lead_id>/notes/",
+        lead_notes,
+        name="lead-notes",
+    ),
+
+    path(
+        "crm/notes/<int:note_id>/",
+        update_note,
+        name="update-note",
+    ),
+
+    path(
+        "crm/leads/<int:lead_id>/status/",
+        update_lead_status,
+        name="update-lead-status",
+    ),
+
     path(
         "crm/leads/<int:lead_id>/status-history/",
         lead_status_history,
         name="lead-status-history",
     ),
+
     path(
-    "crm/leads/<int:lead_id>/activity/",
-    lead_activity_timeline,
-    name="lead-activity-timeline",
-),
+        "crm/leads/<int:lead_id>/activity/",
+        lead_activity_timeline,
+        name="lead-activity-timeline",
+    ),
+
+    # ----------------------------------------
+    # Discovery Calls
+    # ----------------------------------------
+    path(
+        "discovery-calls/",
+        DiscoveryCallListCreateView.as_view(),
+        name="discovery-call-list-create",
+    ),
+
+    path(
+        "discovery-calls/availability/",
+        AvailabilityView.as_view(),
+        name="discovery-call-availability",
+    ),
 ]

@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from .models import Lead, LeadNote, LeadStatusHistory
 from .models import CRMActivity
+from rest_framework import serializers
+from django.utils import timezone
+
+from .models import DiscoveryCall
 
 class LeadSerializer(serializers.ModelSerializer):
     class Meta:
@@ -76,3 +80,54 @@ class CRMActivitySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+class DiscoveryCallSerializer(serializers.ModelSerializer):
+    lead_name = serializers.CharField(source="lead.name", read_only=True)
+    lead_email = serializers.EmailField(source="lead.email", read_only=True)
+    formatted_scheduled_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DiscoveryCall
+        fields = [
+            "id",
+            "lead",
+            "lead_name",
+            "lead_email",
+            "scheduled_at",
+            "formatted_scheduled_at",
+            "duration_minutes",
+            "meeting_type",
+            "status",
+            "notes",
+            "meeting_link",
+            "timezone",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_formatted_scheduled_at(self, obj):
+        local_time = timezone.localtime(obj.scheduled_at)
+        return local_time.strftime("%d %B %Y at %H:%M")
+
+    def validate_scheduled_at(self, value):
+        if value <= timezone.now():
+            raise serializers.ValidationError(
+                "Discovery calls cannot be booked in the past."
+            )
+        return value
+
+    def validate(self, attrs):
+        scheduled_at = attrs.get("scheduled_at")
+
+        if scheduled_at:
+            exists = DiscoveryCall.objects.filter(
+                scheduled_at=scheduled_at,
+                status=DiscoveryCall.Status.SCHEDULED,
+            ).exists()
+
+            if exists:
+                raise serializers.ValidationError(
+                    "This time slot has already been booked."
+                )
+
+        return attrs

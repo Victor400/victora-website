@@ -1,4 +1,7 @@
-from rest_framework import status
+from datetime import timedelta
+
+from django.utils import timezone
+from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import (
     api_view,
@@ -13,6 +16,7 @@ from .activity_service import create_activity
 from .email_service import send_lead_confirmation_email
 from .models import (
     CRMActivity,
+    DiscoveryCall,
     EmailActivity,
     EmailLog,
     Lead,
@@ -22,6 +26,7 @@ from .models import (
 from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import (
     CRMActivitySerializer,
+    DiscoveryCallSerializer,
     LeadNoteSerializer,
     LeadSerializer,
     LeadStatusHistorySerializer,
@@ -33,6 +38,7 @@ from .validators import validate_lead_submission
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
+
 
 @api_view(["GET"])
 def crm_dashboard(request):
@@ -58,7 +64,6 @@ def crm_dashboard(request):
 
     hot_leads = leads.filter(lead_temperature="hot").count()
 
-    # Temporary estimated value until Opportunity model is added in US4.7
     estimated_pipeline_value = leads.exclude(status="lost").count() * 5000
 
     data = {
@@ -81,6 +86,8 @@ def crm_dashboard(request):
     }
 
     return Response(data)
+
+
 @api_view(["GET"])
 def lead_detail(request, lead_id):
     try:
@@ -352,9 +359,7 @@ def lead_activity_timeline(request, lead_id):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    activities = CRMActivity.objects.filter(
-      lead=lead
-    ).order_by("-created_at")
+    activities = CRMActivity.objects.filter(lead=lead).order_by("-created_at")
     serializer = CRMActivitySerializer(activities, many=True)
 
     return Response(
@@ -363,3 +368,35 @@ def lead_activity_timeline(request, lead_id):
             "activities": serializer.data,
         }
     )
+
+
+class DiscoveryCallListCreateView(generics.ListCreateAPIView):
+    queryset = DiscoveryCall.objects.select_related("lead").all()
+    serializer_class = DiscoveryCallSerializer
+
+
+class AvailabilityView(APIView):
+    def get(self, request):
+        today = timezone.now()
+        available_slots = []
+
+        for day in range(7):
+            current_day = today + timedelta(days=day)
+
+            for hour in [9, 10, 11, 13, 14, 15, 16]:
+                slot = current_day.replace(
+                    hour=hour,
+                    minute=0,
+                    second=0,
+                    microsecond=0,
+                )
+
+                booked = DiscoveryCall.objects.filter(
+                    scheduled_at=slot,
+                    status=DiscoveryCall.Status.SCHEDULED,
+                ).exists()
+
+                if not booked and slot > timezone.now():
+                    available_slots.append(slot)
+
+        return Response({"available_slots": available_slots})
