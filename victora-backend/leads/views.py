@@ -380,10 +380,17 @@ class AvailabilityView(APIView):
         now = timezone.now()
         available_slots = []
 
-        for day in range(31):
+        working_days = [0, 1, 2, 3, 4]  # Monday to Friday
+        working_hours = [9, 10, 11, 13, 14, 15, 16]
+        booking_window_days = 31
+
+        for day in range(booking_window_days):
             current_day = now + timedelta(days=day)
 
-            for hour in [9, 10, 11, 13, 14, 15, 16]:
+            if current_day.weekday() not in working_days:
+                continue
+
+            for hour in working_hours:
                 slot = current_day.replace(
                     hour=hour,
                     minute=0,
@@ -399,4 +406,12 @@ class AvailabilityView(APIView):
                 if not booked and slot > now:
                     available_slots.append(slot)
 
-        return Response({"available_slots": available_slots})
+        return Response(
+            {
+                "available_slots": available_slots,
+                "working_days": "Monday to Friday",
+                "working_hours": working_hours,
+                "booking_window_days": booking_window_days,
+                "timezone": "Europe/London",
+            }
+        )
