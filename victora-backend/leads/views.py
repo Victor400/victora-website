@@ -377,11 +377,11 @@ class DiscoveryCallListCreateView(generics.ListCreateAPIView):
 
 class AvailabilityView(APIView):
     def get(self, request):
-        today = timezone.now()
+        now = timezone.now()
         available_slots = []
 
-        for day in range(7):
-            current_day = today + timedelta(days=day)
+        for day in range(31):
+            current_day = now + timedelta(days=day)
 
             for hour in [9, 10, 11, 13, 14, 15, 16]:
                 slot = current_day.replace(
@@ -396,7 +396,7 @@ class AvailabilityView(APIView):
                     status=DiscoveryCall.Status.SCHEDULED,
                 ).exists()
 
-                if not booked and slot > timezone.now():
+                if not booked and slot > now:
                     available_slots.append(slot)
 
         return Response({"available_slots": available_slots})
