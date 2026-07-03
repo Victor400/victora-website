@@ -57,13 +57,13 @@ export default function DiscoveryBookingPage() {
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+        <div className="grid gap-8 xl:grid-cols-[0.9fr_1.1fr] xl:items-start">
           <div>
             <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-cyan-200">
               Discovery Call
             </span>
 
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-6 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
               Schedule a Discovery Call
             </h1>
 
@@ -93,7 +93,7 @@ export default function DiscoveryBookingPage() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-8 shadow-2xl shadow-cyan-900/30 backdrop-blur-xl">
+          <div className="relative overflow-hidden rounded-[1.5rem] border border-white/20 bg-white/10 p-4 shadow-2xl shadow-cyan-900/30 backdrop-blur-xl sm:rounded-[2rem] sm:p-6 lg:p-8">
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
 
             <div className="relative z-10">
@@ -110,7 +110,7 @@ export default function DiscoveryBookingPage() {
                 </p>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-lg">
                   <label
                     htmlFor="booking-date"
@@ -159,7 +159,7 @@ export default function DiscoveryBookingPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
                     {isLoadingSlots &&
                       Array.from({ length: 4 }).map((_, index) => (
                         <div
