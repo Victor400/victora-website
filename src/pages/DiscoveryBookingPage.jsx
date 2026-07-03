@@ -1,5 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 
+const meetingTypes = [
+  {
+    value: 'google_meet',
+    label: 'Google Meet',
+    description: 'Best for quick browser-based calls.',
+  },
+  {
+    value: 'microsoft_teams',
+    label: 'Microsoft Teams',
+    description: 'Ideal for business and corporate meetings.',
+  },
+  {
+    value: 'zoom',
+    label: 'Zoom',
+    description: 'Use Zoom if preferred by your organisation.',
+  },
+  {
+    value: 'phone',
+    label: 'Phone Call',
+    description: 'Speak directly by phone.',
+  },
+];
+
 const AVAILABILITY_API_URL =
   'http://localhost:8000/api/discovery-calls/availability/';
 
@@ -20,6 +43,7 @@ export default function DiscoveryBookingPage() {
   const [availableSlots, setAvailableSlots] = useState([]);
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedSlot, setSelectedSlot] = useState('');
+  const [selectedMeetingType, setSelectedMeetingType] = useState('google_meet');
   const [isLoadingSlots, setIsLoadingSlots] = useState(true);
   const [slotError, setSlotError] = useState('');
 
@@ -36,7 +60,6 @@ export default function DiscoveryBookingPage() {
         }
 
         const data = await response.json();
-
         setAvailableSlots(data.available_slots || []);
       } catch {
         setSlotError(
@@ -53,6 +76,10 @@ export default function DiscoveryBookingPage() {
   const slotsForSelectedDate = useMemo(() => {
     return availableSlots.filter((slot) => slot.startsWith(selectedDate));
   }, [availableSlots, selectedDate]);
+
+  const selectedMeetingLabel =
+    meetingTypes.find((meeting) => meeting.value === selectedMeetingType)
+      ?.label || 'Google Meet';
 
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-16 sm:px-6 lg:px-8">
@@ -72,23 +99,71 @@ export default function DiscoveryBookingPage() {
               software, QA, DevOps, automation, or digital transformation needs.
             </p>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            <div className="mt-8 space-y-6">
               <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-xl">
-                <p className="text-sm font-semibold text-cyan-200">
-                  30 Minutes
+                <p className="text-sm font-semibold uppercase tracking-wide text-cyan-200">
+                  Meeting Duration
                 </p>
+
+                <h3 className="mt-3 text-2xl font-bold text-white">
+                  30 Minutes
+                </h3>
+
                 <p className="mt-2 text-sm text-slate-300">
-                  Focused consultation to understand your requirements.
+                  Free technology consultation to understand your business,
+                  current systems and transformation goals.
                 </p>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-xl">
-                <p className="text-sm font-semibold text-cyan-200">
-                  Online Meeting
+                <p className="text-sm font-semibold uppercase tracking-wide text-cyan-200">
+                  Step 1
                 </p>
+
+                <h3 className="mt-2 text-xl font-bold text-white">
+                  Choose Meeting Type
+                </h3>
+
                 <p className="mt-2 text-sm text-slate-300">
-                  Google Meet, Teams, Zoom or phone consultation.
+                  Select how you would like to meet with Victora Technology.
                 </p>
+
+                <div className="mt-5 space-y-3">
+                  {meetingTypes.map((type) => {
+                    const selected = selectedMeetingType === type.value;
+
+                    return (
+                      <button
+                        key={type.value}
+                        type="button"
+                        onClick={() => setSelectedMeetingType(type.value)}
+                        className={`w-full rounded-xl border p-4 text-left transition-all duration-300 ${
+                          selected
+                            ? 'border-cyan-400 bg-cyan-500/20 shadow-lg shadow-cyan-500/20'
+                            : 'border-white/10 bg-white/5 hover:border-cyan-300 hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <h4 className="font-semibold text-white">
+                              {type.label}
+                            </h4>
+
+                            <p className="mt-1 text-xs text-slate-300">
+                              {type.description}
+                            </p>
+                          </div>
+
+                          {selected && (
+                            <div className="rounded-full bg-cyan-400 px-2 py-1 text-xs font-bold text-slate-950">
+                              ✓
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -99,14 +174,16 @@ export default function DiscoveryBookingPage() {
             <div className="relative z-10">
               <div className="mb-6">
                 <p className="text-sm font-semibold uppercase tracking-wide text-cyan-200">
-                  Booking Calendar
+                  Step 2
                 </p>
+
                 <h2 className="mt-2 text-2xl font-bold text-white">
-                  Choose a suitable time
+                  Choose Date & Time
                 </h2>
+
                 <p className="mt-2 text-sm text-slate-300">
-                  Select a date, then choose one of the available discovery call
-                  time slots.
+                  Select an available date and one of the available meeting
+                  times.
                 </p>
               </div>
 
@@ -133,7 +210,7 @@ export default function DiscoveryBookingPage() {
 
                   <p className="mt-4 text-xs leading-5 text-slate-300">
                     Available slots are loaded from the booking system and shown
-                    in UK time.
+                    in UK time. Weekends are excluded.
                   </p>
                 </div>
 
@@ -141,11 +218,12 @@ export default function DiscoveryBookingPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-white">
-                        Available times
+                        Available Time Slots
                       </p>
+
                       <p className="mt-1 text-xs text-slate-300">
                         {isLoadingSlots
-                          ? 'Loading slots...'
+                          ? 'Loading available appointments...'
                           : `${slotsForSelectedDate.length} slot${
                               slotsForSelectedDate.length === 1 ? '' : 's'
                             } available`}
@@ -200,27 +278,73 @@ export default function DiscoveryBookingPage() {
                       slotsForSelectedDate.length === 0 && (
                         <div className="rounded-xl border border-dashed border-white/30 bg-white/10 p-5 text-center text-sm text-slate-300 sm:col-span-2">
                           No available slots for this date. Please choose
-                          another date.
+                          another working day.
                         </div>
                       )}
                   </div>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-dashed border-white/30 bg-white/10 p-6 backdrop-blur-lg">
-                <p className="text-sm font-semibold text-white">
-                  Booking form coming next
-                </p>
-                <p className="mt-2 text-sm text-slate-300">
-                  US4.5.3.3 will add prospect details and booking validation.
-                </p>
+              <div className="mt-6 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-6 backdrop-blur-lg">
+                <h3 className="text-lg font-semibold text-white">
+                  Booking Summary
+                </h3>
 
-                {selectedSlot && (
-                  <p className="mt-4 rounded-xl bg-cyan-400/20 px-4 py-3 text-sm font-semibold text-cyan-100">
-                    Selected time: {formatSlotTime(selectedSlot)} on{' '}
-                    {new Date(selectedSlot).toLocaleDateString('en-GB')}
+                <div className="mt-5 space-y-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-cyan-200">
+                      Meeting Type
+                    </p>
+
+                    <p className="mt-1 text-white">{selectedMeetingLabel}</p>
+                  </div>
+
+                  {selectedSlot && (
+                    <>
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-cyan-200">
+                          Date
+                        </p>
+
+                        <p className="mt-1 text-white">
+                          {new Date(selectedSlot).toLocaleDateString('en-GB', {
+                            weekday: 'long',
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-cyan-200">
+                          Time
+                        </p>
+
+                        <p className="mt-1 text-white">
+                          {formatSlotTime(selectedSlot)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-cyan-200">
+                      Duration
+                    </p>
+
+                    <p className="mt-1 text-white">30 Minutes</p>
+                  </div>
+                </div>
+
+                <div className="mt-6 rounded-xl border border-dashed border-cyan-300/20 bg-white/5 p-4">
+                  <p className="font-semibold text-white">Next Step</p>
+
+                  <p className="mt-2 text-sm text-slate-300">
+                    Complete your contact details to confirm your discovery call
+                    booking.
                   </p>
-                )}
+                </div>
               </div>
             </div>
           </div>
