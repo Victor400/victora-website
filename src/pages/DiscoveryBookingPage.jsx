@@ -1,74 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-const meetingTypes = [
-  {
-    value: 'google_meet',
-    label: 'Google Meet',
-    icon: '💻',
-    description: 'Best for quick browser-based calls.',
-  },
-  {
-    value: 'microsoft_teams',
-    label: 'Microsoft Teams',
-    icon: '🏢',
-    description: 'Ideal for business and corporate meetings.',
-  },
-  {
-    value: 'zoom',
-    label: 'Zoom',
-    icon: '🎥',
-    description: 'Use Zoom if preferred by your organisation.',
-  },
-  {
-    value: 'phone',
-    label: 'Phone Call',
-    icon: '☎️',
-    description: 'Speak directly by phone.',
-  },
-];
-
-const AVAILABILITY_API_URL =
-  'http://localhost:8000/api/discovery-calls/availability/';
-
-function formatDateForInput(date) {
-  return date.toISOString().split('T')[0];
-}
-
-function isWeekend(dateValue) {
-  const day = new Date(`${dateValue}T00:00:00`).getDay();
-  return day === 0 || day === 6;
-}
-
-function getNextWorkingDay(dateValue) {
-  const date = new Date(`${dateValue}T00:00:00`);
-
-  while (date.getDay() === 0 || date.getDay() === 6) {
-    date.setDate(date.getDate() + 1);
-  }
-
-  return formatDateForInput(date);
-}
-
-function formatSlotTime(slot) {
-  return new Date(slot).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+import { useAvailability } from '../hooks/useAvailability';
+import { MEETING_TYPES } from '../utils/constants';
+import {
+  formatDateForInput,
+  formatSlotTime,
+  getNextWorkingDay,
+  isWeekend,
+} from '../utils/dateUtils';
+import { isValidEmail } from '../utils/validation';
 
 export default function DiscoveryBookingPage() {
   const today = formatDateForInput(new Date());
 
-  const [availableSlots, setAvailableSlots] = useState([]);
+  const { availableSlots, isLoadingSlots, slotError } = useAvailability();
+
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedSlot, setSelectedSlot] = useState('');
   const [selectedMeetingType, setSelectedMeetingType] = useState('google_meet');
-  const [isLoadingSlots, setIsLoadingSlots] = useState(true);
-  const [slotError, setSlotError] = useState('');
   const [dateWarning, setDateWarning] = useState('');
 
   const [bookingForm, setBookingForm] = useState({
@@ -79,39 +28,13 @@ export default function DiscoveryBookingPage() {
     notes: '',
   });
 
-  useEffect(() => {
-    async function fetchAvailability() {
-      try {
-        setIsLoadingSlots(true);
-        setSlotError('');
-
-        const response = await fetch(AVAILABILITY_API_URL);
-
-        if (!response.ok) {
-          throw new Error('Unable to load availability.');
-        }
-
-        const data = await response.json();
-        setAvailableSlots(data.available_slots || []);
-      } catch {
-        setSlotError(
-          'Unable to load available time slots. Please try again later.',
-        );
-      } finally {
-        setIsLoadingSlots(false);
-      }
-    }
-
-    fetchAvailability();
-  }, []);
-
   const slotsForSelectedDate = useMemo(() => {
     return availableSlots.filter((slot) => slot.startsWith(selectedDate));
   }, [availableSlots, selectedDate]);
 
   const selectedMeeting =
-    meetingTypes.find((meeting) => meeting.value === selectedMeetingType) ||
-    meetingTypes[0];
+    MEETING_TYPES.find((meeting) => meeting.value === selectedMeetingType) ||
+    MEETING_TYPES[0];
 
   const isFormValid =
     bookingForm.fullName.trim().length > 1 &&
@@ -129,9 +52,7 @@ export default function DiscoveryBookingPage() {
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (!isFormValid) {
-      return;
-    }
+    if (!isFormValid) return;
 
     console.log({
       meetingType: selectedMeetingType,
@@ -218,7 +139,7 @@ export default function DiscoveryBookingPage() {
                 </p>
 
                 <div className="mt-6 space-y-3">
-                  {meetingTypes.map((type) => {
+                  {MEETING_TYPES.map((type) => {
                     const selected = selectedMeetingType === type.value;
 
                     return (
