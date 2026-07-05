@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import logo from '../assets/logo.png';
-
+import logo from '../../assets/logo.png';
 const navLinks = [
   { label: 'Services', href: '/#services' },
   { label: 'Challenges', href: '/#problems', hideOnLaptop: true },

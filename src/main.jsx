@@ -1,16 +1,17 @@
 import { createRoot } from 'react-dom/client';
 
-import Header from './components/Header';
-import Hero from './components/Hero';
-import Problems from './components/Problems';
-import Services from './components/Services';
-import About from './components/About';
-import TechStack from './components/TechStack';
-import RepresentativeEngagements from './components/RepresentativeEngagements';
-import HowWeWork from './components/HowWeWork';
-import TechnologyReviewForm from './components/TechnologyReviewForm';
-import Footer from './components/Footer';
-import ProtectedRoute from './components/ProtectedRoute';
+import Header from './components/common/Header';
+import Footer from './components/common/Footer';
+import ProtectedRoute from './components/common/ProtectedRoute';
+
+import Hero from './components/marketing/Hero';
+import Problems from './components/marketing/Problems';
+import Services from './components/marketing/Services';
+import About from './components/marketing/About';
+import TechStack from './components/marketing/TechStack';
+import RepresentativeEngagements from './components/marketing/RepresentativeEngagements';
+import HowWeWork from './components/marketing/HowWeWork';
+import TechnologyReviewForm from './components/marketing/TechnologyReviewForm';
 
 import { AuthProvider } from './context/AuthContext';
 
