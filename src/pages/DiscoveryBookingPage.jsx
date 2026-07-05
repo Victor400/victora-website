@@ -6,6 +6,7 @@ import BookingSummary from '../components/discovery/BookingSummary';
 import DiscoveryBookingCard from '../components/discovery/DiscoveryBookingCard';
 import TimeSlotPicker from '../components/discovery/TimeSlotPicker';
 import { useAvailability } from '../hooks/useAvailability';
+import { useBooking } from '../hooks/useBooking';
 import { MEETING_TYPES } from '../utils/constants';
 import { formatDateForInput } from '../utils/dateUtils';
 import { isValidEmail } from '../utils/validation';
@@ -14,6 +15,9 @@ export default function DiscoveryBookingPage() {
   const today = formatDateForInput(new Date());
 
   const { availableSlots, isLoadingSlots, slotError } = useAvailability();
+
+  const { submitBooking, isSubmitting, bookingSuccess, bookingError } =
+    useBooking();
 
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedSlot, setSelectedSlot] = useState('');
@@ -49,16 +53,26 @@ export default function DiscoveryBookingPage() {
     }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (!isFormValid) return;
 
-    console.log({
-      meetingType: selectedMeetingType,
-      scheduledAt: selectedSlot,
-      ...bookingForm,
-    });
+    const payload = {
+      lead: 1, // temporary until lead linking is made dynamic
+      scheduled_at: selectedSlot,
+      duration_minutes: 30,
+      meeting_type: selectedMeetingType,
+      status: 'scheduled',
+      notes: bookingForm.notes,
+      timezone: 'Europe/London',
+    };
+
+    try {
+      await submitBooking(payload);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   return (
@@ -67,7 +81,7 @@ export default function DiscoveryBookingPage() {
         <div className="mb-10 rounded-[2rem] border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
           <div className="grid gap-4 sm:grid-cols-4">
             {['Meeting', 'Date', 'Details', 'Confirm'].map((step, index) => {
-              const isActive = index < 3;
+              const isActive = bookingSuccess ? index < 4 : index < 3;
 
               return (
                 <div key={step} className="flex items-center gap-3">
@@ -165,6 +179,9 @@ export default function DiscoveryBookingPage() {
                   handleSubmit={handleSubmit}
                   isFormValid={isFormValid}
                   selectedSlot={selectedSlot}
+                  isSubmitting={isSubmitting}
+                  bookingSuccess={bookingSuccess}
+                  bookingError={bookingError}
                 />
               </div>
             </div>

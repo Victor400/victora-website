@@ -4,6 +4,9 @@ export default function BookingForm({
   handleSubmit,
   isFormValid,
   selectedSlot,
+  isSubmitting,
+  bookingSuccess,
+  bookingError,
 }) {
   return (
     <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
@@ -22,6 +25,7 @@ export default function BookingForm({
           <label className="mb-2 block text-sm font-medium text-white">
             Full Name *
           </label>
+
           <input
             type="text"
             placeholder="John Smith"
@@ -38,6 +42,7 @@ export default function BookingForm({
           <label className="mb-2 block text-sm font-medium text-white">
             Email Address *
           </label>
+
           <input
             type="email"
             placeholder="john@company.com"
@@ -52,6 +57,7 @@ export default function BookingForm({
           <label className="mb-2 block text-sm font-medium text-white">
             Company Name *
           </label>
+
           <input
             type="text"
             placeholder="Victora Technology Ltd"
@@ -68,6 +74,7 @@ export default function BookingForm({
           <label className="mb-2 block text-sm font-medium text-white">
             Phone Number
           </label>
+
           <input
             type="tel"
             placeholder="+44..."
@@ -81,6 +88,7 @@ export default function BookingForm({
           <label className="mb-2 block text-sm font-medium text-white">
             Tell us about your project
           </label>
+
           <textarea
             rows={5}
             placeholder="Briefly describe your project, current systems or challenges..."
@@ -92,17 +100,31 @@ export default function BookingForm({
 
         <button
           type="submit"
-          disabled={!isFormValid}
+          disabled={!isFormValid || isSubmitting}
           className={`w-full rounded-xl py-4 text-sm font-semibold transition ${
-            isFormValid
+            isFormValid && !isSubmitting
               ? 'bg-cyan-500 text-white hover:bg-cyan-600'
               : 'cursor-not-allowed bg-slate-700 text-slate-400'
           }`}
         >
-          {selectedSlot
-            ? 'Continue to Booking Confirmation'
-            : 'Select a Time Slot First'}
+          {isSubmitting
+            ? 'Booking Discovery Call...'
+            : selectedSlot
+              ? 'Book Discovery Call'
+              : 'Select a Time Slot First'}
         </button>
+
+        {bookingSuccess && (
+          <div className="rounded-xl border border-green-400/30 bg-green-500/10 p-4 text-sm text-green-100">
+            ✅ Discovery call booked successfully.
+          </div>
+        )}
+
+        {bookingError && (
+          <div className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
+            {bookingError}
+          </div>
+        )}
       </form>
     </div>
   );
