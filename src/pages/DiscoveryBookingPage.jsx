@@ -10,6 +10,7 @@ import { useBooking } from '../hooks/useBooking';
 import { MEETING_TYPES } from '../utils/constants';
 import { formatDateForInput } from '../utils/dateUtils';
 import { isValidEmail } from '../utils/validation';
+import BookingConfirmation from '../components/discovery/BookingConfirmation';
 
 export default function DiscoveryBookingPage() {
   const today = formatDateForInput(new Date());
@@ -74,7 +75,19 @@ export default function DiscoveryBookingPage() {
       console.error(error);
     }
   }
+  function handleBookAnother() {
+    setSelectedSlot('');
+    setDateWarning('');
+    setBookingForm({
+      fullName: '',
+      email: '',
+      company: '',
+      phone: '',
+      notes: '',
+    });
 
+    window.location.reload();
+  }
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
@@ -168,21 +181,32 @@ export default function DiscoveryBookingPage() {
               </div>
 
               <div className="mt-8 rounded-2xl border border-cyan-400/30 bg-cyan-500/15 p-6 shadow-lg shadow-cyan-900/20">
-                <BookingSummary
-                  selectedMeeting={selectedMeeting}
-                  selectedSlot={selectedSlot}
-                />
+                {bookingSuccess ? (
+                  <BookingConfirmation
+                    selectedMeeting={selectedMeeting}
+                    selectedSlot={selectedSlot}
+                    bookingForm={bookingForm}
+                    onBookAnother={handleBookAnother}
+                  />
+                ) : (
+                  <>
+                    <BookingSummary
+                      selectedMeeting={selectedMeeting}
+                      selectedSlot={selectedSlot}
+                    />
 
-                <BookingForm
-                  bookingForm={bookingForm}
-                  handleFormChange={handleFormChange}
-                  handleSubmit={handleSubmit}
-                  isFormValid={isFormValid}
-                  selectedSlot={selectedSlot}
-                  isSubmitting={isSubmitting}
-                  bookingSuccess={bookingSuccess}
-                  bookingError={bookingError}
-                />
+                    <BookingForm
+                      bookingForm={bookingForm}
+                      handleFormChange={handleFormChange}
+                      handleSubmit={handleSubmit}
+                      isFormValid={isFormValid}
+                      selectedSlot={selectedSlot}
+                      isSubmitting={isSubmitting}
+                      bookingSuccess={bookingSuccess}
+                      bookingError={bookingError}
+                    />
+                  </>
+                )}
               </div>
             </div>
           </div>
