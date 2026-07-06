@@ -415,3 +415,24 @@ class AvailabilityView(APIView):
                 "timezone": "Europe/London",
             }
         )
+    
+@api_view(["GET"])
+def lead_discovery_calls(request, lead_id):
+    try:
+        lead = Lead.objects.get(id=lead_id)
+    except Lead.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Lead not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    bookings = DiscoveryCall.objects.filter(lead=lead).order_by("-scheduled_at")
+    serializer = DiscoveryCallSerializer(bookings, many=True)
+
+    return Response(
+        {
+            "success": True,
+            "lead_id": lead.id,
+            "bookings": serializer.data,
+        }
+    )

@@ -11,6 +11,7 @@ from .views import (
     lead_status_history,
     update_lead_status,
     update_note,
+    lead_discovery_calls,
 )
 
 urlpatterns = [
@@ -77,4 +78,9 @@ urlpatterns = [
         AvailabilityView.as_view(),
         name="discovery-call-availability",
     ),
+    path(
+    "crm/leads/<int:lead_id>/discovery-calls/",
+    lead_discovery_calls,
+    name="lead-discovery-calls",
+),
 ]
