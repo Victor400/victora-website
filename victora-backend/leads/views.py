@@ -33,7 +33,9 @@ from .serializers import (
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
-
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
@@ -434,5 +436,46 @@ def lead_discovery_calls(request, lead_id):
             "success": True,
             "lead_id": lead.id,
             "bookings": serializer.data,
+        }
+    )
+
+@api_view(["PATCH"])
+def update_discovery_call_status(request, booking_id):
+    try:
+        booking = DiscoveryCall.objects.get(id=booking_id)
+    except DiscoveryCall.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Discovery call booking not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    new_status = request.data.get("status")
+
+    valid_statuses = [
+        DiscoveryCall.Status.SCHEDULED,
+        DiscoveryCall.Status.COMPLETED,
+        DiscoveryCall.Status.CANCELLED,
+    ]
+
+    if new_status not in valid_statuses:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid booking status",
+                "valid_statuses": valid_statuses,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    booking.status = new_status
+    booking.save()
+
+    serializer = DiscoveryCallSerializer(booking)
+
+    return Response(
+        {
+            "success": True,
+            "message": "Discovery call status updated successfully",
+            "booking": serializer.data,
         }
     )

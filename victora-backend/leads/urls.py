@@ -12,6 +12,7 @@ from .views import (
     update_lead_status,
     update_note,
     lead_discovery_calls,
+    update_discovery_call_status,
 )
 
 urlpatterns = [
@@ -82,5 +83,10 @@ urlpatterns = [
     "crm/leads/<int:lead_id>/discovery-calls/",
     lead_discovery_calls,
     name="lead-discovery-calls",
+),
+path(
+    "discovery-calls/<int:booking_id>/status/",
+    update_discovery_call_status,
+    name="update-discovery-call-status",
 ),
 ]
