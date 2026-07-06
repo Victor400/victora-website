@@ -154,9 +154,15 @@ CORS_ALLOW_CREDENTIALS = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_HTTPONLY = True
 
+# ==========================================================
 # Email Configuration
+# ==========================================================
+
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = "support@victora-tech.co.uk"
+
+DEFAULT_FROM_EMAIL = "Victora Technology <no-reply@victora-tech.co.uk>"
+
+INTERNAL_NOTIFICATION_EMAIL = " Victora Technology <contact@victora-tech.co.uk>"
 
 # Future SaaS configuration
 # Authentication

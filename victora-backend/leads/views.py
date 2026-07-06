@@ -13,7 +13,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .activity_service import create_activity
-from .email_service import send_lead_confirmation_email
+from .email_service import (
+    send_discovery_call_confirmation_email,
+    send_internal_discovery_call_notification,
+    send_lead_confirmation_email,
+)
 from .models import (
     CRMActivity,
     DiscoveryCall,
@@ -33,9 +37,7 @@ from .serializers import (
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
-from rest_framework import status
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
+
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
@@ -376,13 +378,55 @@ class DiscoveryCallListCreateView(generics.ListCreateAPIView):
     queryset = DiscoveryCall.objects.select_related("lead").all()
     serializer_class = DiscoveryCallSerializer
 
+    def perform_create(self, serializer):
+        booking = serializer.save()
+
+        create_activity(
+            lead=booking.lead,
+            activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
+            title="Discovery Call Booked",
+            description=f"Discovery call scheduled for {booking.scheduled_at}.",
+        )
+
+        try:
+            send_discovery_call_confirmation_email(booking)
+            send_internal_discovery_call_notification(booking)
+
+            create_activity(
+                lead=booking.lead,
+                activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                title="Discovery Call Confirmation Sent",
+                description="Discovery call confirmation and internal notification emails sent.",
+            )
+
+            EmailLog.objects.create(
+                lead=booking.lead,
+                recipient=booking.lead.email,
+                status=EmailLog.Status.SENT,
+            )
+
+            EmailActivity.objects.create(
+                lead=booking.lead,
+                email_type="discovery_call_confirmation",
+                activity_type=EmailActivity.ActivityType.SENT,
+            )
+
+        except Exception as error:
+            print(f"Discovery call email notification failed: {error}")
+
+            EmailLog.objects.create(
+                lead=booking.lead,
+                recipient=booking.lead.email,
+                status=EmailLog.Status.FAILED,
+            )
+
 
 class AvailabilityView(APIView):
     def get(self, request):
         now = timezone.now()
         available_slots = []
 
-        working_days = [0, 1, 2, 3, 4]  # Monday to Friday
+        working_days = [0, 1, 2, 3, 4]
         working_hours = [9, 10, 11, 13, 14, 15, 16]
         booking_window_days = 31
 
@@ -417,7 +461,8 @@ class AvailabilityView(APIView):
                 "timezone": "Europe/London",
             }
         )
-    
+
+
 @api_view(["GET"])
 def lead_discovery_calls(request, lead_id):
     try:
@@ -438,6 +483,7 @@ def lead_discovery_calls(request, lead_id):
             "bookings": serializer.data,
         }
     )
+
 
 @api_view(["PATCH"])
 def update_discovery_call_status(request, booking_id):
