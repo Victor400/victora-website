@@ -29,3 +29,15 @@ export async function createDiscoveryCall(payload) {
 
   return response.json();
 }
+
+export async function getLeadDiscoveryCalls(leadId) {
+  const response = await fetch(
+    `http://localhost:8000/api/crm/leads/${leadId}/discovery-calls/`,
+  );
+
+  if (!response.ok) {
+    throw new Error('Unable to load lead discovery calls.');
+  }
+
+  return response.json();
+}
