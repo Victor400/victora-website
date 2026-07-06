@@ -41,3 +41,22 @@ export async function getLeadDiscoveryCalls(leadId) {
 
   return response.json();
 }
+
+export async function updateDiscoveryCallStatus(bookingId, status) {
+  const response = await fetch(
+    `http://localhost:8000/api/discovery-calls/${bookingId}/status/`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error('Unable to update booking status.');
+  }
+
+  return response.json();
+}
