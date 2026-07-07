@@ -118,9 +118,3 @@ This separation keeps email delivery and calendar generation independent.
 - ICS attachment approach documented
 - Google / Outlook compatibility noted
 - Future email attachment workflow defined
-
-```text
-Commit:
-
-
-```
