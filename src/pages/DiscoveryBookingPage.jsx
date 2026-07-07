@@ -89,9 +89,9 @@ export default function DiscoveryBookingPage() {
     window.location.reload();
   }
   return (
-    <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 rounded-[2rem] border border-white/10 bg-white/5 p-5 backdrop-blur-xl sm:p-6">
+    <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-3 py-10 sm:px-4 md:py-12 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-6xl overflow-hidden">
+        <div className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xl sm:mb-8 sm:p-5 lg:mb-10 lg:rounded-[2rem] lg:p-6">
           <div className="grid gap-4 sm:grid-cols-4">
             {['Meeting', 'Date', 'Details', 'Confirm'].map((step, index) => {
               const isActive = bookingSuccess ? index < 4 : index < 3;
@@ -127,7 +127,7 @@ export default function DiscoveryBookingPage() {
               Discovery Call
             </span>
 
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:mt-6 lg:text-5xl">
               Schedule a Discovery Call
             </h1>
 
@@ -142,7 +142,7 @@ export default function DiscoveryBookingPage() {
             />
           </div>
 
-          <div className="relative overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 p-5 shadow-2xl shadow-cyan-900/30 backdrop-blur-xl sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-4 shadow-2xl shadow-cyan-900/30 backdrop-blur-xl sm:p-5 md:p-6 lg:rounded-[2rem] lg:p-8">
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
 
             <div className="relative z-10">
@@ -161,14 +161,12 @@ export default function DiscoveryBookingPage() {
                 </p>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
                 <BookingCalendar
-                  today={today}
+                  availableSlots={availableSlots}
                   selectedDate={selectedDate}
                   setSelectedDate={setSelectedDate}
                   setSelectedSlot={setSelectedSlot}
-                  dateWarning={dateWarning}
-                  setDateWarning={setDateWarning}
                 />
 
                 <TimeSlotPicker
