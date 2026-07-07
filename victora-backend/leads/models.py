@@ -408,27 +408,78 @@ class DiscoveryCall(models.Model):
         MICROSOFT_TEAMS = "microsoft_teams", "Microsoft Teams"
         ZOOM = "zoom", "Zoom"
 
+    class CallOutcome(models.TextChoices):
+        QUALIFIED = "qualified", "Qualified"
+        NOT_QUALIFIED = "not_qualified", "Not Qualified"
+        NEEDS_PROPOSAL = "needs_proposal", "Needs Proposal"
+        FOLLOW_UP = "follow_up", "Follow Up"
+        NO_SHOW = "no_show", "No Show"
+
+    class NextStage(models.TextChoices):
+        NONE = "none", "None"
+        SEND_PROPOSAL = "send_proposal", "Send Proposal"
+        FOLLOW_UP = "follow_up", "Follow Up"
+        NURTURE = "nurture", "Nurture"
+        CLOSE_LOST = "close_lost", "Close Lost"
+        CONVERT_TO_OPPORTUNITY = (
+            "convert_to_opportunity",
+            "Convert to Opportunity",
+        )
+
     lead = models.ForeignKey(
         Lead,
         on_delete=models.CASCADE,
         related_name="discovery_calls",
     )
+
     scheduled_at = models.DateTimeField()
+
     duration_minutes = models.PositiveIntegerField(default=30)
+
     meeting_type = models.CharField(
         max_length=30,
         choices=MeetingType.choices,
         default=MeetingType.PHONE,
     )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
         default=Status.SCHEDULED,
     )
+
     notes = models.TextField(blank=True)
+
+    call_outcome = models.CharField(
+        max_length=30,
+        choices=CallOutcome.choices,
+        blank=True,
+        default="",
+    )
+
+    summary = models.TextField(blank=True)
+
+    follow_up_required = models.BooleanField(default=False)
+
+    follow_up_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    follow_up_notes = models.TextField(blank=True)
+
+    next_stage = models.CharField(
+        max_length=40,
+        choices=NextStage.choices,
+        default=NextStage.NONE,
+    )
+
     meeting_link = models.URLField(blank=True)
+
     timezone = models.CharField(max_length=64, default="Europe/London")
+
     created_at = models.DateTimeField(auto_now_add=True)
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
