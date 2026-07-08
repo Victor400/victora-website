@@ -63,10 +63,9 @@ class Lead(models.Model):
     class Status(models.TextChoices):
         NEW = "new", "New"
         QUALIFIED = "qualified", "Qualified"
-        DISCOVERY_SCHEDULED = (
-            "discovery_scheduled",
-            "Discovery Scheduled",
-        )
+        DISCOVERY_SCHEDULED = "discovery_scheduled", "Discovery Scheduled"
+        FOLLOW_UP = "follow_up", "Follow-up"
+        PROPOSAL_PENDING = "proposal_pending", "Proposal Pending"
         PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
         WON = "won", "Won"
         LOST = "lost", "Lost"

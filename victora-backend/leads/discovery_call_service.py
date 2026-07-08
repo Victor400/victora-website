@@ -1,5 +1,5 @@
 from .activity_service import create_activity
-from .models import CRMActivity
+from .models import CRMActivity, Lead, LeadStatusHistory
 
 
 TRACKED_DISCOVERY_CALL_FIELDS = {
@@ -9,6 +9,15 @@ TRACKED_DISCOVERY_CALL_FIELDS = {
     "follow_up_required": "Follow-up Required",
     "follow_up_date": "Follow-up Date",
     "next_stage": "Next Stage",
+}
+
+
+DISCOVERY_OUTCOME_TO_LEAD_STATUS = {
+    "qualified": Lead.Status.QUALIFIED,
+    "needs_proposal": Lead.Status.PROPOSAL_PENDING,
+    "follow_up": Lead.Status.FOLLOW_UP,
+    "not_qualified": Lead.Status.LOST,
+    "no_show": Lead.Status.DISCOVERY_SCHEDULED,
 }
 
 
@@ -29,6 +38,10 @@ def _format_value(discovery_call, field_name, value):
         return "Yes" if value else "No"
 
     return str(value)
+
+
+def _format_lead_status(value):
+    return dict(Lead.Status.choices).get(value, value)
 
 
 def build_discovery_call_change_summary(discovery_call, previous_values):
@@ -67,3 +80,45 @@ def log_discovery_call_update(discovery_call, previous_values, performed_by=None
         description=description,
         performed_by=performed_by,
     )
+
+
+def update_lead_status_from_discovery_call(discovery_call, performed_by=None):
+    outcome = discovery_call.call_outcome
+
+    if not outcome:
+        return None
+
+    new_status = DISCOVERY_OUTCOME_TO_LEAD_STATUS.get(outcome)
+
+    if not new_status:
+        return None
+
+    lead = discovery_call.lead
+    old_status = lead.status
+
+    if old_status == new_status:
+        return lead
+
+    lead.status = new_status
+    lead.save()
+
+    LeadStatusHistory.objects.create(
+        lead=lead,
+        old_status=old_status,
+        new_status=new_status,
+        changed_by=performed_by,
+    )
+
+    create_activity(
+        lead=lead,
+        activity_type=CRMActivity.ActivityType.STATUS_CHANGED,
+        title="Lead Status Automatically Updated",
+        description=(
+            "Lead status automatically changed from "
+            f"{_format_lead_status(old_status)} to "
+            f"{_format_lead_status(new_status)} based on discovery call outcome."
+        ),
+        performed_by=performed_by,
+    )
+
+    return lead

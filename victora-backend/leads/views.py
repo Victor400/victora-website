@@ -11,7 +11,6 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .discovery_call_service import log_discovery_call_update
 
 from .activity_service import create_activity
 from .email_service import (
@@ -38,6 +37,11 @@ from .serializers import (
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
+
+from .discovery_call_service import (
+    log_discovery_call_update,
+    update_lead_status_from_discovery_call,
+)
 
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
@@ -499,10 +503,11 @@ def update_discovery_call_status(request, booking_id):
     new_status = request.data.get("status")
 
     valid_statuses = [
-        DiscoveryCall.Status.SCHEDULED,
-        DiscoveryCall.Status.COMPLETED,
-        DiscoveryCall.Status.CANCELLED,
-    ]
+    DiscoveryCall.Status.SCHEDULED,
+    DiscoveryCall.Status.COMPLETED,
+    DiscoveryCall.Status.CANCELLED,
+    DiscoveryCall.Status.NO_SHOW,
+]
 
     if new_status not in valid_statuses:
         return Response(
@@ -560,6 +565,11 @@ def update_discovery_call_management(request, booking_id):
             previous_values=previous_values,
             performed_by=request.user if request.user.is_authenticated else None,
         )
+
+        update_lead_status_from_discovery_call(
+            discovery_call=updated_booking,
+            performed_by=request.user if request.user.is_authenticated else None,
+)
 
         return Response(
             {
