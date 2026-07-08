@@ -225,7 +225,13 @@ export default function LeadBookings({ leadId }) {
 
                 <DiscoveryCallManagement
                   booking={booking}
-                  onUpdated={fetchBookings}
+                  onUpdated={(updatedBooking) => {
+                    setBookings((currentBookings) =>
+                      currentBookings.map((item) =>
+                        item.id === updatedBooking.id ? updatedBooking : item,
+                      ),
+                    );
+                  }}
                 />
               </article>
             );

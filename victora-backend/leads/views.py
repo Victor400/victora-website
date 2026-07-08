@@ -11,6 +11,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .discovery_call_service import log_discovery_call_update
 
 from .activity_service import create_activity
 from .email_service import (
@@ -536,6 +537,15 @@ def update_discovery_call_management(request, booking_id):
             status=status.HTTP_404_NOT_FOUND,
         )
 
+    previous_values = {
+        "status": booking.status,
+        "call_outcome": booking.call_outcome,
+        "summary": booking.summary,
+        "follow_up_required": booking.follow_up_required,
+        "follow_up_date": booking.follow_up_date,
+        "next_stage": booking.next_stage,
+    }
+
     serializer = DiscoveryCallSerializer(
         booking,
         data=request.data,
@@ -543,13 +553,11 @@ def update_discovery_call_management(request, booking_id):
     )
 
     if serializer.is_valid():
-        booking = serializer.save()
+        updated_booking = serializer.save()
 
-        create_activity(
-            lead=booking.lead,
-            activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
-            title="Discovery Call Updated",
-            description="Discovery call outcome and follow-up details updated.",
+        log_discovery_call_update(
+            discovery_call=updated_booking,
+            previous_values=previous_values,
             performed_by=request.user if request.user.is_authenticated else None,
         )
 
@@ -557,7 +565,7 @@ def update_discovery_call_management(request, booking_id):
             {
                 "success": True,
                 "message": "Discovery call management details updated successfully",
-                "booking": DiscoveryCallSerializer(booking).data,
+                "booking": DiscoveryCallSerializer(updated_booking).data,
             }
         )
 

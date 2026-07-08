@@ -49,12 +49,12 @@ export default function DiscoveryCallManagement({ booking, onUpdated }) {
       setMessage('');
       setError('');
 
-      await updateDiscoveryCallManagement(booking.id, form);
+      const response = await updateDiscoveryCallManagement(booking.id, form);
 
       setMessage('Discovery call details updated successfully.');
 
       if (onUpdated) {
-        await onUpdated();
+        onUpdated(response.booking);
       }
     } catch {
       setError('Unable to update discovery call details.');
