@@ -4,11 +4,13 @@ import {
   getLeadDiscoveryCalls,
   updateDiscoveryCallStatus,
 } from '../../services/discoveryCallService';
+import DiscoveryCallManagement from '../crm/DiscoveryCallManagement';
 
 const bookingStatuses = [
   { value: 'scheduled', label: 'Scheduled' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
+  { value: 'no_show', label: 'No Show' },
 ];
 
 function formatMeetingType(type) {
@@ -27,6 +29,7 @@ function getStatusClass(status) {
     scheduled: 'border-cyan-200 bg-cyan-50 text-cyan-700',
     completed: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     cancelled: 'border-red-200 bg-red-50 text-red-700',
+    no_show: 'border-amber-200 bg-amber-50 text-amber-700',
   };
 
   return classes[status] || 'border-slate-200 bg-slate-100 text-slate-700';
@@ -185,7 +188,7 @@ export default function LeadBookings({ leadId }) {
                         booking.status,
                       )}`}
                     >
-                      Current: {booking.status}
+                      Current: {booking.status.replace('_', ' ')}
                     </span>
 
                     <select
@@ -219,6 +222,11 @@ export default function LeadBookings({ leadId }) {
                     </button>
                   </div>
                 </div>
+
+                <DiscoveryCallManagement
+                  booking={booking}
+                  onUpdated={fetchBookings}
+                />
               </article>
             );
           })}

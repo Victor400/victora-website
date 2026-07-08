@@ -60,3 +60,22 @@ export async function updateDiscoveryCallStatus(bookingId, status) {
 
   return response.json();
 }
+
+export async function updateDiscoveryCallManagement(bookingId, payload) {
+  const response = await fetch(
+    `http://localhost:8000/api/discovery-calls/${bookingId}/management/`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error('Unable to update discovery call management details.');
+  }
+
+  return response.json();
+}
