@@ -303,14 +303,51 @@ class CRMActivityAdmin(admin.ModelAdmin):
 @admin.register(DiscoveryCall)
 class DiscoveryCallAdmin(admin.ModelAdmin):
     list_display = (
-        "lead",
-        "scheduled_at",
-        "duration_minutes",
-        "meeting_type",
-        "status",
-        "timezone",
-        "created_at",
-    )
-    list_filter = ("status", "meeting_type", "timezone", "scheduled_at")
-    search_fields = ("lead__name", "lead__email", "lead__company", "notes")
-    ordering = ("scheduled_at",)
+    "lead",
+    "scheduled_at",
+    "meeting_type",
+    "status",
+    "call_outcome",
+    "follow_up_required",
+    "next_stage",
+)
+
+list_filter = (
+    "status",
+    "meeting_type",
+    "call_outcome",
+    "follow_up_required",
+    "next_stage",
+    "scheduled_at",
+)
+
+fieldsets = (
+    (
+        "Booking Details",
+        {
+            "fields": (
+                "lead",
+                "scheduled_at",
+                "duration_minutes",
+                "meeting_type",
+                "status",
+                "meeting_link",
+                "timezone",
+                "notes",
+            )
+        },
+    ),
+    (
+        "Call Management",
+        {
+            "fields": (
+                "call_outcome",
+                "summary",
+                "follow_up_required",
+                "follow_up_date",
+                "follow_up_notes",
+                "next_stage",
+            )
+        },
+    ),
+)
