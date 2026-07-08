@@ -525,3 +525,46 @@ def update_discovery_call_status(request, booking_id):
             "booking": serializer.data,
         }
     )
+
+@api_view(["PATCH"])
+def update_discovery_call_management(request, booking_id):
+    try:
+        booking = DiscoveryCall.objects.get(id=booking_id)
+    except DiscoveryCall.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Discovery call booking not found"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    serializer = DiscoveryCallSerializer(
+        booking,
+        data=request.data,
+        partial=True,
+    )
+
+    if serializer.is_valid():
+        booking = serializer.save()
+
+        create_activity(
+            lead=booking.lead,
+            activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
+            title="Discovery Call Updated",
+            description="Discovery call outcome and follow-up details updated.",
+            performed_by=request.user if request.user.is_authenticated else None,
+        )
+
+        return Response(
+            {
+                "success": True,
+                "message": "Discovery call management details updated successfully",
+                "booking": DiscoveryCallSerializer(booking).data,
+            }
+        )
+
+    return Response(
+        {
+            "success": False,
+            "errors": serializer.errors,
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
