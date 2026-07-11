@@ -8,6 +8,8 @@ const leadStatuses = [
   { value: 'new', label: 'New' },
   { value: 'qualified', label: 'Qualified' },
   { value: 'discovery_scheduled', label: 'Discovery Scheduled' },
+  { value: 'follow_up', label: 'Follow-up' },
+  { value: 'proposal_pending', label: 'Proposal Pending' },
   { value: 'proposal_sent', label: 'Proposal Sent' },
   { value: 'won', label: 'Won' },
   { value: 'lost', label: 'Lost' },
