@@ -26,6 +26,7 @@ from .models import (
     Lead,
     LeadNote,
     LeadStatusHistory,
+    Opportunity,
 )
 from .nurture_service import create_nurture_sequence_for_lead
 from .serializers import (
@@ -34,6 +35,7 @@ from .serializers import (
     LeadNoteSerializer,
     LeadSerializer,
     LeadStatusHistorySerializer,
+     OpportunitySerializer,
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
@@ -586,3 +588,26 @@ def update_discovery_call_management(request, booking_id):
         },
         status=status.HTTP_400_BAD_REQUEST,
     )
+
+class OpportunityListCreateView(generics.ListCreateAPIView):
+    queryset = Opportunity.objects.select_related("lead").all()
+    serializer_class = OpportunitySerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        lead_id = self.request.query_params.get("lead")
+        stage = self.request.query_params.get("stage")
+
+        if lead_id:
+            queryset = queryset.filter(lead_id=lead_id)
+
+        if stage:
+            queryset = queryset.filter(stage=stage)
+
+        return queryset
+
+
+class OpportunityDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Opportunity.objects.select_related("lead").all()
+    serializer_class = OpportunitySerializer

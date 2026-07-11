@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatDate, formatValue } from '../utils/formatters';
 import LeadBookings from '../components/discovery/LeadBookings';
+import LeadOpportunities from '../components/crm/LeadOpportunities';
 
 const API_BASE_URL = 'http://localhost:8000';
 
@@ -377,6 +378,9 @@ export default function LeadDetail() {
           </div>
           <div className="lg:col-span-2">
             <LeadBookings leadId={leadId} />
+          </div>
+          <div className="lg:col-span-2">
+            <LeadOpportunities leadId={leadId} />
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
             <h2 className="text-lg font-bold text-slate-950">

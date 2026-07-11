@@ -4,16 +4,18 @@ from .views import (
     AvailabilityView,
     DiscoveryCallListCreateView,
     LeadCreateView,
+    OpportunityDetailView,
+    OpportunityListCreateView,
     crm_dashboard,
     lead_activity_timeline,
     lead_detail,
+    lead_discovery_calls,
     lead_notes,
     lead_status_history,
     update_discovery_call_management,
+    update_discovery_call_status,
     update_lead_status,
     update_note,
-    lead_discovery_calls,
-    update_discovery_call_status,
 )
 
 urlpatterns = [
@@ -67,33 +69,53 @@ urlpatterns = [
         name="lead-activity-timeline",
     ),
 
-    # ----------------------------------------
-    # Discovery Calls
-    # ----------------------------------------
-    path(
-        "discovery-calls/",
-        DiscoveryCallListCreateView.as_view(),
-        name="discovery-call-list-create",
-    ),
+   # ----------------------------------------
+# Discovery Calls
+# ----------------------------------------
 
-    path(
-        "discovery-calls/availability/",
-        AvailabilityView.as_view(),
-        name="discovery-call-availability",
-    ),
-    path(
+path(
+    "discovery-calls/",
+    DiscoveryCallListCreateView.as_view(),
+    name="discovery-call-list-create",
+),
+
+path(
+    "discovery-calls/availability/",
+    AvailabilityView.as_view(),
+    name="discovery-call-availability",
+),
+
+path(
     "crm/leads/<int:lead_id>/discovery-calls/",
     lead_discovery_calls,
     name="lead-discovery-calls",
 ),
+
 path(
     "discovery-calls/<int:booking_id>/status/",
     update_discovery_call_status,
     name="update-discovery-call-status",
 ),
+
 path(
     "discovery-calls/<int:booking_id>/management/",
     update_discovery_call_management,
     name="update-discovery-call-management",
+),
+
+# ----------------------------------------
+# Opportunities
+# ----------------------------------------
+
+path(
+    "opportunities/",
+    OpportunityListCreateView.as_view(),
+    name="opportunity-list-create",
+),
+
+path(
+    "opportunities/<int:pk>/",
+    OpportunityDetailView.as_view(),
+    name="opportunity-detail",
 ),
 ]
