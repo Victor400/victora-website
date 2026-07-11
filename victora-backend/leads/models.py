@@ -488,3 +488,68 @@ class DiscoveryCall(models.Model):
 
     def __str__(self):
         return f"{self.lead.name} - {self.scheduled_at:%d %b %Y %H:%M}"
+
+class Opportunity(models.Model):
+    class Stage(models.TextChoices):
+        PROSPECT = "prospect", "Prospect"
+        QUALIFIED = "qualified", "Qualified"
+        PROPOSAL = "proposal", "Proposal"
+        NEGOTIATION = "negotiation", "Negotiation"
+        WON = "won", "Won"
+        LOST = "lost", "Lost"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="opportunities",
+    )
+
+    name = models.CharField(
+        max_length=150,
+    )
+
+    stage = models.CharField(
+        max_length=30,
+        choices=Stage.choices,
+        default=Stage.PROSPECT,
+    )
+
+    estimated_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+
+    probability = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="Probability of closing, from 0 to 100.",
+    )
+
+    expected_close_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    description = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Opportunity"
+        verbose_name_plural = "Opportunities"
+
+    @property
+    def forecast_value(self):
+        return self.estimated_value * self.probability / 100
+
+    def __str__(self):
+        return f"{self.name} - {self.lead.name}"
