@@ -3,8 +3,8 @@ from .models import Lead, LeadNote, LeadStatusHistory
 from .models import CRMActivity
 from rest_framework import serializers
 from django.utils import timezone
-
 from .models import DiscoveryCall
+from .models import Opportunity
 
 class LeadSerializer(serializers.ModelSerializer):
     class Meta:
@@ -137,3 +137,61 @@ class DiscoveryCallSerializer(serializers.ModelSerializer):
                 )
 
         return attrs
+
+class OpportunitySerializer(serializers.ModelSerializer):
+    lead_name = serializers.CharField(
+        source="lead.name",
+        read_only=True,
+    )
+
+    lead_email = serializers.EmailField(
+        source="lead.email",
+        read_only=True,
+    )
+
+    stage_display = serializers.CharField(
+        source="get_stage_display",
+        read_only=True,
+    )
+
+    forecast_value = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        read_only=True,
+    )
+
+    class Meta:
+        model = Opportunity
+        fields = [
+            "id",
+            "lead",
+            "lead_name",
+            "lead_email",
+            "name",
+            "stage",
+            "stage_display",
+            "estimated_value",
+            "probability",
+            "forecast_value",
+            "expected_close_date",
+            "description",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "lead_name",
+            "lead_email",
+            "stage_display",
+            "forecast_value",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_probability(self, value):
+        if value < 0 or value > 100:
+            raise serializers.ValidationError(
+                "Probability must be between 0 and 100.",
+            )
+
+        return value

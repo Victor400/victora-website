@@ -9,6 +9,7 @@ from .models import (
     LeadUnsubscribe,
     NurtureEmail,
     DiscoveryCall,
+    Opportunity,
 )
 
 
@@ -351,3 +352,73 @@ fieldsets = (
         },
     ),
 )
+
+@admin.register(Opportunity)
+class OpportunityAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "lead",
+        "stage",
+        "estimated_value",
+        "probability",
+        "forecast_value_display",
+        "expected_close_date",
+        "created_at",
+    )
+
+    list_filter = (
+        "stage",
+        "expected_close_date",
+        "created_at",
+    )
+
+    search_fields = (
+        "name",
+        "lead__name",
+        "lead__email",
+        "lead__company",
+    )
+
+    readonly_fields = (
+        "forecast_value_display",
+        "created_at",
+        "updated_at",
+    )
+
+    fieldsets = (
+        (
+            "Opportunity Details",
+            {
+                "fields": (
+                    "lead",
+                    "name",
+                    "stage",
+                    "description",
+                ),
+            },
+        ),
+        (
+            "Revenue Forecast",
+            {
+                "fields": (
+                    "estimated_value",
+                    "probability",
+                    "forecast_value_display",
+                    "expected_close_date",
+                ),
+            },
+        ),
+        (
+            "System Information",
+            {
+                "fields": (
+                    "created_at",
+                    "updated_at",
+                ),
+            },
+        ),
+    )
+
+    @admin.display(description="Forecast Value")
+    def forecast_value_display(self, obj):
+        return f"£{obj.forecast_value:,.2f}"
