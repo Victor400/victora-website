@@ -1,4 +1,5 @@
 from django.urls import path
+from decimal import Decimal
 
 from .views import (
     AvailabilityView,
@@ -16,6 +17,7 @@ from .views import (
     update_discovery_call_status,
     update_lead_status,
     update_note,
+    opportunity_forecast,
 )
 
 urlpatterns = [
@@ -114,8 +116,15 @@ path(
 ),
 
 path(
+    "opportunities/forecast/",
+    opportunity_forecast,
+    name="opportunity-forecast",
+),
+
+path(
     "opportunities/<int:pk>/",
     OpportunityDetailView.as_view(),
     name="opportunity-detail",
 ),
+
 ]

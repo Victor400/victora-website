@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from decimal import Decimal
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
@@ -615,3 +615,47 @@ class OpportunityDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = OpportunitySerializer
     authentication_classes = [CsrfExemptSessionAuthentication]
     permission_classes = [IsAuthenticated]
+
+@api_view(["GET"])
+def opportunity_forecast(request):
+    opportunities = Opportunity.objects.all()
+
+    open_opportunities = opportunities.exclude(
+        stage__in=[
+            Opportunity.Stage.WON,
+            Opportunity.Stage.LOST,
+        ]
+    )
+
+    won_opportunities = opportunities.filter(
+        stage=Opportunity.Stage.WON,
+    )
+
+    pipeline_value = sum(
+        (opportunity.estimated_value for opportunity in open_opportunities),
+        Decimal("0.00"),
+    )
+
+    forecast_value = sum(
+        (opportunity.forecast_value for opportunity in open_opportunities),
+        Decimal("0.00"),
+    )
+
+    won_revenue = sum(
+        (opportunity.estimated_value for opportunity in won_opportunities),
+        Decimal("0.00"),
+    )
+
+    return Response(
+        {
+            "total_opportunities": opportunities.count(),
+            "open_opportunities": open_opportunities.count(),
+            "won_opportunities": won_opportunities.count(),
+            "lost_opportunities": opportunities.filter(
+                stage=Opportunity.Stage.LOST,
+            ).count(),
+            "pipeline_value": f"{pipeline_value:.2f}",
+            "forecast_value": f"{forecast_value:.2f}",
+            "won_revenue": f"{won_revenue:.2f}",
+        }
+    )

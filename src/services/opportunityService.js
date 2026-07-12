@@ -71,3 +71,11 @@ export async function deleteOpportunity(opportunityId) {
 
   return true;
 }
+
+export async function getOpportunityForecast() {
+  const response = await fetch(`${API_BASE_URL}/opportunities/forecast/`, {
+    credentials: 'include',
+  });
+
+  return parseResponse(response);
+}
