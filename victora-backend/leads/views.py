@@ -592,6 +592,8 @@ def update_discovery_call_management(request, booking_id):
 class OpportunityListCreateView(generics.ListCreateAPIView):
     queryset = Opportunity.objects.select_related("lead").all()
     serializer_class = OpportunitySerializer
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -611,3 +613,5 @@ class OpportunityListCreateView(generics.ListCreateAPIView):
 class OpportunityDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Opportunity.objects.select_related("lead").all()
     serializer_class = OpportunitySerializer
+    authentication_classes = [CsrfExemptSessionAuthentication]
+    permission_classes = [IsAuthenticated]
