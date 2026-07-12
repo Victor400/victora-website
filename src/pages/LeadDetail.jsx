@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { formatDate, formatValue } from '../utils/formatters';
-import LeadBookings from '../components/discovery/LeadBookings';
+
+import ActivityTimeline from '../components/crm/ActivityTimeline';
 import LeadOpportunities from '../components/crm/LeadOpportunities';
+import LeadBookings from '../components/discovery/LeadBookings';
+import { formatDate, formatValue } from '../utils/formatters';
 
 const API_BASE_URL = 'http://localhost:8000';
 
@@ -16,21 +18,6 @@ const leadStatuses = [
   { value: 'lost', label: 'Lost' },
 ];
 
-function getActivityBadgeClass(activityType) {
-  const badgeClasses = {
-    lead_created: 'bg-emerald-50 text-emerald-700',
-    email_sent: 'bg-blue-50 text-blue-700',
-    status_changed: 'bg-orange-50 text-orange-700',
-    note_added: 'bg-purple-50 text-purple-700',
-    discovery_call: 'bg-cyan-50 text-cyan-700',
-    proposal_sent: 'bg-indigo-50 text-indigo-700',
-    proposal_viewed: 'bg-indigo-50 text-indigo-700',
-    task_created: 'bg-slate-100 text-slate-700',
-  };
-
-  return badgeClasses[activityType] || 'bg-slate-100 text-slate-700';
-}
-
 export default function LeadDetail() {
   const [lead, setLead] = useState(null);
   const [statusHistory, setStatusHistory] = useState([]);
@@ -42,17 +29,41 @@ export default function LeadDetail() {
   const pathParts = window.location.pathname.split('/');
   const leadId = pathParts[pathParts.length - 1];
 
+  async function fetchLead() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/crm/leads/${leadId}/`, {
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data?.message || 'Unable to load lead details.');
+      }
+
+      setLead(data.lead);
+      setSelectedStatus(data.lead.status);
+    } catch (error) {
+      setErrorMessage(
+        error.message ||
+          'Unable to load lead details. Please make sure the backend server is running.',
+      );
+    }
+  }
+
   async function fetchStatusHistory() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/`,
-        { credentials: 'include' },
+        {
+          credentials: 'include',
+        },
       );
 
       const data = await response.json();
 
       if (response.ok) {
-        setStatusHistory(data.history);
+        setStatusHistory(data.history || []);
       }
     } catch {
       setStatusHistory([]);
@@ -63,13 +74,15 @@ export default function LeadDetail() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/crm/leads/${leadId}/activity/`,
-        { credentials: 'include' },
+        {
+          credentials: 'include',
+        },
       );
 
       const data = await response.json();
 
       if (response.ok) {
-        setActivities(data.activities);
+        setActivities(data.activities || []);
       }
     } catch {
       setActivities([]);
@@ -77,29 +90,6 @@ export default function LeadDetail() {
   }
 
   useEffect(() => {
-    async function fetchLead() {
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/crm/leads/${leadId}/`,
-          { credentials: 'include' },
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data?.message || 'Unable to load lead details.');
-        }
-
-        setLead(data.lead);
-        setSelectedStatus(data.lead.status);
-      } catch (error) {
-        setErrorMessage(
-          error.message ||
-            'Unable to load lead details. Please make sure the backend server is running.',
-        );
-      }
-    }
-
     fetchLead();
     fetchStatusHistory();
     fetchActivities();
@@ -133,8 +123,8 @@ export default function LeadDetail() {
       setLead(data.lead);
       setSelectedStatus(data.lead.status);
       setStatusMessage('Status updated successfully.');
-      fetchStatusHistory();
-      fetchActivities();
+
+      await Promise.all([fetchStatusHistory(), fetchActivities()]);
     } catch {
       setStatusMessage('Unable to update status. Please try again.');
     }
@@ -166,7 +156,7 @@ export default function LeadDetail() {
         <div className="mb-8">
           <a
             href="/crm"
-            className="text-sm font-semibold text-cyan-700 hover:text-cyan-800"
+            className="text-sm font-semibold text-cyan-700 transition hover:text-cyan-800"
           >
             ← Back to CRM Dashboard
           </a>
@@ -225,14 +215,17 @@ export default function LeadDetail() {
 
             <div className="mt-5 space-y-4 text-sm">
               <DetailRow label="Lead Score" value={lead.lead_score} />
+
               <DetailRow
                 label="Temperature"
                 value={formatValue(lead.lead_temperature)}
               />
+
               <DetailRow
                 label="Category"
                 value={formatValue(lead.lead_category)}
               />
+
               <DetailRow label="Status" value={formatValue(lead.status)} />
             </div>
           </div>
@@ -244,19 +237,24 @@ export default function LeadDetail() {
 
             <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
               <DetailRow label="Service" value={formatValue(lead.service)} />
+
               <DetailRow
                 label="System Type"
                 value={formatValue(lead.system_type)}
               />
+
               <DetailRow
                 label="Company Size"
                 value={formatValue(lead.company_size)}
               />
+
               <DetailRow
                 label="System Maturity"
                 value={formatValue(lead.system_maturity)}
               />
+
               <DetailRow label="Timeline" value={formatValue(lead.timeline)} />
+
               <DetailRow label="Budget" value={formatValue(lead.budget)} />
             </div>
 
@@ -264,69 +262,32 @@ export default function LeadDetail() {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Biggest Challenge
               </p>
+
               <p className="mt-2 text-sm leading-6 text-slate-700">
-                {lead.challenge}
+                {lead.challenge || '—'}
               </p>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-950">
-              Activity Timeline
-            </h2>
+          <ActivityTimeline activities={activities} />
 
-            {activities.length === 0 ? (
-              <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">
-                No activity recorded yet.
-              </p>
-            ) : (
-              <div className="mt-5 space-y-4">
-                {activities.map((activity) => (
-                  <div
-                    key={activity.id}
-                    className="rounded-2xl bg-slate-50 p-4"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-950">
-                          {activity.title}
-                        </p>
-
-                        <p className="mt-1 text-sm text-slate-600">
-                          {activity.description ||
-                            activity.activity_type_display}
-                        </p>
-                      </div>
-
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getActivityBadgeClass(
-                          activity.activity_type,
-                        )}`}
-                      >
-                        {activity.activity_type_display}
-                      </span>
-                    </div>
-
-                    <p className="mt-3 text-xs text-slate-500">
-                      {activity.performed_by_username || 'System'} ·{' '}
-                      {formatDate(activity.created_at)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-bold text-slate-950">
               Status Workflow
             </h2>
 
+            <p className="mt-1 text-sm text-slate-500">
+              Update the lead’s current position in the sales pipeline.
+            </p>
+
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <select
                 value={selectedStatus}
-                onChange={(event) => setSelectedStatus(event.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                onChange={(event) => {
+                  setSelectedStatus(event.target.value);
+                  setStatusMessage('');
+                }}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 sm:flex-1"
               >
                 {leadStatuses.map((leadStatus) => (
                   <option key={leadStatus.value} value={leadStatus.value}>
@@ -338,29 +299,46 @@ export default function LeadDetail() {
               <button
                 type="button"
                 onClick={handleStatusUpdate}
-                className="rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                disabled={selectedStatus === lead.status}
+                className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                  selectedStatus === lead.status
+                    ? 'cursor-not-allowed bg-slate-200 text-slate-500'
+                    : 'bg-slate-950 text-white hover:bg-slate-800'
+                }`}
               >
                 Update Status
               </button>
             </div>
 
             {statusMessage && (
-              <p className="mt-3 text-sm text-slate-600">{statusMessage}</p>
+              <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                {statusMessage}
+              </p>
             )}
 
             <div className="mt-6">
-              <h3 className="text-sm font-bold text-slate-950">
-                Status History
-              </h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-bold text-slate-950">
+                  Status History
+                </h3>
+
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                  {statusHistory.length} change
+                  {statusHistory.length === 1 ? '' : 's'}
+                </span>
+              </div>
 
               {statusHistory.length === 0 ? (
                 <p className="mt-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
                   No status changes recorded yet.
                 </p>
               ) : (
-                <div className="mt-3 space-y-3">
+                <div className="mt-3 max-h-[430px] space-y-3 overflow-y-auto pr-1">
                   {statusHistory.map((item) => (
-                    <div key={item.id} className="rounded-2xl bg-slate-50 p-4">
+                    <article
+                      key={item.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                    >
                       <p className="text-sm font-semibold text-slate-900">
                         {formatValue(item.old_status)} →{' '}
                         {formatValue(item.new_status)}
@@ -370,18 +348,21 @@ export default function LeadDetail() {
                         Changed by {item.changed_by_username || 'System'} on{' '}
                         {formatDate(item.created_at)}
                       </p>
-                    </div>
+                    </article>
                   ))}
                 </div>
               )}
             </div>
           </div>
+
           <div className="lg:col-span-2">
             <LeadBookings leadId={leadId} />
           </div>
+
           <div className="lg:col-span-2">
             <LeadOpportunities leadId={leadId} />
           </div>
+
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
             <h2 className="text-lg font-bold text-slate-950">
               System Information
@@ -392,6 +373,7 @@ export default function LeadDetail() {
                 label="Created Date"
                 value={formatDate(lead.created_at)}
               />
+
               <DetailRow
                 label="Last Updated"
                 value={formatDate(lead.updated_at)}
@@ -411,7 +393,9 @@ function DetailRow({ label, value }) {
         {label}
       </p>
 
-      <p className="mt-2 font-medium text-slate-900">{value ?? '—'}</p>
+      <p className="mt-2 break-words font-medium text-slate-900">
+        {value || value === 0 ? value : '—'}
+      </p>
     </div>
   );
 }
