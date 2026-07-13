@@ -393,7 +393,7 @@ class CRMActivity(models.Model):
 
     def __str__(self):
         return f"{self.lead.email} - {self.title}"
-    
+
 class DiscoveryCall(models.Model):
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Scheduled"
@@ -473,9 +473,24 @@ class DiscoveryCall(models.Model):
         default=NextStage.NONE,
     )
 
+    converted_to_opportunity = models.BooleanField(
+        default=False,
+    )
+
+    opportunity = models.ForeignKey(
+        "Opportunity",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_discovery_calls",
+    )
+
     meeting_link = models.URLField(blank=True)
 
-    timezone = models.CharField(max_length=64, default="Europe/London")
+    timezone = models.CharField(
+        max_length=64,
+        default="Europe/London",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -488,7 +503,7 @@ class DiscoveryCall(models.Model):
 
     def __str__(self):
         return f"{self.lead.name} - {self.scheduled_at:%d %b %Y %H:%M}"
-
+    
 class Opportunity(models.Model):
     class Stage(models.TextChoices):
         PROSPECT = "prospect", "Prospect"
