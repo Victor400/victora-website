@@ -19,8 +19,8 @@ const initialForm = {
 export default function TechnologyReviewForm() {
   const [formData, setFormData] = useState(initialForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [submitSuccess, setSubmitSuccess] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -35,11 +35,11 @@ export default function TechnologyReviewForm() {
     event.preventDefault();
 
     setIsSubmitting(true);
-    setSuccessMessage('');
-    setErrorMessage('');
+    setSubmitError('');
+    setSubmitSuccess('');
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch('http://127.0.0.1:8000/api/leads/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -50,22 +50,35 @@ export default function TechnologyReviewForm() {
       const data = await response.json();
 
       if (!response.ok) {
-        setErrorMessage(
-          data?.errors
-            ? 'Please check the form and try again.'
-            : 'Something went wrong. Please try again.',
+        throw new Error(
+          data.message ||
+            Object.values(data.errors || {})
+              .flat()
+              .join(' ') ||
+            'Unable to submit your Technology Review request.',
         );
-        return;
       }
 
-      setSuccessMessage(
-        'Thank you. Your technology review request has been submitted successfully.',
+      localStorage.setItem(
+        'victora_lead',
+        JSON.stringify({
+          id: data.lead.id,
+          name: data.lead.name,
+          email: data.lead.email,
+          company: data.lead.company,
+        }),
+      );
+
+      setSubmitSuccess(
+        data.created
+          ? 'Your Technology Review request has been received.'
+          : 'Your existing enquiry has been updated successfully.',
       );
 
       setFormData(initialForm);
-    } catch {
-      setErrorMessage(
-        'Unable to submit your request. Please check your connection and try again.',
+    } catch (error) {
+      setSubmitError(
+        error.message || 'Unable to submit your request. Please try again.',
       );
     } finally {
       setIsSubmitting(false);
@@ -379,16 +392,40 @@ export default function TechnologyReviewForm() {
                 </button>
               </div>
 
-              {successMessage && (
-                <p className="rounded-lg bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-700">
-                  {successMessage}
-                </p>
+              {submitSuccess && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                  <div className="flex items-start justify-between gap-6">
+                    <div>
+                      <h3 className="text-base font-semibold text-emerald-800">
+                        Technology Review Submitted
+                      </h3>
+
+                      <p className="mt-2 text-sm leading-6 text-emerald-700">
+                        {submitSuccess}
+                      </p>
+
+                      <p className="mt-3 text-sm text-emerald-700">
+                        Ready to discuss your project? Choose a convenient time
+                        for a free 30-minute Discovery Call.
+                      </p>
+                    </div>
+
+                    <a
+                      href="/book-discovery-call"
+                      className="inline-flex shrink-0 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                    >
+                      Book Discovery Call →
+                    </a>
+                  </div>
+                </div>
               )}
 
-              {errorMessage && (
-                <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                  {errorMessage}
-                </p>
+              {submitError && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
+                  <p className="text-sm font-medium text-red-700">
+                    {submitError}
+                  </p>
+                </div>
               )}
             </div>
           </form>
