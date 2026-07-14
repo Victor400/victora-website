@@ -358,6 +358,27 @@ class CRMActivity(models.Model):
         STATUS_CHANGED = "status_changed", "Status Changed"
 
         DISCOVERY_CALL = "discovery_call", "Discovery Call"
+
+        OPPORTUNITY_CREATED = (
+            "opportunity_created",
+            "Opportunity Created",
+        )
+
+        OPPORTUNITY_UPDATED = (
+            "opportunity_updated",
+            "Opportunity Updated",
+        )
+
+        OPPORTUNITY_STAGE_CHANGED = (
+            "opportunity_stage_changed",
+            "Opportunity Stage Changed",
+        )
+
+        OPPORTUNITY_DELETED = (
+            "opportunity_deleted",
+            "Opportunity Deleted",
+        )
+
         PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
         PROPOSAL_VIEWED = "proposal_viewed", "Proposal Viewed"
         TASK_CREATED = "task_created", "Task Created"
@@ -373,18 +394,24 @@ class CRMActivity(models.Model):
         choices=ActivityType.choices,
     )
 
-    title = models.CharField(max_length=150)
+    title = models.CharField(
+        max_length=150,
+    )
 
-    description = models.TextField(blank=True)
+    description = models.TextField(
+        blank=True,
+    )
 
     performed_by = models.ForeignKey(
-        "auth.User",
+        User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
 
     class Meta:
         ordering = ["-created_at"]

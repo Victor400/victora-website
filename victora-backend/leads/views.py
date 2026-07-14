@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
@@ -13,6 +14,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .activity_service import create_activity
+from .discovery_call_service import (
+    log_discovery_call_update,
+    update_lead_status_from_discovery_call,
+)
 from .email_service import (
     send_discovery_call_confirmation_email,
     send_internal_discovery_call_notification,
@@ -29,26 +34,31 @@ from .models import (
     Opportunity,
 )
 from .nurture_service import create_nurture_sequence_for_lead
+from .opportunity_activity_service import (
+    log_opportunity_created,
+    log_opportunity_deleted,
+    log_opportunity_updated,
+)
 from .serializers import (
     CRMActivitySerializer,
     DiscoveryCallSerializer,
     LeadNoteSerializer,
     LeadSerializer,
     LeadStatusHistorySerializer,
-     OpportunitySerializer,
+    OpportunitySerializer,
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
-
-from .discovery_call_service import (
-    log_discovery_call_update,
-    update_lead_status_from_discovery_call,
-)
 
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
+
+
+# ==========================================================
+# CRM Dashboard
+# ==========================================================
 
 
 @api_view(["GET"])
@@ -66,37 +76,59 @@ def crm_dashboard(request):
         }
 
     total_leads = leads.count()
-    won_leads = leads.filter(status="won").count()
+    won_leads = leads.filter(status=Lead.Status.WON).count()
 
     conversion_rate = 0
 
     if total_leads > 0:
         conversion_rate = round((won_leads / total_leads) * 100)
 
-    hot_leads = leads.filter(lead_temperature="hot").count()
+    hot_leads = leads.filter(
+        lead_temperature=Lead.LeadTemperature.HOT,
+    ).count()
 
-    estimated_pipeline_value = leads.exclude(status="lost").count() * 5000
+    estimated_pipeline_value = (
+        leads.exclude(status=Lead.Status.LOST).count() * 5000
+    )
 
     data = {
         "total_leads": total_leads,
-        "new_leads": leads.filter(status="new").count(),
-        "qualified_leads": leads.filter(status="qualified").count(),
-        "discovery_scheduled_leads": leads.filter(
-            status="discovery_scheduled"
+        "new_leads": leads.filter(status=Lead.Status.NEW).count(),
+        "qualified_leads": leads.filter(
+            status=Lead.Status.QUALIFIED
         ).count(),
-        "proposal_sent_leads": leads.filter(status="proposal_sent").count(),
+        "discovery_scheduled_leads": leads.filter(
+            status=Lead.Status.DISCOVERY_SCHEDULED
+        ).count(),
+        "follow_up_leads": leads.filter(
+            status=Lead.Status.FOLLOW_UP
+        ).count(),
+        "proposal_pending_leads": leads.filter(
+            status=Lead.Status.PROPOSAL_PENDING
+        ).count(),
+        "proposal_sent_leads": leads.filter(
+            status=Lead.Status.PROPOSAL_SENT
+        ).count(),
         "won_leads": won_leads,
-        "lost_leads": leads.filter(status="lost").count(),
+        "lost_leads": leads.filter(status=Lead.Status.LOST).count(),
         "pipeline": pipeline,
         "pipeline_value": estimated_pipeline_value,
         "hot_leads": hot_leads,
         "conversion_rate": conversion_rate,
-        "discovery_calls_today": 0,
+        "discovery_calls_today": DiscoveryCall.objects.filter(
+            scheduled_at__date=timezone.localdate(),
+            status=DiscoveryCall.Status.SCHEDULED,
+        ).count(),
         "opportunities_closing_this_month": 0,
         "leads": list(leads.values()),
     }
 
     return Response(data)
+
+
+# ==========================================================
+# Lead Management
+# ==========================================================
 
 
 @api_view(["GET"])
@@ -105,7 +137,10 @@ def lead_detail(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -123,7 +158,10 @@ def lead_notes(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -153,7 +191,11 @@ def lead_notes(request, lead_id):
             activity_type=CRMActivity.ActivityType.NOTE_ADDED,
             title="Note Added",
             description=note.note,
-            performed_by=request.user if request.user.is_authenticated else None,
+            performed_by=(
+                request.user
+                if request.user.is_authenticated
+                else None
+            ),
         )
 
         return Response(
@@ -179,7 +221,10 @@ def update_note(request, note_id):
         note = LeadNote.objects.get(id=note_id)
     except LeadNote.DoesNotExist:
         return Response(
-            {"success": False, "message": "Note not found"},
+            {
+                "success": False,
+                "message": "Note not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -223,79 +268,76 @@ class LeadCreateView(APIView):
 
         serializer = LeadSerializer(data=request.data)
 
-        if serializer.is_valid():
-            lead = serializer.save()
+        if not serializer.is_valid():
+            return Response(
+                {
+                    "success": False,
+                    "errors": serializer.errors,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        lead = serializer.save()
+
+        create_activity(
+            lead=lead,
+            activity_type=CRMActivity.ActivityType.LEAD_CREATED,
+            title="Lead Created",
+            description="Website enquiry submitted.",
+        )
+
+        try:
+            send_lead_confirmation_email(lead)
 
             create_activity(
                 lead=lead,
-                activity_type=CRMActivity.ActivityType.LEAD_CREATED,
-                title="Lead Created",
-                description="Website enquiry submitted.",
+                activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                title="Confirmation Email Sent",
+                description=(
+                    "Lead confirmation email sent successfully."
+                ),
             )
 
-            try:
-                print("Sending lead confirmation email...")
-                send_lead_confirmation_email(lead)
-
-                create_activity(
-                    lead=lead,
-                    activity_type=CRMActivity.ActivityType.EMAIL_SENT,
-                    title="Confirmation Email Sent",
-                    description="Lead confirmation email sent successfully.",
-                )
-
-                print("Lead confirmation email sent.")
-
-                EmailLog.objects.create(
-                    lead=lead,
-                    recipient=lead.email,
-                    status=EmailLog.Status.SENT,
-                )
-
-                EmailActivity.objects.create(
-                    lead=lead,
-                    email_type="lead_confirmation",
-                    activity_type=EmailActivity.ActivityType.SENT,
-                )
-
-            except Exception as error:
-                print(f"Lead confirmation email failed: {error}")
-
-                EmailLog.objects.create(
-                    lead=lead,
-                    recipient=lead.email,
-                    status=EmailLog.Status.FAILED,
-                )
-
-            try:
-                create_nurture_sequence_for_lead(lead)
-
-                create_activity(
-                    lead=lead,
-                    activity_type=CRMActivity.ActivityType.EMAIL_SENT,
-                    title="Nurture Sequence Started",
-                    description="Automated nurture emails scheduled.",
-                )
-
-                print("Nurture email sequence scheduled.")
-
-            except Exception as error:
-                print(f"Nurture sequence creation failed: {error}")
-
-            return Response(
-                {
-                    "success": True,
-                    "message": "Lead submitted successfully",
-                },
-                status=status.HTTP_201_CREATED,
+            EmailLog.objects.create(
+                lead=lead,
+                recipient=lead.email,
+                status=EmailLog.Status.SENT,
             )
+
+            EmailActivity.objects.create(
+                lead=lead,
+                email_type="lead_confirmation",
+                activity_type=EmailActivity.ActivityType.SENT,
+            )
+
+        except Exception as error:
+            print(f"Lead confirmation email failed: {error}")
+
+            EmailLog.objects.create(
+                lead=lead,
+                recipient=lead.email,
+                status=EmailLog.Status.FAILED,
+            )
+
+        try:
+            create_nurture_sequence_for_lead(lead)
+
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                title="Nurture Sequence Started",
+                description="Automated nurture emails scheduled.",
+            )
+
+        except Exception as error:
+            print(f"Nurture sequence creation failed: {error}")
 
         return Response(
             {
-                "success": False,
-                "errors": serializer.errors,
+                "success": True,
+                "message": "Lead submitted successfully",
             },
-            status=status.HTTP_400_BAD_REQUEST,
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -307,12 +349,18 @@ def update_lead_status(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
     new_status = request.data.get("status")
-    allowed_statuses = [choice[0] for choice in Lead.Status.choices]
+    allowed_statuses = [
+        choice[0]
+        for choice in Lead.Status.choices
+    ]
 
     if new_status not in allowed_statuses:
         return Response(
@@ -345,12 +393,18 @@ def lead_status_history(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
     history = LeadStatusHistory.objects.filter(lead=lead)
-    serializer = LeadStatusHistorySerializer(history, many=True)
+    serializer = LeadStatusHistorySerializer(
+        history,
+        many=True,
+    )
 
     return Response(
         {
@@ -366,12 +420,21 @@ def lead_activity_timeline(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    activities = CRMActivity.objects.filter(lead=lead).order_by("-created_at")
-    serializer = CRMActivitySerializer(activities, many=True)
+    activities = CRMActivity.objects.filter(
+        lead=lead
+    ).order_by("-created_at")
+
+    serializer = CRMActivitySerializer(
+        activities,
+        many=True,
+    )
 
     return Response(
         {
@@ -381,8 +444,19 @@ def lead_activity_timeline(request, lead_id):
     )
 
 
-class DiscoveryCallListCreateView(generics.ListCreateAPIView):
-    queryset = DiscoveryCall.objects.select_related("lead").all()
+# ==========================================================
+# Discovery Calls
+# ==========================================================
+
+
+class DiscoveryCallListCreateView(
+    generics.ListCreateAPIView
+):
+    queryset = DiscoveryCall.objects.select_related(
+        "lead",
+        "opportunity",
+    ).all()
+
     serializer_class = DiscoveryCallSerializer
 
     def perform_create(self, serializer):
@@ -392,7 +466,10 @@ class DiscoveryCallListCreateView(generics.ListCreateAPIView):
             lead=booking.lead,
             activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
             title="Discovery Call Booked",
-            description=f"Discovery call scheduled for {booking.scheduled_at}.",
+            description=(
+                "Discovery call scheduled for "
+                f"{booking.scheduled_at}."
+            ),
         )
 
         try:
@@ -403,7 +480,10 @@ class DiscoveryCallListCreateView(generics.ListCreateAPIView):
                 lead=booking.lead,
                 activity_type=CRMActivity.ActivityType.EMAIL_SENT,
                 title="Discovery Call Confirmation Sent",
-                description="Discovery call confirmation and internal notification emails sent.",
+                description=(
+                    "Discovery call confirmation and internal "
+                    "notification emails sent."
+                ),
             )
 
             EmailLog.objects.create(
@@ -419,7 +499,10 @@ class DiscoveryCallListCreateView(generics.ListCreateAPIView):
             )
 
         except Exception as error:
-            print(f"Discovery call email notification failed: {error}")
+            print(
+                "Discovery call email notification failed: "
+                f"{error}"
+            )
 
             EmailLog.objects.create(
                 lead=booking.lead,
@@ -476,12 +559,24 @@ def lead_discovery_calls(request, lead_id):
         lead = Lead.objects.get(id=lead_id)
     except Lead.DoesNotExist:
         return Response(
-            {"success": False, "message": "Lead not found"},
+            {
+                "success": False,
+                "message": "Lead not found",
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    bookings = DiscoveryCall.objects.filter(lead=lead).order_by("-scheduled_at")
-    serializer = DiscoveryCallSerializer(bookings, many=True)
+    bookings = DiscoveryCall.objects.filter(
+        lead=lead
+    ).select_related(
+        "lead",
+        "opportunity",
+    ).order_by("-scheduled_at")
+
+    serializer = DiscoveryCallSerializer(
+        bookings,
+        many=True,
+    )
 
     return Response(
         {
@@ -498,18 +593,23 @@ def update_discovery_call_status(request, booking_id):
         booking = DiscoveryCall.objects.get(id=booking_id)
     except DiscoveryCall.DoesNotExist:
         return Response(
-            {"success": False, "message": "Discovery call booking not found"},
+            {
+                "success": False,
+                "message": (
+                    "Discovery call booking not found"
+                ),
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
     new_status = request.data.get("status")
 
     valid_statuses = [
-    DiscoveryCall.Status.SCHEDULED,
-    DiscoveryCall.Status.COMPLETED,
-    DiscoveryCall.Status.CANCELLED,
-    DiscoveryCall.Status.NO_SHOW,
-]
+        DiscoveryCall.Status.SCHEDULED,
+        DiscoveryCall.Status.COMPLETED,
+        DiscoveryCall.Status.CANCELLED,
+        DiscoveryCall.Status.NO_SHOW,
+    ]
 
     if new_status not in valid_statuses:
         return Response(
@@ -522,25 +622,36 @@ def update_discovery_call_status(request, booking_id):
         )
 
     booking.status = new_status
-    booking.save()
+    booking.save(update_fields=["status", "updated_at"])
 
     serializer = DiscoveryCallSerializer(booking)
 
     return Response(
         {
             "success": True,
-            "message": "Discovery call status updated successfully",
+            "message": (
+                "Discovery call status updated successfully"
+            ),
             "booking": serializer.data,
         }
     )
 
+
 @api_view(["PATCH"])
-def update_discovery_call_management(request, booking_id):
+def update_discovery_call_management(
+    request,
+    booking_id,
+):
     try:
         booking = DiscoveryCall.objects.get(id=booking_id)
     except DiscoveryCall.DoesNotExist:
         return Response(
-            {"success": False, "message": "Discovery call booking not found"},
+            {
+                "success": False,
+                "message": (
+                    "Discovery call booking not found"
+                ),
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 
@@ -559,40 +670,64 @@ def update_discovery_call_management(request, booking_id):
         partial=True,
     )
 
-    if serializer.is_valid():
-        updated_booking = serializer.save()
-
-        log_discovery_call_update(
-            discovery_call=updated_booking,
-            previous_values=previous_values,
-            performed_by=request.user if request.user.is_authenticated else None,
-        )
-
-        update_lead_status_from_discovery_call(
-            discovery_call=updated_booking,
-            performed_by=request.user if request.user.is_authenticated else None,
-)
-
+    if not serializer.is_valid():
         return Response(
             {
-                "success": True,
-                "message": "Discovery call management details updated successfully",
-                "booking": DiscoveryCallSerializer(updated_booking).data,
-            }
+                "success": False,
+                "errors": serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
         )
+
+    updated_booking = serializer.save()
+
+    performed_by = (
+        request.user
+        if request.user.is_authenticated
+        else None
+    )
+
+    log_discovery_call_update(
+        discovery_call=updated_booking,
+        previous_values=previous_values,
+        performed_by=performed_by,
+    )
+
+    update_lead_status_from_discovery_call(
+        discovery_call=updated_booking,
+        performed_by=performed_by,
+    )
 
     return Response(
         {
-            "success": False,
-            "errors": serializer.errors,
-        },
-        status=status.HTTP_400_BAD_REQUEST,
+            "success": True,
+            "message": (
+                "Discovery call management details "
+                "updated successfully"
+            ),
+            "booking": DiscoveryCallSerializer(
+                updated_booking
+            ).data,
+        }
     )
 
-class OpportunityListCreateView(generics.ListCreateAPIView):
-    queryset = Opportunity.objects.select_related("lead").all()
+
+# ==========================================================
+# Opportunities
+# ==========================================================
+
+
+class OpportunityListCreateView(
+    generics.ListCreateAPIView
+):
+    queryset = Opportunity.objects.select_related(
+        "lead"
+    ).all()
+
     serializer_class = OpportunitySerializer
-    authentication_classes = [CsrfExemptSessionAuthentication]
+    authentication_classes = [
+        CsrfExemptSessionAuthentication
+    ]
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -609,12 +744,78 @@ class OpportunityListCreateView(generics.ListCreateAPIView):
 
         return queryset
 
+    def perform_create(self, serializer):
+        opportunity = serializer.save()
 
-class OpportunityDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Opportunity.objects.select_related("lead").all()
+        log_opportunity_created(
+            opportunity=opportunity,
+            performed_by=(
+                self.request.user
+                if self.request.user.is_authenticated
+                else None
+            ),
+        )
+
+
+class OpportunityDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    queryset = Opportunity.objects.select_related(
+        "lead"
+    ).all()
+
     serializer_class = OpportunitySerializer
-    authentication_classes = [CsrfExemptSessionAuthentication]
+    authentication_classes = [
+        CsrfExemptSessionAuthentication
+    ]
     permission_classes = [IsAuthenticated]
+
+    def perform_update(self, serializer):
+        opportunity = self.get_object()
+
+        previous_values = {
+            "name": opportunity.name,
+            "stage": opportunity.stage,
+            "estimated_value": opportunity.estimated_value,
+            "probability": opportunity.probability,
+            "expected_close_date": (
+                opportunity.expected_close_date
+            ),
+            "description": opportunity.description,
+        }
+
+        updated_opportunity = serializer.save()
+
+        log_opportunity_updated(
+            opportunity=updated_opportunity,
+            previous_values=previous_values,
+            performed_by=(
+                self.request.user
+                if self.request.user.is_authenticated
+                else None
+            ),
+        )
+
+    def perform_destroy(self, instance):
+        lead = instance.lead
+        opportunity_name = instance.name
+        stage_value = instance.stage
+        estimated_value = instance.estimated_value
+
+        instance.delete()
+
+        log_opportunity_deleted(
+            lead=lead,
+            opportunity_name=opportunity_name,
+            stage=stage_value,
+            estimated_value=estimated_value,
+            performed_by=(
+                self.request.user
+                if self.request.user.is_authenticated
+                else None
+            ),
+        )
+
 
 @api_view(["GET"])
 def opportunity_forecast(request):
@@ -631,18 +832,31 @@ def opportunity_forecast(request):
         stage=Opportunity.Stage.WON,
     )
 
+    lost_opportunities = opportunities.filter(
+        stage=Opportunity.Stage.LOST,
+    )
+
     pipeline_value = sum(
-        (opportunity.estimated_value for opportunity in open_opportunities),
+        (
+            opportunity.estimated_value
+            for opportunity in open_opportunities
+        ),
         Decimal("0.00"),
     )
 
     forecast_value = sum(
-        (opportunity.forecast_value for opportunity in open_opportunities),
+        (
+            opportunity.forecast_value
+            for opportunity in open_opportunities
+        ),
         Decimal("0.00"),
     )
 
     won_revenue = sum(
-        (opportunity.estimated_value for opportunity in won_opportunities),
+        (
+            opportunity.estimated_value
+            for opportunity in won_opportunities
+        ),
         Decimal("0.00"),
     )
 
@@ -651,9 +865,7 @@ def opportunity_forecast(request):
             "total_opportunities": opportunities.count(),
             "open_opportunities": open_opportunities.count(),
             "won_opportunities": won_opportunities.count(),
-            "lost_opportunities": opportunities.filter(
-                stage=Opportunity.Stage.LOST,
-            ).count(),
+            "lost_opportunities": lost_opportunities.count(),
             "pipeline_value": f"{pipeline_value:.2f}",
             "forecast_value": f"{forecast_value:.2f}",
             "won_revenue": f"{won_revenue:.2f}",
