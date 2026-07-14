@@ -49,7 +49,7 @@ from .serializers import (
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
-
+from .lead_service import find_or_create_lead_from_submission
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
@@ -277,15 +277,37 @@ class LeadCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        lead = serializer.save()
-
-        create_activity(
-            lead=lead,
-            activity_type=CRMActivity.ActivityType.LEAD_CREATED,
-            title="Lead Created",
-            description="Website enquiry submitted.",
+        # ----------------------------------------
+        # Find existing lead or create a new one
+        # ----------------------------------------
+        lead, created = find_or_create_lead_from_submission(
+            serializer.validated_data
         )
 
+        # ----------------------------------------
+        # Activity Logging
+        # ----------------------------------------
+        if created:
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.LEAD_CREATED,
+                title="Lead Created",
+                description="Technology Review submitted via the website.",
+            )
+        else:
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.LEAD_CREATED,
+                title="Lead Updated",
+                description=(
+                    "Existing lead matched by email and updated "
+                    "from a new Technology Review submission."
+                ),
+            )
+
+        # ----------------------------------------
+        # Confirmation Email
+        # ----------------------------------------
         try:
             send_lead_confirmation_email(lead)
 
@@ -293,9 +315,7 @@ class LeadCreateView(APIView):
                 lead=lead,
                 activity_type=CRMActivity.ActivityType.EMAIL_SENT,
                 title="Confirmation Email Sent",
-                description=(
-                    "Lead confirmation email sent successfully."
-                ),
+                description="Lead confirmation email sent successfully.",
             )
 
             EmailLog.objects.create(
@@ -319,6 +339,9 @@ class LeadCreateView(APIView):
                 status=EmailLog.Status.FAILED,
             )
 
+        # ----------------------------------------
+        # Nurture Sequence
+        # ----------------------------------------
         try:
             create_nurture_sequence_for_lead(lead)
 
@@ -326,18 +349,31 @@ class LeadCreateView(APIView):
                 lead=lead,
                 activity_type=CRMActivity.ActivityType.EMAIL_SENT,
                 title="Nurture Sequence Started",
-                description="Automated nurture emails scheduled.",
+                description="Automated nurture sequence created.",
             )
 
         except Exception as error:
             print(f"Nurture sequence creation failed: {error}")
 
+        # ----------------------------------------
+        # Response
+        # ----------------------------------------
         return Response(
             {
                 "success": True,
-                "message": "Lead submitted successfully",
+                "created": created,
+                "message": (
+                    "Lead created successfully."
+                    if created
+                    else "Existing lead updated successfully."
+                ),
+                "lead": LeadSerializer(lead).data,
             },
-            status=status.HTTP_201_CREATED,
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            ),
         )
 
 
