@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+
+import { getOpportunityForecast } from '../services/opportunityService';
 import { formatValue } from '../utils/formatters';
 
 const API_URL = 'http://localhost:8000/api/crm/dashboard/';
@@ -9,9 +11,21 @@ const stageStyles = {
   new: 'border-slate-200 bg-slate-50/80 text-slate-700',
   qualified: 'border-cyan-200 bg-cyan-50/80 text-cyan-700',
   discovery_scheduled: 'border-blue-200 bg-blue-50/80 text-blue-700',
+  follow_up: 'border-violet-200 bg-violet-50/80 text-violet-700',
+  proposal_pending: 'border-orange-200 bg-orange-50/80 text-orange-700',
   proposal_sent: 'border-amber-200 bg-amber-50/80 text-amber-700',
   won: 'border-emerald-200 bg-emerald-50/80 text-emerald-700',
   lost: 'border-red-200 bg-red-50/80 text-red-700',
+};
+
+const initialOpportunityMetrics = {
+  total_opportunities: 0,
+  open_opportunities: 0,
+  won_opportunities: 0,
+  lost_opportunities: 0,
+  pipeline_value: '0.00',
+  forecast_value: '0.00',
+  won_revenue: '0.00',
 };
 
 function formatCurrency(value) {
@@ -19,41 +33,68 @@ function formatCurrency(value) {
     style: 'currency',
     currency: 'GBP',
     maximumFractionDigits: 0,
-  }).format(value || 0);
+  }).format(Number(value || 0));
 }
 
 export default function CRM() {
   const [dashboardData, setDashboardData] = useState(null);
+  const [opportunityMetrics, setOpportunityMetrics] = useState(
+    initialOpportunityMetrics,
+  );
+
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('date_desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [errorMessage, setErrorMessage] = useState('');
+  const [opportunityError, setOpportunityError] = useState('');
+
+  async function fetchDashboardData() {
+    try {
+      const response = await fetch(API_URL, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Unable to load CRM dashboard data.');
+      }
+
+      const data = await response.json();
+
+      setDashboardData(data);
+      setErrorMessage('');
+    } catch {
+      setErrorMessage(
+        'Unable to load CRM dashboard. Please make sure the backend server is running.',
+      );
+    }
+  }
+
+  async function fetchOpportunityMetrics() {
+    try {
+      const data = await getOpportunityForecast();
+
+      setOpportunityMetrics({
+        ...initialOpportunityMetrics,
+        ...data,
+      });
+
+      setOpportunityError('');
+    } catch (error) {
+      console.error('Unable to load opportunity metrics:', error);
+
+      setOpportunityError('Opportunity forecast metrics could not be loaded.');
+    }
+  }
 
   useEffect(() => {
-    async function fetchDashboardData() {
-      try {
-        const response = await fetch(API_URL, {
-          credentials: 'include',
-        });
-
-        if (!response.ok) {
-          throw new Error('Unable to load CRM dashboard data.');
-        }
-
-        const data = await response.json();
-        setDashboardData(data);
-        setErrorMessage('');
-      } catch {
-        setErrorMessage(
-          'Unable to load CRM dashboard. Please make sure the backend server is running.',
-        );
-      }
-    }
-
     fetchDashboardData();
+    fetchOpportunityMetrics();
 
-    const intervalId = setInterval(fetchDashboardData, REFRESH_INTERVAL);
+    const intervalId = setInterval(() => {
+      fetchDashboardData();
+      fetchOpportunityMetrics();
+    }, REFRESH_INTERVAL);
 
     return () => clearInterval(intervalId);
   }, []);
@@ -69,7 +110,7 @@ export default function CRM() {
     }
 
     if (searchTerm.trim()) {
-      const query = searchTerm.toLowerCase();
+      const query = searchTerm.trim().toLowerCase();
 
       result = result.filter(
         (lead) =>
@@ -80,8 +121,14 @@ export default function CRM() {
     }
 
     result.sort((a, b) => {
-      if (sortOption === 'score_desc') return b.lead_score - a.lead_score;
-      if (sortOption === 'score_asc') return a.lead_score - b.lead_score;
+      if (sortOption === 'score_desc') {
+        return Number(b.lead_score || 0) - Number(a.lead_score || 0);
+      }
+
+      if (sortOption === 'score_asc') {
+        return Number(a.lead_score || 0) - Number(b.lead_score || 0);
+      }
+
       if (sortOption === 'date_asc') {
         return new Date(a.created_at) - new Date(b.created_at);
       }
@@ -93,7 +140,10 @@ export default function CRM() {
   }, [leads, activeFilter, searchTerm, sortOption]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE));
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * PAGE_SIZE;
+
   const currentLeads = filteredLeads.slice(startIndex, startIndex + PAGE_SIZE);
 
   function handleFilterChange(filter) {
@@ -126,7 +176,7 @@ export default function CRM() {
 
   if (errorMessage) {
     return (
-      <section className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
+      <section className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700">
           {errorMessage}
         </div>
@@ -136,7 +186,7 @@ export default function CRM() {
 
   if (!dashboardData) {
     return (
-      <section className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
+      <section className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl text-slate-600">
           Loading CRM dashboard...
         </div>
@@ -145,8 +195,16 @@ export default function CRM() {
   }
 
   const metricCards = [
-    { label: 'Total Leads', value: dashboardData.total_leads, filter: 'all' },
-    { label: 'New Leads', value: dashboardData.new_leads, filter: 'new' },
+    {
+      label: 'Total Leads',
+      value: dashboardData.total_leads,
+      filter: 'all',
+    },
+    {
+      label: 'New Leads',
+      value: dashboardData.new_leads,
+      filter: 'new',
+    },
     {
       label: 'Qualified',
       value: dashboardData.qualified_leads,
@@ -158,39 +216,90 @@ export default function CRM() {
       filter: 'discovery_scheduled',
     },
     {
-      label: 'Proposals',
+      label: 'Follow-up',
+      value: dashboardData.follow_up_leads,
+      filter: 'follow_up',
+    },
+    {
+      label: 'Proposal Pending',
+      value: dashboardData.proposal_pending_leads,
+      filter: 'proposal_pending',
+    },
+    {
+      label: 'Proposals Sent',
       value: dashboardData.proposal_sent_leads,
       filter: 'proposal_sent',
     },
-    { label: 'Won', value: dashboardData.won_leads, filter: 'won' },
-    { label: 'Lost', value: dashboardData.lost_leads, filter: 'lost' },
+    {
+      label: 'Won',
+      value: dashboardData.won_leads,
+      filter: 'won',
+    },
+    {
+      label: 'Lost',
+      value: dashboardData.lost_leads,
+      filter: 'lost',
+    },
+  ];
+
+  const opportunityMetricCards = [
+    {
+      label: 'Total Opportunities',
+      value: opportunityMetrics.total_opportunities,
+      helper: 'All tracked sales opportunities',
+    },
+    {
+      label: 'Open Opportunities',
+      value: opportunityMetrics.open_opportunities,
+      helper: 'Active deals excluding won and lost',
+    },
+    {
+      label: 'Pipeline Value',
+      value: formatCurrency(opportunityMetrics.pipeline_value),
+      helper: 'Total value of open opportunities',
+    },
+    {
+      label: 'Forecast Revenue',
+      value: formatCurrency(opportunityMetrics.forecast_value),
+      helper: 'Pipeline weighted by probability',
+    },
+    {
+      label: 'Won Revenue',
+      value: formatCurrency(opportunityMetrics.won_revenue),
+      helper: 'Revenue from won opportunities',
+    },
+    {
+      label: 'Won Opportunities',
+      value: opportunityMetrics.won_opportunities,
+      helper: 'Successfully closed opportunities',
+    },
+    {
+      label: 'Lost Opportunities',
+      value: opportunityMetrics.lost_opportunities,
+      helper: 'Closed opportunities not won',
+    },
   ];
 
   const pipelineHealthCards = [
     {
-      label: 'Pipeline Value',
-      value: formatCurrency(dashboardData.pipeline_value),
-      helper: 'Estimated active opportunity value',
-    },
-    {
       label: 'Hot Leads',
       value: dashboardData.hot_leads ?? 0,
-      helper: 'High-intent opportunities',
+      helper: 'High-intent leads',
     },
     {
       label: 'Conversion Rate',
       value: `${dashboardData.conversion_rate ?? 0}%`,
-      helper: 'Won leads vs total leads',
+      helper: 'Won leads compared with total leads',
     },
     {
       label: 'Discovery Calls Today',
       value: dashboardData.discovery_calls_today ?? 0,
-      helper: 'Discovery module placeholder',
+      helper: 'Scheduled discovery calls today',
     },
     {
       label: 'Closing This Month',
       value: dashboardData.opportunities_closing_this_month ?? 0,
-      helper: 'Opportunity module placeholder',
+      helper: 'Opportunities expected to close this month',
     },
   ];
 
@@ -215,6 +324,7 @@ export default function CRM() {
                   <p className="text-lg font-bold tracking-wide text-white">
                     Victora Technology
                   </p>
+
                   <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
                     Software • QA • DevOps
                   </p>
@@ -230,8 +340,8 @@ export default function CRM() {
               </h1>
 
               <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                Manage Technology Review leads, monitor opportunity quality, and
-                track prospects through the sales pipeline.
+                Manage Technology Review leads, monitor opportunity quality,
+                forecast revenue and track prospects through the sales pipeline.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
@@ -271,7 +381,7 @@ export default function CRM() {
                 </div>
 
                 <div className="absolute -bottom-6 right-6 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs font-semibold text-white backdrop-blur">
-                  Live Metrics
+                  Live Forecasts
                 </div>
               </div>
             </div>
@@ -283,13 +393,14 @@ export default function CRM() {
             <p className="text-sm font-semibold uppercase tracking-wide text-cyan-700">
               CRM Workspace
             </p>
+
             <p className="mt-1 text-sm text-slate-600">
-              Monitor leads, pipeline health, and opportunity movement in one
+              Monitor leads, pipeline health and opportunity movement in one
               place.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="rounded-2xl border border-white/60 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-xl">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Active View
@@ -312,7 +423,7 @@ export default function CRM() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-7">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-9">
           {metricCards.map((card) => {
             const isActive = activeFilter === card.filter;
 
@@ -330,6 +441,7 @@ export default function CRM() {
                 <p className="text-sm font-medium text-slate-500">
                   {card.label}
                 </p>
+
                 <p className="mt-3 text-3xl font-bold text-slate-950">
                   {card.value ?? 0}
                 </p>
@@ -338,7 +450,61 @@ export default function CRM() {
           })}
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-8 rounded-[2rem] border border-white/60 bg-white/70 p-5 shadow-sm backdrop-blur-xl sm:p-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
+                Opportunity Forecast
+              </p>
+
+              <h2 className="mt-2 text-xl font-bold text-slate-950">
+                Revenue and Pipeline Metrics
+              </h2>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Live opportunity totals calculated from deal value, probability
+                and sales stage.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={fetchOpportunityMetrics}
+              className="w-fit rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Refresh Metrics
+            </button>
+          </div>
+
+          {opportunityError && (
+            <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+              {opportunityError}
+            </div>
+          )}
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
+            {opportunityMetricCards.map((card) => (
+              <div
+                key={card.label}
+                className="rounded-3xl border border-white/60 bg-white/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {card.label}
+                </p>
+
+                <p className="mt-3 break-words text-2xl font-bold text-slate-950">
+                  {card.value}
+                </p>
+
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  {card.helper}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {pipelineHealthCards.map((card) => (
             <div
               key={card.label}
@@ -363,6 +529,7 @@ export default function CRM() {
               <h2 className="text-xl font-bold text-slate-950">
                 Sales Pipeline
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 Leads grouped by current sales stage.
               </p>
@@ -405,12 +572,13 @@ export default function CRM() {
           </div>
         </div>
 
-        <div className="mt-8 rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
+        <div className="mt-8 overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
           <div className="flex flex-col gap-4 border-b border-slate-200/70 p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-950">
                 Lead Pipeline
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 {filteredLeads.length} lead
                 {filteredLeads.length === 1 ? '' : 's'} found
@@ -446,18 +614,23 @@ export default function CRM() {
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Lead
                   </th>
+
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Company
                   </th>
+
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Service
                   </th>
+
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Score
                   </th>
+
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Status
                   </th>
+
                   <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Created
                   </th>
@@ -471,12 +644,13 @@ export default function CRM() {
                     onClick={() => {
                       window.location.href = `/crm/leads/${lead.id}`;
                     }}
-                    className="cursor-pointer hover:bg-cyan-50/50"
+                    className="cursor-pointer transition hover:bg-cyan-50/50"
                   >
                     <td className="px-5 py-4">
                       <p className="font-semibold text-slate-950">
                         {lead.name}
                       </p>
+
                       <p className="text-sm text-slate-500">{lead.email}</p>
                     </td>
 
@@ -493,6 +667,7 @@ export default function CRM() {
                         <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold text-white">
                           {lead.lead_score}
                         </span>
+
                         <span className="text-xs text-slate-500">
                           {formatValue(lead.lead_category)}
                         </span>
@@ -506,7 +681,7 @@ export default function CRM() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-slate-500">
-                      {new Date(lead.created_at).toLocaleDateString()}
+                      {new Date(lead.created_at).toLocaleDateString('en-GB')}
                     </td>
                   </tr>
                 ))}
@@ -527,14 +702,14 @@ export default function CRM() {
 
           <div className="flex flex-col gap-3 border-t border-slate-200/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
-              Page {currentPage} of {totalPages}
+              Page {safeCurrentPage} of {totalPages}
             </p>
 
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((page) => page - 1)}
+                disabled={safeCurrentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                 className="rounded-lg border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
@@ -542,8 +717,10 @@ export default function CRM() {
 
               <button
                 type="button"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((page) => page + 1)}
+                disabled={safeCurrentPage === totalPages}
+                onClick={() =>
+                  setCurrentPage((page) => Math.min(totalPages, page + 1))
+                }
                 className="rounded-lg border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
