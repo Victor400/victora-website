@@ -1,6 +1,5 @@
 from datetime import timedelta
 from decimal import Decimal
-
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
@@ -12,7 +11,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from .discovery_booking_service import create_discovery_booking
 from .activity_service import create_activity
 from .discovery_call_service import (
     log_discovery_call_update,
@@ -496,24 +495,114 @@ class DiscoveryCallListCreateView(
     serializer_class = DiscoveryCallSerializer
 
     def perform_create(self, serializer):
-        booking = serializer.save()
+        validated_data = serializer.validated_data
+
+        supplied_lead = validated_data.get("lead")
+        name = validated_data.pop("name", "")
+        email = validated_data.pop("email", "")
+        company = validated_data.pop("company", "")
+       # Reserved for future Lead.phone field
+        validated_data.pop("phone", None)
+
+        if supplied_lead:
+            lead = supplied_lead
+            lead_created = False
+        else:
+            lead_data = {
+                "name": name,
+                "email": email,
+                "company": company,
+                "service": Lead.Service.CONSULTANCY,
+                "system_type": Lead.SystemType.NOT_SURE,
+                "company_size": "",
+                "system_maturity": "",
+                "timeline": Lead.Timeline.NOT_SURE,
+                "budget": Lead.Budget.NOT_SURE,
+                "challenge": (
+                    validated_data.get("notes")
+                    or "Discovery call booked through the website."
+                ),
+            }
+
+            lead, lead_created = find_or_create_lead_from_submission(
+                lead_data
+            )
+
+        booking = serializer.save(
+            lead=lead,
+        )
+
+        if lead.status != Lead.Status.DISCOVERY_SCHEDULED:
+            old_status = lead.status
+
+            lead.status = Lead.Status.DISCOVERY_SCHEDULED
+            lead.save(
+                update_fields=[
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+            LeadStatusHistory.objects.create(
+                lead=lead,
+                old_status=old_status,
+                new_status=Lead.Status.DISCOVERY_SCHEDULED,
+                changed_by=(
+                    self.request.user
+                    if self.request.user.is_authenticated
+                    else None
+                ),
+            )
+
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.STATUS_CHANGED,
+                title="Lead Status Automatically Updated",
+                description=(
+                    "Lead status automatically changed from "
+                    f"{old_status} to "
+                    f"{Lead.Status.DISCOVERY_SCHEDULED} "
+                    "because a discovery call was booked."
+                ),
+                performed_by=(
+                    self.request.user
+                    if self.request.user.is_authenticated
+                    else None
+                ),
+            )
 
         create_activity(
-            lead=booking.lead,
+            lead=lead,
             activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
             title="Discovery Call Booked",
             description=(
                 "Discovery call scheduled for "
                 f"{booking.scheduled_at}."
             ),
+            performed_by=(
+                self.request.user
+                if self.request.user.is_authenticated
+                else None
+            ),
         )
+
+        if lead_created:
+            create_activity(
+                lead=lead,
+                activity_type=CRMActivity.ActivityType.LEAD_CREATED,
+                title="Lead Created from Discovery Booking",
+                description=(
+                    "A new CRM lead was created automatically "
+                    "from the public discovery booking form."
+                ),
+            )
 
         try:
             send_discovery_call_confirmation_email(booking)
             send_internal_discovery_call_notification(booking)
 
             create_activity(
-                lead=booking.lead,
+                lead=lead,
                 activity_type=CRMActivity.ActivityType.EMAIL_SENT,
                 title="Discovery Call Confirmation Sent",
                 description=(
@@ -523,13 +612,13 @@ class DiscoveryCallListCreateView(
             )
 
             EmailLog.objects.create(
-                lead=booking.lead,
-                recipient=booking.lead.email,
+                lead=lead,
+                recipient=lead.email,
                 status=EmailLog.Status.SENT,
             )
 
             EmailActivity.objects.create(
-                lead=booking.lead,
+                lead=lead,
                 email_type="discovery_call_confirmation",
                 activity_type=EmailActivity.ActivityType.SENT,
             )
@@ -541,8 +630,8 @@ class DiscoveryCallListCreateView(
             )
 
             EmailLog.objects.create(
-                lead=booking.lead,
-                recipient=booking.lead.email,
+                lead=lead,
+                recipient=lead.email,
                 status=EmailLog.Status.FAILED,
             )
 

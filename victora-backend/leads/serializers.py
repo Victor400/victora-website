@@ -5,6 +5,9 @@ from rest_framework import serializers
 from django.utils import timezone
 from .models import DiscoveryCall
 from .models import Opportunity
+from rest_framework import serializers
+from .models import Lead
+from rest_framework import serializers
 
 class LeadSerializer(serializers.ModelSerializer):
     class Meta:
@@ -82,62 +85,114 @@ class CRMActivitySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 class DiscoveryCallSerializer(serializers.ModelSerializer):
-    lead_name = serializers.CharField(source="lead.name", read_only=True)
-    lead_email = serializers.EmailField(source="lead.email", read_only=True)
+    lead_name = serializers.CharField(
+        source="lead.name",
+        read_only=True,
+    )
+
+    lead_email = serializers.EmailField(
+        source="lead.email",
+        read_only=True,
+    )
+
     formatted_scheduled_at = serializers.SerializerMethodField()
+
+    name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+
+    email = serializers.EmailField(
+        write_only=True,
+        required=False,
+    )
+
+    company = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+
+    phone = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
 
     class Meta:
         model = DiscoveryCall
         fields = [
-           "id",
-           "lead",
-           "lead_name",
-           "lead_email",
-           "scheduled_at",
-           "formatted_scheduled_at",
-           "duration_minutes",
-           "meeting_type",
-           "status",
-           "notes",
-           "call_outcome",
-           "summary",
-           "follow_up_required",
-           "follow_up_date",
-           "follow_up_notes",
-           "next_stage",
-           "meeting_link",
-           "timezone",
-           "created_at",
-           "updated_at",
+            "id",
+            "lead",
+            "lead_name",
+            "lead_email",
+            "name",
+            "email",
+            "company",
+            "phone",
+            "scheduled_at",
+            "formatted_scheduled_at",
+            "duration_minutes",
+            "meeting_type",
+            "status",
+            "notes",
+            "call_outcome",
+            "summary",
+            "follow_up_required",
+            "follow_up_date",
+            "follow_up_notes",
+            "next_stage",
+            "converted_to_opportunity",
+            "opportunity",
+            "meeting_link",
+            "timezone",
+            "created_at",
+            "updated_at",
         ]
 
-    def get_formatted_scheduled_at(self, obj):
-        local_time = timezone.localtime(obj.scheduled_at)
-        return local_time.strftime("%d %B %Y at %H:%M")
+        read_only_fields = [
+            "id",
+            "lead_name",
+            "lead_email",
+            "formatted_scheduled_at",
+            "call_outcome",
+            "summary",
+            "follow_up_required",
+            "follow_up_date",
+            "follow_up_notes",
+            "next_stage",
+            "converted_to_opportunity",
+            "opportunity",
+            "created_at",
+            "updated_at",
+        ]
 
-    def validate_scheduled_at(self, value):
-        if value <= timezone.now():
-            raise serializers.ValidationError(
-                "Discovery calls cannot be booked in the past."
-            )
-        return value
+        extra_kwargs = {
+            "lead": {
+                "required": False,
+                "allow_null": True,
+            },
+        }
+
+    def get_formatted_scheduled_at(self, obj):
+        return obj.scheduled_at.strftime("%d %B %Y at %H:%M")
 
     def validate(self, attrs):
-        scheduled_at = attrs.get("scheduled_at")
+        lead = attrs.get("lead")
+        email = attrs.get("email")
 
-        if scheduled_at:
-            exists = DiscoveryCall.objects.filter(
-                scheduled_at=scheduled_at,
-                status=DiscoveryCall.Status.SCHEDULED,
-            ).exists()
-
-            if exists:
-                raise serializers.ValidationError(
-                    "This time slot has already been booked."
-                )
+        if not lead and not email:
+            raise serializers.ValidationError(
+                {
+                    "email": (
+                        "Email is required when a lead ID is not supplied."
+                    )
+                }
+            )
 
         return attrs
-
+    
 class OpportunitySerializer(serializers.ModelSerializer):
     lead_name = serializers.CharField(
         source="lead.name",
