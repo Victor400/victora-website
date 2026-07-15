@@ -1,13 +1,37 @@
 import { API_ENDPOINTS } from '../utils/constants';
 
+async function parseResponse(response, fallbackMessage) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    console.error('API request failed:', {
+      status: response.status,
+      data,
+    });
+
+    const fieldErrors = Object.entries(data)
+      .filter(([key]) => !['detail', 'message'].includes(key))
+      .map(([field, messages]) => {
+        const formattedMessages = Array.isArray(messages)
+          ? messages.join(' ')
+          : String(messages);
+
+        return `${field}: ${formattedMessages}`;
+      })
+      .join(' ');
+
+    throw new Error(
+      data.detail || data.message || fieldErrors || fallbackMessage,
+    );
+  }
+
+  return data;
+}
+
 export async function getDiscoveryCallAvailability() {
   const response = await fetch(API_ENDPOINTS.availability);
 
-  if (!response.ok) {
-    throw new Error('Unable to load availability.');
-  }
-
-  return response.json();
+  return parseResponse(response, 'Unable to load discovery-call availability.');
 }
 
 export async function createDiscoveryCall(payload) {
@@ -19,27 +43,18 @@ export async function createDiscoveryCall(payload) {
     body: JSON.stringify(payload),
   });
 
-  if (!response.ok) {
-    const error = await response.json();
-
-    throw new Error(
-      error.detail || error.message || 'Unable to create discovery booking.',
-    );
-  }
-
-  return response.json();
+  return parseResponse(response, 'Unable to create discovery booking.');
 }
 
 export async function getLeadDiscoveryCalls(leadId) {
   const response = await fetch(
     `http://localhost:8000/api/crm/leads/${leadId}/discovery-calls/`,
+    {
+      credentials: 'include',
+    },
   );
 
-  if (!response.ok) {
-    throw new Error('Unable to load lead discovery calls.');
-  }
-
-  return response.json();
+  return parseResponse(response, 'Unable to load lead discovery calls.');
 }
 
 export async function updateDiscoveryCallStatus(bookingId, status) {
@@ -50,15 +65,12 @@ export async function updateDiscoveryCallStatus(bookingId, status) {
       headers: {
         'Content-Type': 'application/json',
       },
+      credentials: 'include',
       body: JSON.stringify({ status }),
     },
   );
 
-  if (!response.ok) {
-    throw new Error('Unable to update booking status.');
-  }
-
-  return response.json();
+  return parseResponse(response, 'Unable to update booking status.');
 }
 
 export async function updateDiscoveryCallManagement(bookingId, payload) {
@@ -69,13 +81,13 @@ export async function updateDiscoveryCallManagement(bookingId, payload) {
       headers: {
         'Content-Type': 'application/json',
       },
+      credentials: 'include',
       body: JSON.stringify(payload),
     },
   );
 
-  if (!response.ok) {
-    throw new Error('Unable to update discovery call management details.');
-  }
-
-  return response.json();
+  return parseResponse(
+    response,
+    'Unable to update discovery-call management details.',
+  );
 }

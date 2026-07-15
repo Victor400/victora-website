@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import BookingCalendar from '../components/discovery/BookingCalendar';
+import BookingConfirmation from '../components/discovery/BookingConfirmation';
 import BookingForm from '../components/discovery/BookingForm';
 import BookingSummary from '../components/discovery/BookingSummary';
 import DiscoveryBookingCard from '../components/discovery/DiscoveryBookingCard';
@@ -10,7 +11,35 @@ import { useBooking } from '../hooks/useBooking';
 import { MEETING_TYPES } from '../utils/constants';
 import { formatDateForInput } from '../utils/dateUtils';
 import { isValidEmail } from '../utils/validation';
-import BookingConfirmation from '../components/discovery/BookingConfirmation';
+
+const emptyBookingForm = {
+  fullName: '',
+  email: '',
+  company: '',
+  phone: '',
+  notes: '',
+};
+
+function getStoredLead() {
+  try {
+    const storedLead = localStorage.getItem('victora_lead');
+
+    if (!storedLead) {
+      return null;
+    }
+
+    const parsedLead = JSON.parse(storedLead);
+
+    if (!parsedLead?.email) {
+      return null;
+    }
+
+    return parsedLead;
+  } catch (error) {
+    console.error('Unable to read stored Victora lead:', error);
+    return null;
+  }
+}
 
 export default function DiscoveryBookingPage() {
   const today = formatDateForInput(new Date());
@@ -25,13 +54,30 @@ export default function DiscoveryBookingPage() {
   const [selectedMeetingType, setSelectedMeetingType] = useState('google_meet');
   const [dateWarning, setDateWarning] = useState('');
 
-  const [bookingForm, setBookingForm] = useState({
-    fullName: '',
-    email: '',
-    company: '',
-    phone: '',
-    notes: '',
-  });
+  const [storedLead, setStoredLead] = useState(null);
+  const [isEditingContact, setIsEditingContact] = useState(true);
+
+  const [bookingForm, setBookingForm] = useState(emptyBookingForm);
+
+  useEffect(() => {
+    const savedLead = getStoredLead();
+
+    if (!savedLead) {
+      setIsEditingContact(true);
+      return;
+    }
+
+    setStoredLead(savedLead);
+
+    setBookingForm((currentForm) => ({
+      ...currentForm,
+      fullName: savedLead.name || '',
+      email: savedLead.email || '',
+      company: savedLead.company || '',
+    }));
+
+    setIsEditingContact(false);
+  }, []);
 
   const slotsForSelectedDate = useMemo(() => {
     return availableSlots.filter((slot) => slot.startsWith(selectedDate));
@@ -54,40 +100,81 @@ export default function DiscoveryBookingPage() {
     }));
   }
 
+  function saveCurrentLeadDetails() {
+    const leadDetails = {
+      id: storedLead?.id || null,
+      name: bookingForm.fullName.trim(),
+      email: bookingForm.email.trim().toLowerCase(),
+      company: bookingForm.company.trim(),
+    };
+
+    localStorage.setItem('victora_lead', JSON.stringify(leadDetails));
+
+    setStoredLead(leadDetails);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (!isFormValid) return;
+    if (!isFormValid || isSubmitting) {
+      return;
+    }
 
     const payload = {
-      lead: 1, // temporary until lead linking is made dynamic
+      name: bookingForm.fullName.trim(),
+      email: bookingForm.email.trim().toLowerCase(),
+      company: bookingForm.company.trim(),
+      phone: bookingForm.phone.trim(),
       scheduled_at: selectedSlot,
       duration_minutes: 30,
       meeting_type: selectedMeetingType,
       status: 'scheduled',
-      notes: bookingForm.notes,
+      notes: bookingForm.notes.trim(),
       timezone: 'Europe/London',
     };
 
     try {
       await submitBooking(payload);
+
+      saveCurrentLeadDetails();
+      setIsEditingContact(false);
     } catch (error) {
-      console.error(error);
+      console.error('Discovery booking failed:', error);
     }
   }
+
   function handleBookAnother() {
     setSelectedSlot('');
     setDateWarning('');
-    setBookingForm({
-      fullName: '',
-      email: '',
-      company: '',
+
+    setBookingForm((currentForm) => ({
+      ...currentForm,
       phone: '',
       notes: '',
-    });
+    }));
 
-    window.location.reload();
+    setIsEditingContact(!storedLead);
   }
+
+  function handleEditContact() {
+    setIsEditingContact(true);
+  }
+
+  function handleCancelContactEdit() {
+    if (!storedLead) {
+      return;
+    }
+
+    setBookingForm((currentForm) => ({
+      ...currentForm,
+      fullName: storedLead.name || '',
+      email: storedLead.email || '',
+      company: storedLead.company || '',
+    }));
+
+    setIsEditingContact(false);
+  }
+
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-3 py-10 sm:px-4 md:py-12 lg:px-8 lg:py-16">
       <div className="mx-auto max-w-6xl overflow-hidden">
@@ -136,6 +223,19 @@ export default function DiscoveryBookingPage() {
               software, QA, DevOps, automation, or digital transformation needs.
             </p>
 
+            {storedLead && (
+              <div className="mt-6 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">
+                  Technology Review Found
+                </p>
+
+                <p className="mt-2 text-sm leading-6 text-emerald-50">
+                  Your contact details have been carried forward, so you only
+                  need to choose your preferred meeting and time.
+                </p>
+              </div>
+            )}
+
             <DiscoveryBookingCard
               selectedMeetingType={selectedMeetingType}
               setSelectedMeetingType={setSelectedMeetingType}
@@ -167,6 +267,8 @@ export default function DiscoveryBookingPage() {
                   selectedDate={selectedDate}
                   setSelectedDate={setSelectedDate}
                   setSelectedSlot={setSelectedSlot}
+                  dateWarning={dateWarning}
+                  setDateWarning={setDateWarning}
                 />
 
                 <TimeSlotPicker
@@ -178,7 +280,7 @@ export default function DiscoveryBookingPage() {
                 />
               </div>
 
-              <div className="mt-8 rounded-2xl border border-cyan-400/30 bg-cyan-500/15 p-6 shadow-lg shadow-cyan-900/20">
+              <div className="mt-8 rounded-2xl border border-cyan-400/30 bg-cyan-500/15 p-4 shadow-lg shadow-cyan-900/20 sm:p-6">
                 {bookingSuccess ? (
                   <BookingConfirmation
                     selectedMeeting={selectedMeeting}
@@ -193,16 +295,113 @@ export default function DiscoveryBookingPage() {
                       selectedSlot={selectedSlot}
                     />
 
-                    <BookingForm
-                      bookingForm={bookingForm}
-                      handleFormChange={handleFormChange}
-                      handleSubmit={handleSubmit}
-                      isFormValid={isFormValid}
-                      selectedSlot={selectedSlot}
-                      isSubmitting={isSubmitting}
-                      bookingSuccess={bookingSuccess}
-                      bookingError={bookingError}
-                    />
+                    {storedLead && !isEditingContact ? (
+                      <form onSubmit={handleSubmit} className="mt-6">
+                        <div className="rounded-2xl border border-white/15 bg-white/10 p-4 sm:p-5">
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-200">
+                                Booking For
+                              </p>
+
+                              <h3 className="mt-2 text-lg font-bold text-white">
+                                {bookingForm.fullName}
+                              </h3>
+
+                              <p className="mt-1 break-all text-sm text-slate-200">
+                                {bookingForm.email}
+                              </p>
+
+                              {bookingForm.company && (
+                                <p className="mt-1 text-sm text-slate-300">
+                                  {bookingForm.company}
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={handleEditContact}
+                              className="inline-flex w-fit rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+                            >
+                              Edit details
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-5">
+                          <label
+                            htmlFor="booking-notes"
+                            className="block text-sm font-semibold text-white"
+                          >
+                            Additional project notes
+                            <span className="ml-1 font-normal text-slate-300">
+                              (optional)
+                            </span>
+                          </label>
+
+                          <textarea
+                            id="booking-notes"
+                            rows={4}
+                            value={bookingForm.notes}
+                            onChange={(event) =>
+                              handleFormChange('notes', event.target.value)
+                            }
+                            placeholder="Anything useful for us to know before the call..."
+                            className="mt-2 w-full resize-none rounded-xl border border-white/20 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+                          />
+                        </div>
+
+                        {bookingError && (
+                          <div className="mt-5 rounded-xl border border-red-300/30 bg-red-400/10 p-4 text-sm text-red-100">
+                            {bookingError}
+                          </div>
+                        )}
+
+                        <button
+                          type="submit"
+                          disabled={!isFormValid || isSubmitting}
+                          className={`mt-5 w-full rounded-xl px-5 py-3 text-sm font-bold transition ${
+                            isFormValid && !isSubmitting
+                              ? 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
+                              : 'cursor-not-allowed bg-white/10 text-slate-400'
+                          }`}
+                        >
+                          {isSubmitting
+                            ? 'Booking your call...'
+                            : 'Confirm Discovery Call'}
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="mt-6">
+                        {storedLead && (
+                          <div className="mb-4 flex items-center justify-between gap-4">
+                            <p className="text-sm font-semibold text-white">
+                              Update your contact details
+                            </p>
+
+                            <button
+                              type="button"
+                              onClick={handleCancelContactEdit}
+                              className="text-sm font-semibold text-cyan-200 transition hover:text-white"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+
+                        <BookingForm
+                          bookingForm={bookingForm}
+                          handleFormChange={handleFormChange}
+                          handleSubmit={handleSubmit}
+                          isFormValid={isFormValid}
+                          selectedSlot={selectedSlot}
+                          isSubmitting={isSubmitting}
+                          bookingSuccess={bookingSuccess}
+                          bookingError={bookingError}
+                        />
+                      </div>
+                    )}
                   </>
                 )}
               </div>
