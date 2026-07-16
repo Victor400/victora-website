@@ -1,3 +1,5 @@
+export const API_BASE_URL = 'http://localhost:8000/api';
+
 export const MEETING_TYPES = [
   {
     value: 'google_meet',
@@ -26,6 +28,10 @@ export const MEETING_TYPES = [
 ];
 
 export const API_ENDPOINTS = {
-  availability: 'http://localhost:8000/api/discovery-calls/availability/',
-  discoveryCalls: 'http://localhost:8000/api/discovery-calls/',
+  leads: `${API_BASE_URL}/leads/`,
+  crmDashboard: `${API_BASE_URL}/crm/dashboard/`,
+  availability: `${API_BASE_URL}/discovery-calls/availability/`,
+  discoveryCalls: `${API_BASE_URL}/discovery-calls/`,
+  opportunityForecast: `${API_BASE_URL}/opportunities/forecast/`,
+  opportunities: `${API_BASE_URL}/opportunities/`,
 };

@@ -54,15 +54,22 @@ class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
 
-
 # ==========================================================
 # CRM Dashboard
 # ==========================================================
 
-
 @api_view(["GET"])
 def crm_dashboard(request):
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+
     leads = Lead.objects.all()
+    opportunities = Opportunity.objects.select_related("lead").all()
+    discovery_calls = DiscoveryCall.objects.select_related("lead").all()
+    activities = CRMActivity.objects.select_related(
+        "lead",
+        "performed_by",
+    ).all()
 
     pipeline = {}
 
@@ -79,52 +86,128 @@ def crm_dashboard(request):
 
     conversion_rate = 0
 
-    if total_leads > 0:
-        conversion_rate = round((won_leads / total_leads) * 100)
+    if total_leads:
+        conversion_rate = round(
+            (won_leads / total_leads) * 100,
+            1,
+        )
 
-    hot_leads = leads.filter(
-        lead_temperature=Lead.LeadTemperature.HOT,
-    ).count()
-
-    estimated_pipeline_value = (
-        leads.exclude(status=Lead.Status.LOST).count() * 5000
+    open_opportunities = opportunities.exclude(
+        stage__in=[
+            Opportunity.Stage.WON,
+            Opportunity.Stage.LOST,
+        ]
     )
 
-    data = {
-        "total_leads": total_leads,
-        "new_leads": leads.filter(status=Lead.Status.NEW).count(),
-        "qualified_leads": leads.filter(
-            status=Lead.Status.QUALIFIED
-        ).count(),
-        "discovery_scheduled_leads": leads.filter(
-            status=Lead.Status.DISCOVERY_SCHEDULED
-        ).count(),
-        "follow_up_leads": leads.filter(
-            status=Lead.Status.FOLLOW_UP
-        ).count(),
-        "proposal_pending_leads": leads.filter(
-            status=Lead.Status.PROPOSAL_PENDING
-        ).count(),
-        "proposal_sent_leads": leads.filter(
-            status=Lead.Status.PROPOSAL_SENT
-        ).count(),
-        "won_leads": won_leads,
-        "lost_leads": leads.filter(status=Lead.Status.LOST).count(),
-        "pipeline": pipeline,
-        "pipeline_value": estimated_pipeline_value,
-        "hot_leads": hot_leads,
-        "conversion_rate": conversion_rate,
-        "discovery_calls_today": DiscoveryCall.objects.filter(
-            scheduled_at__date=timezone.localdate(),
-            status=DiscoveryCall.Status.SCHEDULED,
-        ).count(),
-        "opportunities_closing_this_month": 0,
-        "leads": list(leads.values()),
-    }
+    won_opportunities = opportunities.filter(
+        stage=Opportunity.Stage.WON,
+    )
 
-    return Response(data)
+    pipeline_value = sum(
+        (
+            opportunity.estimated_value
+            for opportunity in open_opportunities
+        ),
+        Decimal("0.00"),
+    )
 
+    forecast_value = sum(
+        (
+            opportunity.forecast_value
+            for opportunity in open_opportunities
+        ),
+        Decimal("0.00"),
+    )
 
+    won_revenue = sum(
+        (
+            opportunity.estimated_value
+            for opportunity in won_opportunities
+        ),
+        Decimal("0.00"),
+    )
+
+    discovery_calls_today = discovery_calls.filter(
+        scheduled_at__date=today,
+        status=DiscoveryCall.Status.SCHEDULED,
+    )
+
+    upcoming_discovery_calls = discovery_calls.filter(
+        scheduled_at__date__gte=today,
+        status=DiscoveryCall.Status.SCHEDULED,
+    ).order_by("scheduled_at")[:5]
+
+    recent_opportunities = opportunities.order_by(
+        "-updated_at"
+    )[:5]
+
+    recent_activities = activities.order_by(
+        "-created_at"
+    )[:8]
+
+    won_this_month = won_opportunities.filter(
+        updated_at__date__gte=month_start,
+    )
+
+    won_this_month_value = sum(
+        (
+            opportunity.estimated_value
+            for opportunity in won_this_month
+        ),
+        Decimal("0.00"),
+    )
+
+    return Response(
+        {
+            "summary": {
+                "total_leads": total_leads,
+                "new_leads": leads.filter(
+                    status=Lead.Status.NEW,
+                ).count(),
+                "qualified_leads": leads.filter(
+                    status=Lead.Status.QUALIFIED,
+                ).count(),
+                "hot_leads": leads.filter(
+                    lead_temperature=Lead.LeadTemperature.HOT,
+                ).count(),
+                "conversion_rate": conversion_rate,
+                "discovery_calls_today": discovery_calls_today.count(),
+                "open_opportunities": open_opportunities.count(),
+                "pipeline_value": f"{pipeline_value:.2f}",
+                "forecast_value": f"{forecast_value:.2f}",
+                "won_revenue": f"{won_revenue:.2f}",
+                "won_this_month": f"{won_this_month_value:.2f}",
+            },
+            "pipeline": pipeline,
+            "upcoming_discovery_calls": [
+                {
+                    "id": booking.id,
+                    "lead_id": booking.lead_id,
+                    "lead_name": booking.lead.name,
+                    "lead_email": booking.lead.email,
+                    "scheduled_at": booking.scheduled_at,
+                    "meeting_type": booking.meeting_type,
+                    "meeting_type_display": (
+                        booking.get_meeting_type_display()
+                    ),
+                    "status": booking.status,
+                }
+                for booking in upcoming_discovery_calls
+            ],
+            "recent_opportunities": OpportunitySerializer(
+                recent_opportunities,
+                many=True,
+            ).data,
+            "recent_activities": CRMActivitySerializer(
+                recent_activities,
+                many=True,
+            ).data,
+            "leads": LeadSerializer(
+                leads.order_by("-created_at")[:10],
+                many=True,
+            ).data,
+        }
+    )
 # ==========================================================
 # Lead Management
 # ==========================================================
