@@ -54,6 +54,7 @@ export default function CRM() {
 
   const [errorMessage, setErrorMessage] = useState('');
   const [opportunityError, setOpportunityError] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   async function fetchDashboardData() {
     try {
@@ -96,7 +97,13 @@ export default function CRM() {
   }
 
   async function refreshDashboard() {
-    await Promise.all([fetchDashboardData(), fetchOpportunityMetrics()]);
+    try {
+      setIsRefreshing(true);
+
+      await Promise.all([fetchDashboardData(), fetchOpportunityMetrics()]);
+    } finally {
+      setIsRefreshing(false);
+    }
   }
 
   useEffect(() => {
@@ -166,6 +173,19 @@ export default function CRM() {
 
   const currentLeads = filteredLeads.slice(startIndex, startIndex + PAGE_SIZE);
 
+  function handleViewAllLeads() {
+    handleFilterChange('all');
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById('lead-pipeline')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
+    });
+  }
+
   function handleFilterChange(filter) {
     setActiveFilter(filter);
     setCurrentPage(1);
@@ -203,9 +223,10 @@ export default function CRM() {
           <button
             type="button"
             onClick={refreshDashboard}
-            className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
+            disabled={isRefreshing}
+            className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Try Again
+            {isRefreshing ? 'Retrying...' : 'Try Again'}
           </button>
         </div>
       </section>
@@ -417,7 +438,7 @@ export default function CRM() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => handleFilterChange('all')}
+                  onClick={handleViewAllLeads}
                   className="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300"
                 >
                   View All Leads
@@ -426,9 +447,10 @@ export default function CRM() {
                 <button
                   type="button"
                   onClick={refreshDashboard}
-                  className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15"
+                  disabled={isRefreshing}
+                  className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Refresh Dashboard
+                  {isRefreshing ? 'Refreshing...' : 'Refresh Dashboard'}
                 </button>
               </div>
             </div>
@@ -676,7 +698,10 @@ export default function CRM() {
           </div>
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
+        <div
+          id="lead-pipeline"
+          className="mt-8 scroll-mt-8 overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl"
+        >
           <div className="flex flex-col gap-4 border-b border-slate-200/70 p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-950">

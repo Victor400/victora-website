@@ -1,22 +1,47 @@
 export default function QuickActions() {
+  function goToTechnologyReview() {
+    sessionStorage.setItem('scroll_to_technology_review', 'true');
+
+    window.location.href = '/';
+  }
+
+  function goToDiscoveryBooking() {
+    window.location.href = '/book-discovery-call';
+  }
+
+  function goToOpportunities() {
+    const section = document.getElementById('opportunities');
+
+    if (section) {
+      section.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+
+      return;
+    }
+
+    window.location.href = '/crm#opportunities';
+  }
+
   const actions = [
     {
       label: 'New Lead',
-      description: 'Capture a new Technology Review enquiry.',
-      href: '/#contact',
+      description: 'Open the Technology Review form on the public website.',
       icon: '+',
+      onClick: goToTechnologyReview,
     },
     {
       label: 'Book Discovery',
       description: 'Schedule a discovery call for a prospect.',
-      href: '/book-discovery-call',
       icon: '☎',
+      onClick: goToDiscoveryBooking,
     },
     {
       label: 'View Opportunities',
-      description: 'Review and manage sales opportunities.',
-      href: '/crm#opportunities',
+      description: 'Review the latest sales opportunities.',
       icon: '£',
+      onClick: goToOpportunities,
     },
   ];
 
@@ -38,10 +63,11 @@ export default function QuickActions() {
 
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         {actions.map((action) => (
-          <a
+          <button
             key={action.label}
-            href={action.href}
-            className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md"
+            type="button"
+            onClick={action.onClick}
+            className="group rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 text-lg font-bold text-white transition group-hover:bg-cyan-600">
               {action.icon}
@@ -52,7 +78,7 @@ export default function QuickActions() {
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {action.description}
             </p>
-          </a>
+          </button>
         ))}
       </div>
     </section>
