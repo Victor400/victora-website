@@ -15,6 +15,8 @@ import TechnologyReviewForm from './components/marketing/TechnologyReviewForm';
 
 import { AuthProvider } from './context/AuthContext';
 
+import CRMLayout from './layouts/CRMLayout';
+
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfUse from './pages/TermsOfUse';
 import CookiePolicy from './pages/CookiePolicy';
@@ -37,13 +39,9 @@ function App() {
   if (path.startsWith('/crm/leads/')) {
     return (
       <ProtectedRoute>
-        <Header />
-
-        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+        <CRMLayout>
           <LeadDetail />
-        </main>
-
-        <Footer />
+        </CRMLayout>
       </ProtectedRoute>
     );
   }
@@ -52,13 +50,9 @@ function App() {
   if (path === '/crm') {
     return (
       <ProtectedRoute>
-        <Header />
-
-        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+        <CRMLayout>
           <CRM />
-        </main>
-
-        <Footer />
+        </CRMLayout>
       </ProtectedRoute>
     );
   }
@@ -126,7 +120,7 @@ function App() {
   // Public Website
   return (
     <>
-      <div id="top"></div>
+      <div id="top" />
 
       <Header />
 

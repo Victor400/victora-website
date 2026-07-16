@@ -201,19 +201,6 @@ export default function CRM() {
     setCurrentPage(1);
   }
 
-  async function handleLogout() {
-    try {
-      await fetch('http://localhost:8000/api/auth/logout/', {
-        method: 'POST',
-        credentials: 'include',
-      });
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-
-    window.location.href = '/login';
-  }
-
   if (errorMessage) {
     return (
       <section className="min-h-screen bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
@@ -395,7 +382,7 @@ export default function CRM() {
   ];
 
   return (
-    <section className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50 px-4 py-10 sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-slate-950 shadow-xl">
           <div className="relative grid min-h-[340px] gap-0 lg:grid-cols-[1fr_1.1fr]">
@@ -504,14 +491,6 @@ export default function CRM() {
                   : `${formatValue(activeFilter)} Leads`}
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-white/60 bg-white/70 px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-xl transition hover:bg-white"
-            >
-              Logout
-            </button>
           </div>
         </div>
 
