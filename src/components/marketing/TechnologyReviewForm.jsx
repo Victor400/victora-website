@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const API_URL = 'http://127.0.0.1:8000/api/leads/';
 
@@ -21,6 +21,32 @@ export default function TechnologyReviewForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState('');
   const [submitError, setSubmitError] = useState('');
+
+  useEffect(() => {
+    const shouldScroll =
+      sessionStorage.getItem('scroll_to_technology_review') === 'true';
+
+    if (!shouldScroll) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      const reviewSection = document.getElementById('contact');
+
+      if (!reviewSection) {
+        return;
+      }
+
+      reviewSection.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+
+      sessionStorage.removeItem('scroll_to_technology_review');
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   function handleChange(event) {
     const { name, value } = event.target;
