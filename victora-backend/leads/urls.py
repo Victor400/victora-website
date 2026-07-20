@@ -19,7 +19,7 @@ from .views import (
     update_note,
     opportunity_forecast,
 )
-
+from .views import convert_discovery_call_to_opportunity
 urlpatterns = [
     # ----------------------------------------
     # Lead Management
@@ -125,6 +125,11 @@ path(
     "opportunities/<int:pk>/",
     OpportunityDetailView.as_view(),
     name="opportunity-detail",
+),
+path(
+    "crm/discovery-calls/<int:booking_id>/convert/",
+    convert_discovery_call_to_opportunity,
+    name="convert-discovery-call-to-opportunity",
 ),
 
 ]

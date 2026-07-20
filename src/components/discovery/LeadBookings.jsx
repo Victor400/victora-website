@@ -6,6 +6,8 @@ import {
 } from '../../services/discoveryCallService';
 import DiscoveryCallManagement from '../crm/DiscoveryCallManagement';
 
+const API_BASE_URL = 'http://localhost:8000';
+
 const INITIAL_VISIBLE_BOOKINGS = 3;
 const LOAD_MORE_AMOUNT = 3;
 
@@ -60,12 +62,34 @@ function getOutcomeClass(outcome) {
   return classes[outcome] || 'bg-slate-100 text-slate-600';
 }
 
+function getDefaultCloseDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 30);
+  return date.toISOString().split('T')[0];
+}
+
+function createInitialConversionForm(booking) {
+  return {
+    name: `${booking.lead_name || 'Lead'} Opportunity`,
+    estimated_value: '',
+    probability: '50',
+    expected_close_date: getDefaultCloseDate(),
+    description:
+      booking.summary ||
+      booking.follow_up_notes ||
+      'Opportunity created from a completed discovery call.',
+  };
+}
+
 export default function LeadBookings({ leadId }) {
   const [bookings, setBookings] = useState([]);
   const [statusDrafts, setStatusDrafts] = useState({});
   const [expandedBookingId, setExpandedBookingId] = useState(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_BOOKINGS);
   const [updatingBookingId, setUpdatingBookingId] = useState(null);
+  const [conversionBookingId, setConversionBookingId] = useState(null);
+  const [conversionForms, setConversionForms] = useState({});
+  const [convertingBookingId, setConvertingBookingId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -164,6 +188,107 @@ export default function LeadBookings({ leadId }) {
     setError('');
   }
 
+  function openConversionForm(booking) {
+    setConversionBookingId(booking.id);
+    setConversionForms((currentForms) => ({
+      ...currentForms,
+      [booking.id]:
+        currentForms[booking.id] || createInitialConversionForm(booking),
+    }));
+    setError('');
+    setSuccessMessage('');
+  }
+
+  function closeConversionForm() {
+    setConversionBookingId(null);
+  }
+
+  function updateConversionField(bookingId, field, value) {
+    setConversionForms((currentForms) => ({
+      ...currentForms,
+      [bookingId]: {
+        ...currentForms[bookingId],
+        [field]: value,
+      },
+    }));
+  }
+
+  async function handleConvertToOpportunity(booking) {
+    const form = conversionForms[booking.id];
+
+    if (!form?.name.trim()) {
+      setError('Opportunity name is required.');
+      return;
+    }
+
+    if (!form.estimated_value || Number(form.estimated_value) <= 0) {
+      setError('Enter an estimated opportunity value greater than zero.');
+      return;
+    }
+
+    const probability = Number(form.probability);
+
+    if (Number.isNaN(probability) || probability < 0 || probability > 100) {
+      setError('Probability must be between 0 and 100.');
+      return;
+    }
+
+    try {
+      setConvertingBookingId(booking.id);
+      setError('');
+      setSuccessMessage('');
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/crm/discovery-calls/${booking.id}/convert/`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            name: form.name.trim(),
+            estimated_value: form.estimated_value,
+            probability,
+            expected_close_date: form.expected_close_date || null,
+            description: form.description.trim(),
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const message =
+          data?.message ||
+          Object.values(data?.errors || {})
+            .flat()
+            .join(' ') ||
+          'Unable to convert discovery call to an opportunity.';
+
+        throw new Error(message);
+      }
+
+      setBookings((currentBookings) =>
+        currentBookings.map((currentBooking) =>
+          currentBooking.id === booking.id ? data.booking : currentBooking,
+        ),
+      );
+
+      setConversionBookingId(null);
+      setSuccessMessage(
+        `Opportunity "${data.opportunity.name}" created successfully.`,
+      );
+    } catch (conversionError) {
+      setError(
+        conversionError.message ||
+          'Unable to convert discovery call to an opportunity.',
+      );
+    } finally {
+      setConvertingBookingId(null);
+    }
+  }
+
   const visibleBookings = bookings.slice(0, visibleCount);
   const hasMoreBookings = visibleCount < bookings.length;
 
@@ -224,6 +349,14 @@ export default function LeadBookings({ leadId }) {
               const hasChanged = selectedStatus !== booking.status;
               const isUpdating = updatingBookingId === booking.id;
               const isExpanded = expandedBookingId === booking.id;
+              const isConversionOpen = conversionBookingId === booking.id;
+              const isConverting = convertingBookingId === booking.id;
+              const conversionForm =
+                conversionForms[booking.id] ||
+                createInitialConversionForm(booking);
+              const canConvert =
+                booking.status === 'completed' &&
+                !booking.converted_to_opportunity;
 
               return (
                 <article
@@ -257,6 +390,12 @@ export default function LeadBookings({ leadId }) {
                               )}`}
                             >
                               Outcome: {formatValue(booking.call_outcome)}
+                            </span>
+                          )}
+
+                          {booking.converted_to_opportunity && (
+                            <span className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700">
+                              Opportunity Created
                             </span>
                           )}
                         </div>
@@ -427,12 +566,197 @@ export default function LeadBookings({ leadId }) {
                             {isUpdating ? 'Updating...' : 'Update Status'}
                           </button>
                         </div>
+
+                        {canConvert && (
+                          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                              Sales Pipeline
+                            </p>
+
+                            <p className="mt-2 text-sm font-semibold text-slate-950">
+                              Ready to become an opportunity
+                            </p>
+
+                            <p className="mt-1 text-xs leading-5 text-slate-600">
+                              Create a pipeline opportunity from this completed
+                              discovery call.
+                            </p>
+
+                            <button
+                              type="button"
+                              onClick={() => openConversionForm(booking)}
+                              className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                            >
+                              Convert to Opportunity
+                            </button>
+                          </div>
+                        )}
+
+                        {booking.converted_to_opportunity && (
+                          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                              Conversion Complete
+                            </p>
+
+                            <p className="mt-2 text-sm font-semibold text-slate-950">
+                              Opportunity #{booking.opportunity}
+                            </p>
+                          </div>
+                        )}
                       </div>
 
                       <DiscoveryCallManagement
                         booking={booking}
                         onUpdated={handleBookingUpdated}
                       />
+
+                      {isConversionOpen && canConvert && (
+                        <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                                Opportunity Conversion
+                              </p>
+                              <h3 className="mt-2 text-lg font-bold text-slate-950">
+                                Create pipeline opportunity
+                              </h3>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={closeConversionForm}
+                              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-950"
+                            >
+                              Close
+                            </button>
+                          </div>
+
+                          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                            <label className="sm:col-span-2">
+                              <span className="text-sm font-semibold text-slate-700">
+                                Opportunity name
+                              </span>
+                              <input
+                                type="text"
+                                value={conversionForm.name}
+                                onChange={(event) =>
+                                  updateConversionField(
+                                    booking.id,
+                                    'name',
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            </label>
+
+                            <label>
+                              <span className="text-sm font-semibold text-slate-700">
+                                Estimated value (£)
+                              </span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={conversionForm.estimated_value}
+                                onChange={(event) =>
+                                  updateConversionField(
+                                    booking.id,
+                                    'estimated_value',
+                                    event.target.value,
+                                  )
+                                }
+                                placeholder="10000"
+                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            </label>
+
+                            <label>
+                              <span className="text-sm font-semibold text-slate-700">
+                                Probability (%)
+                              </span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={conversionForm.probability}
+                                onChange={(event) =>
+                                  updateConversionField(
+                                    booking.id,
+                                    'probability',
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            </label>
+
+                            <label>
+                              <span className="text-sm font-semibold text-slate-700">
+                                Expected close date
+                              </span>
+                              <input
+                                type="date"
+                                value={conversionForm.expected_close_date}
+                                onChange={(event) =>
+                                  updateConversionField(
+                                    booking.id,
+                                    'expected_close_date',
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            </label>
+
+                            <label className="sm:col-span-2">
+                              <span className="text-sm font-semibold text-slate-700">
+                                Description
+                              </span>
+                              <textarea
+                                rows="4"
+                                value={conversionForm.description}
+                                onChange={(event) =>
+                                  updateConversionField(
+                                    booking.id,
+                                    'description',
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-2 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                            <button
+                              type="button"
+                              onClick={closeConversionForm}
+                              disabled={isConverting}
+                              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+                              Cancel
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleConvertToOpportunity(booking)
+                              }
+                              disabled={isConverting}
+                              className={`rounded-xl px-5 py-3 text-sm font-semibold text-white transition ${
+                                isConverting
+                                  ? 'cursor-wait bg-indigo-400'
+                                  : 'bg-indigo-600 hover:bg-indigo-700'
+                              }`}
+                            >
+                              {isConverting
+                                ? 'Creating Opportunity...'
+                                : 'Create Opportunity'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </article>

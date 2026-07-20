@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 from django.utils import timezone
+from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import (
@@ -924,6 +925,109 @@ def update_discovery_call_management(
 # Opportunities
 # ==========================================================
 
+@api_view(["POST"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def convert_discovery_call_to_opportunity(request, booking_id):
+    try:
+        booking = DiscoveryCall.objects.select_related(
+            "lead",
+            "opportunity",
+        ).get(id=booking_id)
+    except DiscoveryCall.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Discovery call booking not found.",
+            },
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if booking.status != DiscoveryCall.Status.COMPLETED:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Only completed discovery calls can be converted "
+                    "to opportunities."
+                ),
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if booking.converted_to_opportunity or booking.opportunity_id:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "This discovery call has already been converted "
+                    "to an opportunity."
+                ),
+                "opportunity": (
+                    OpportunitySerializer(booking.opportunity).data
+                    if booking.opportunity
+                    else None
+                ),
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    opportunity_data = {
+        "lead": booking.lead_id,
+        "name": request.data.get("name"),
+        "estimated_value": request.data.get("estimated_value"),
+        "probability": request.data.get("probability", 50),
+        "expected_close_date": request.data.get(
+            "expected_close_date",
+        ),
+        "description": (
+            request.data.get("description")
+            or booking.summary
+            or booking.follow_up_notes
+            or "Opportunity created from a completed discovery call."
+        ),
+    }
+
+    serializer = OpportunitySerializer(data=opportunity_data)
+
+    if not serializer.is_valid():
+        return Response(
+            {
+                "success": False,
+                "message": "Please correct the opportunity details.",
+                "errors": serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    opportunity = serializer.save()
+
+    booking.converted_to_opportunity = True
+    booking.opportunity = opportunity
+    booking.save(
+        update_fields=[
+            "converted_to_opportunity",
+            "opportunity",
+            "updated_at",
+        ],
+    )
+
+    log_opportunity_created(
+        opportunity=opportunity,
+        performed_by=request.user,
+    )
+
+
+    return Response(
+        {
+            "success": True,
+            "message": "Discovery call converted successfully.",
+            "booking": DiscoveryCallSerializer(booking).data,
+            "opportunity": OpportunitySerializer(opportunity).data,
+        },
+        status=status.HTTP_201_CREATED,
+    )
 
 class OpportunityListCreateView(
     generics.ListCreateAPIView
