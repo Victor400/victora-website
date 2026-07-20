@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 
 import {
+  convertDiscoveryCallToOpportunity,
   getLeadDiscoveryCalls,
   updateDiscoveryCallStatus,
 } from '../../services/discoveryCallService';
 import DiscoveryCallManagement from '../crm/DiscoveryCallManagement';
-
-const API_BASE_URL = 'http://localhost:8000';
 
 const INITIAL_VISIBLE_BOOKINGS = 3;
 const LOAD_MORE_AMOUNT = 3;
@@ -113,8 +112,10 @@ export default function LeadBookings({ leadId }) {
       }, {});
 
       setStatusDrafts(initialDrafts);
-    } catch {
-      setError('Unable to load discovery call history.');
+    } catch (requestError) {
+      setError(
+        requestError.message || 'Unable to load discovery call history.',
+      );
     } finally {
       if (showLoader) {
         setIsLoading(false);
@@ -157,8 +158,8 @@ export default function LeadBookings({ leadId }) {
       }));
 
       setSuccessMessage('Booking status updated successfully.');
-    } catch {
-      setError('Unable to update booking status.');
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to update booking status.');
     } finally {
       setUpdatingBookingId(null);
     }
@@ -238,36 +239,13 @@ export default function LeadBookings({ leadId }) {
       setError('');
       setSuccessMessage('');
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/crm/discovery-calls/${booking.id}/convert/`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            name: form.name.trim(),
-            estimated_value: form.estimated_value,
-            probability,
-            expected_close_date: form.expected_close_date || null,
-            description: form.description.trim(),
-          }),
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const message =
-          data?.message ||
-          Object.values(data?.errors || {})
-            .flat()
-            .join(' ') ||
-          'Unable to convert discovery call to an opportunity.';
-
-        throw new Error(message);
-      }
+      const data = await convertDiscoveryCallToOpportunity(booking.id, {
+        name: form.name,
+        estimated_value: form.estimated_value,
+        probability,
+        expected_close_date: form.expected_close_date || null,
+        description: form.description.trim(),
+      });
 
       setBookings((currentBookings) =>
         currentBookings.map((currentBooking) =>
