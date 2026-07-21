@@ -129,6 +129,28 @@ export default function LeadBookings({ leadId }) {
     }
   }, [leadId]);
 
+  useEffect(() => {
+    if (!conversionBookingId) {
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && !convertingBookingId) {
+        closeConversionForm();
+      }
+    }
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [conversionBookingId, convertingBookingId]);
+
   async function handleStatusUpdate(bookingId) {
     const selectedStatus = statusDrafts[bookingId];
 
@@ -552,20 +574,20 @@ export default function LeadBookings({ leadId }) {
                             </p>
 
                             <p className="mt-2 text-sm font-semibold text-slate-950">
-                              Ready to become an opportunity
+                              Convert completed discovery call
                             </p>
 
                             <p className="mt-1 text-xs leading-5 text-slate-600">
-                              Create a pipeline opportunity from this completed
-                              discovery call.
+                              Create a qualified opportunity and add it to the
+                              sales pipeline.
                             </p>
 
                             <button
                               type="button"
                               onClick={() => openConversionForm(booking)}
-                              className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                              className="mt-4 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2"
                             >
-                              Convert to Opportunity
+                              Create Opportunity
                             </button>
                           </div>
                         )}
@@ -589,149 +611,206 @@ export default function LeadBookings({ leadId }) {
                       />
 
                       {isConversionOpen && canConvert && (
-                        <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-                                Opportunity Conversion
-                              </p>
-                              <h3 className="mt-2 text-lg font-bold text-slate-950">
-                                Create pipeline opportunity
-                              </h3>
+                        <div
+                          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-labelledby={`opportunity-modal-title-${booking.id}`}
+                          onMouseDown={(event) => {
+                            if (
+                              event.target === event.currentTarget &&
+                              !isConverting
+                            ) {
+                              closeConversionForm();
+                            }
+                          }}
+                        >
+                          <div
+                            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl"
+                            onMouseDown={(event) => event.stopPropagation()}
+                          >
+                            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
+                                  Sales Pipeline
+                                </p>
+                                <h3
+                                  id={`opportunity-modal-title-${booking.id}`}
+                                  className="mt-1 text-xl font-bold text-slate-950"
+                                >
+                                  Create Opportunity
+                                </h3>
+                                <p className="mt-1 text-sm text-slate-500">
+                                  Convert this completed discovery call into a
+                                  tracked sales opportunity.
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={closeConversionForm}
+                                disabled={isConverting}
+                                aria-label="Close opportunity form"
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                ×
+                              </button>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={closeConversionForm}
-                              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-950"
-                            >
-                              Close
-                            </button>
-                          </div>
+                            <div className="px-5 py-6 sm:px-7">
+                              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+                                <div>
+                                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Lead
+                                  </p>
+                                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                                    {booking.lead_name || 'Current lead'}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Discovery Date
+                                  </p>
+                                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                                    {booking.formatted_scheduled_at}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Outcome
+                                  </p>
+                                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                                    {formatValue(booking.call_outcome)}
+                                  </p>
+                                </div>
+                              </div>
 
-                          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                            <label className="sm:col-span-2">
-                              <span className="text-sm font-semibold text-slate-700">
-                                Opportunity name
-                              </span>
-                              <input
-                                type="text"
-                                value={conversionForm.name}
-                                onChange={(event) =>
-                                  updateConversionField(
-                                    booking.id,
-                                    'name',
-                                    event.target.value,
-                                  )
+                              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                                <label className="sm:col-span-2">
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    Opportunity name
+                                  </span>
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={conversionForm.name}
+                                    onChange={(event) =>
+                                      updateConversionField(
+                                        booking.id,
+                                        'name',
+                                        event.target.value,
+                                      )
+                                    }
+                                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                                  />
+                                </label>
+
+                                <label>
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    Estimated value (£)
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={conversionForm.estimated_value}
+                                    onChange={(event) =>
+                                      updateConversionField(
+                                        booking.id,
+                                        'estimated_value',
+                                        event.target.value,
+                                      )
+                                    }
+                                    placeholder="10000"
+                                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                                  />
+                                </label>
+
+                                <label>
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    Probability (%)
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    value={conversionForm.probability}
+                                    onChange={(event) =>
+                                      updateConversionField(
+                                        booking.id,
+                                        'probability',
+                                        event.target.value,
+                                      )
+                                    }
+                                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                                  />
+                                </label>
+
+                                <label>
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    Expected close date
+                                  </span>
+                                  <input
+                                    type="date"
+                                    value={conversionForm.expected_close_date}
+                                    onChange={(event) =>
+                                      updateConversionField(
+                                        booking.id,
+                                        'expected_close_date',
+                                        event.target.value,
+                                      )
+                                    }
+                                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                                  />
+                                </label>
+
+                                <label className="sm:col-span-2">
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    Description
+                                  </span>
+                                  <textarea
+                                    rows="4"
+                                    value={conversionForm.description}
+                                    onChange={(event) =>
+                                      updateConversionField(
+                                        booking.id,
+                                        'description',
+                                        event.target.value,
+                                      )
+                                    }
+                                    className="mt-2 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+
+                            <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+                              <button
+                                type="button"
+                                onClick={closeConversionForm}
+                                disabled={isConverting}
+                                className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                Cancel
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleConvertToOpportunity(booking)
                                 }
-                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </label>
-
-                            <label>
-                              <span className="text-sm font-semibold text-slate-700">
-                                Estimated value (£)
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={conversionForm.estimated_value}
-                                onChange={(event) =>
-                                  updateConversionField(
-                                    booking.id,
-                                    'estimated_value',
-                                    event.target.value,
-                                  )
-                                }
-                                placeholder="10000"
-                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </label>
-
-                            <label>
-                              <span className="text-sm font-semibold text-slate-700">
-                                Probability (%)
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                max="100"
-                                value={conversionForm.probability}
-                                onChange={(event) =>
-                                  updateConversionField(
-                                    booking.id,
-                                    'probability',
-                                    event.target.value,
-                                  )
-                                }
-                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </label>
-
-                            <label>
-                              <span className="text-sm font-semibold text-slate-700">
-                                Expected close date
-                              </span>
-                              <input
-                                type="date"
-                                value={conversionForm.expected_close_date}
-                                onChange={(event) =>
-                                  updateConversionField(
-                                    booking.id,
-                                    'expected_close_date',
-                                    event.target.value,
-                                  )
-                                }
-                                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </label>
-
-                            <label className="sm:col-span-2">
-                              <span className="text-sm font-semibold text-slate-700">
-                                Description
-                              </span>
-                              <textarea
-                                rows="4"
-                                value={conversionForm.description}
-                                onChange={(event) =>
-                                  updateConversionField(
-                                    booking.id,
-                                    'description',
-                                    event.target.value,
-                                  )
-                                }
-                                className="mt-2 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                              />
-                            </label>
-                          </div>
-
-                          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                            <button
-                              type="button"
-                              onClick={closeConversionForm}
-                              disabled={isConverting}
-                              className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Cancel
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleConvertToOpportunity(booking)
-                              }
-                              disabled={isConverting}
-                              className={`rounded-xl px-5 py-3 text-sm font-semibold text-white transition ${
-                                isConverting
-                                  ? 'cursor-wait bg-indigo-400'
-                                  : 'bg-indigo-600 hover:bg-indigo-700'
-                              }`}
-                            >
-                              {isConverting
-                                ? 'Creating Opportunity...'
-                                : 'Create Opportunity'}
-                            </button>
+                                disabled={isConverting}
+                                className={`rounded-xl px-5 py-3 text-sm font-semibold text-white transition focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 ${
+                                  isConverting
+                                    ? 'cursor-wait bg-slate-500'
+                                    : 'bg-slate-950 hover:bg-slate-800'
+                                }`}
+                              >
+                                {isConverting
+                                  ? 'Creating Opportunity...'
+                                  : 'Create Opportunity'}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       )}
