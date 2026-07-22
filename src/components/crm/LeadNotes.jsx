@@ -117,7 +117,7 @@ export default function LeadNotes({ leadId, onActivityUpdated }) {
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
@@ -143,7 +143,7 @@ export default function LeadNotes({ leadId, onActivityUpdated }) {
 
       <form
         onSubmit={handleCreateNote}
-        className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+        className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:mt-6 sm:p-5"
       >
         <label htmlFor="lead-note" className="text-sm font-bold text-slate-950">
           Add a new note
@@ -160,7 +160,7 @@ export default function LeadNotes({ leadId, onActivityUpdated }) {
             setSuccessMessage('');
           }}
           placeholder="Add meeting notes, customer requirements, risks or next actions..."
-          className="mt-3 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+          className="mt-3 min-h-[140px] w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
         />
 
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
