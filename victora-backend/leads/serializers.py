@@ -1,13 +1,24 @@
 from rest_framework import serializers
-from .models import Lead, LeadNote, LeadStatusHistory
-from .models import CRMActivity
-from rest_framework import serializers
-from django.utils import timezone
-from .models import DiscoveryCall
-from .models import Opportunity
-from rest_framework import serializers
-from .models import Lead
-from rest_framework import serializers
+
+from .models import (
+    CRMActivity,
+    DiscoveryCall,
+    Lead,
+    LeadNote,
+    LeadStatusHistory,
+    Opportunity,
+)
+
+
+OPPORTUNITY_STAGE_PROBABILITIES = {
+    Opportunity.Stage.PROSPECT: 10,
+    Opportunity.Stage.QUALIFIED: 30,
+    Opportunity.Stage.PROPOSAL: 60,
+    Opportunity.Stage.NEGOTIATION: 80,
+    Opportunity.Stage.WON: 100,
+    Opportunity.Stage.LOST: 0,
+}
+
 
 class LeadSerializer(serializers.ModelSerializer):
     class Meta:
@@ -22,10 +33,8 @@ class LeadSerializer(serializers.ModelSerializer):
 
 
 class LeadNoteSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = LeadNote
-
         fields = (
             "id",
             "lead",
@@ -33,11 +42,11 @@ class LeadNoteSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-
         read_only_fields = (
             "created_at",
             "updated_at",
         )
+
 
 class LeadStatusHistorySerializer(serializers.ModelSerializer):
     changed_by_username = serializers.CharField(
@@ -57,6 +66,7 @@ class LeadStatusHistorySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
 
 class CRMActivitySerializer(serializers.ModelSerializer):
     performed_by_username = serializers.CharField(
@@ -83,6 +93,7 @@ class CRMActivitySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
 
 class DiscoveryCallSerializer(serializers.ModelSerializer):
     lead_name = serializers.CharField(
@@ -192,7 +203,8 @@ class DiscoveryCallSerializer(serializers.ModelSerializer):
             )
 
         return attrs
-    
+
+
 class OpportunitySerializer(serializers.ModelSerializer):
     lead_name = serializers.CharField(
         source="lead.name",
@@ -250,3 +262,32 @@ class OpportunitySerializer(serializers.ModelSerializer):
             )
 
         return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        requested_stage = attrs.get("stage")
+        current_stage = (
+            self.instance.stage
+            if self.instance
+            else None
+        )
+
+        stage_changed = (
+            requested_stage is not None
+            and requested_stage != current_stage
+        )
+
+        if stage_changed:
+            attrs["probability"] = (
+                OPPORTUNITY_STAGE_PROBABILITIES[requested_stage]
+            )
+        elif self.instance is None and "probability" not in attrs:
+            initial_stage = (
+                requested_stage or Opportunity.Stage.PROSPECT
+            )
+            attrs["probability"] = (
+                OPPORTUNITY_STAGE_PROBABILITIES[initial_stage]
+            )
+
+        return attrs

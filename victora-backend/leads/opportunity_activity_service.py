@@ -103,11 +103,40 @@ def log_opportunity_updated(
         else "Opportunity Updated"
     )
 
+    if stage_changed:
+        old_stage_display = dict(
+            Opportunity.Stage.choices
+        ).get(old_stage, old_stage)
+
+        description = (
+            f"Opportunity: {opportunity.name}\n"
+            f"Stage: {old_stage_display} → "
+            f"{opportunity.get_stage_display()}\n"
+            f"Probability: "
+            f"{previous_values.get('probability', 0)}% → "
+            f"{opportunity.probability}%"
+        )
+
+        additional_changes = [
+            change
+            for change in changes
+            if not change.startswith("Stage:")
+            and not change.startswith("Probability:")
+        ]
+
+        if additional_changes:
+            description += (
+                "\nOther changes:\n"
+                + "\n".join(additional_changes)
+            )
+    else:
+        description = "\n".join(changes)
+
     return create_activity(
         lead=opportunity.lead,
         activity_type=activity_type,
         title=title,
-        description="\n".join(changes),
+        description=description,
         performed_by=performed_by,
     )
 

@@ -55,6 +55,16 @@ class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
 
+
+OPPORTUNITY_STAGE_TO_LEAD_STATUS = {
+    Opportunity.Stage.PROSPECT: Lead.Status.NEW,
+    Opportunity.Stage.QUALIFIED: Lead.Status.QUALIFIED,
+    Opportunity.Stage.PROPOSAL: Lead.Status.PROPOSAL_PENDING,
+    Opportunity.Stage.NEGOTIATION: Lead.Status.PROPOSAL_SENT,
+    Opportunity.Stage.WON: Lead.Status.WON,
+    Opportunity.Stage.LOST: Lead.Status.LOST,
+}
+
 # ==========================================================
 # CRM Dashboard
 # ==========================================================
@@ -1086,6 +1096,7 @@ class OpportunityDetailView(
     ]
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def perform_update(self, serializer):
         opportunity = self.get_object()
 
@@ -1102,14 +1113,39 @@ class OpportunityDetailView(
 
         updated_opportunity = serializer.save()
 
+        performed_by = (
+            self.request.user
+            if self.request.user.is_authenticated
+            else None
+        )
+
+        stage_changed = (
+            previous_values["stage"]
+            != updated_opportunity.stage
+        )
+
+        if stage_changed:
+            target_lead_status = (
+                OPPORTUNITY_STAGE_TO_LEAD_STATUS.get(
+                    updated_opportunity.stage
+                )
+            )
+
+            if (
+                target_lead_status
+                and updated_opportunity.lead.status
+                != target_lead_status
+            ):
+                change_lead_status(
+                    lead=updated_opportunity.lead,
+                    new_status=target_lead_status,
+                    changed_by=performed_by,
+                )
+
         log_opportunity_updated(
             opportunity=updated_opportunity,
             previous_values=previous_values,
-            performed_by=(
-                self.request.user
-                if self.request.user.is_authenticated
-                else None
-            ),
+            performed_by=performed_by,
         )
 
     def perform_destroy(self, instance):

@@ -5,6 +5,7 @@ import {
   deleteOpportunity,
   getLeadOpportunities,
   updateOpportunity,
+  updateOpportunityStage,
 } from '../../services/opportunityService';
 
 const opportunityStages = [
@@ -199,22 +200,7 @@ export default function LeadOpportunities({ leadId }) {
       setError('');
       setSuccessMessage('');
 
-      const payload = {
-        lead: Number(leadId),
-        name: opportunity.name,
-        stage,
-        estimated_value: opportunity.estimated_value || '0.00',
-        probability:
-          stage === 'won'
-            ? 100
-            : stage === 'lost'
-              ? 0
-              : opportunity.probability,
-        expected_close_date: opportunity.expected_close_date || null,
-        description: opportunity.description || '',
-      };
-
-      const updated = await updateOpportunity(opportunity.id, payload);
+      const updated = await updateOpportunityStage(opportunity.id, stage);
 
       setOpportunities((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),

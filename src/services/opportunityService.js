@@ -56,6 +56,32 @@ export async function updateOpportunity(opportunityId, payload) {
   return parseResponse(response);
 }
 
+/*
+|--------------------------------------------------------------------------
+| Stage Updates
+|--------------------------------------------------------------------------
+*/
+
+export async function updateOpportunityStage(opportunityId, stage) {
+  return updateOpportunity(opportunityId, {
+    stage,
+  });
+}
+
+export async function markOpportunityWon(opportunityId) {
+  return updateOpportunityStage(opportunityId, 'won');
+}
+
+export async function markOpportunityLost(opportunityId) {
+  return updateOpportunityStage(opportunityId, 'lost');
+}
+
+/*
+|--------------------------------------------------------------------------
+| Delete
+|--------------------------------------------------------------------------
+*/
+
 export async function deleteOpportunity(opportunityId) {
   const response = await fetch(
     `${API_BASE_URL}/opportunities/${opportunityId}/`,
@@ -66,11 +92,21 @@ export async function deleteOpportunity(opportunityId) {
   );
 
   if (!response.ok) {
-    throw new Error('Unable to delete opportunity.');
+    const data = await response.json().catch(() => ({}));
+
+    throw new Error(
+      data.detail || data.message || 'Unable to delete opportunity.',
+    );
   }
 
   return true;
 }
+
+/*
+|--------------------------------------------------------------------------
+| Dashboard Forecast
+|--------------------------------------------------------------------------
+*/
 
 export async function getOpportunityForecast() {
   const response = await fetch(`${API_BASE_URL}/opportunities/forecast/`, {
