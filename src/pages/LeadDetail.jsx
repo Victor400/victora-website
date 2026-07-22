@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import ActivityTimeline from '../components/crm/ActivityTimeline';
+import LeadNotes from '../components/crm/LeadNotes';
 import LeadOpportunities from '../components/crm/LeadOpportunities';
 import LeadBookings from '../components/discovery/LeadBookings';
 import { formatDate, formatValue } from '../utils/formatters';
@@ -161,7 +162,7 @@ export default function LeadDetail() {
   }
 
   return (
-    <section className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
+    <section className="min-h-screen bg-slate-50 px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
           <a
@@ -171,7 +172,7 @@ export default function LeadDetail() {
             ← Back to CRM Dashboard
           </a>
 
-          <div className="mt-5 rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:mt-5 sm:rounded-[2rem] sm:p-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <span className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-xs font-medium text-cyan-700">
@@ -212,8 +213,8 @@ export default function LeadDetail() {
           </div>
         </div>
 
-        <div className="mb-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-          <div className="flex min-w-max gap-2">
+        <div className="mb-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-w-max snap-x snap-mandatory gap-2 px-1">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
 
@@ -411,34 +412,7 @@ export default function LeadDetail() {
         )}
 
         {activeTab === 'notes' && (
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
-                Lead Notes
-              </p>
-
-              <h2 className="mt-2 text-xl font-bold text-slate-950">
-                Notes workspace
-              </h2>
-
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                This tab is ready for the lead notes feature. The next step is
-                connecting it to the existing CRM notes API so notes can be
-                created, listed and added to the activity timeline.
-              </p>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-              <p className="text-sm font-semibold text-slate-700">
-                No lead notes loaded yet
-              </p>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Notes functionality will be connected in the next implementation
-                step.
-              </p>
-            </div>
-          </div>
+          <LeadNotes leadId={leadId} onActivityUpdated={fetchActivities} />
         )}
 
         {activeTab === 'system' && (

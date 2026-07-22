@@ -236,6 +236,8 @@ def lead_detail(request, lead_id):
 
 
 @api_view(["GET", "POST"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def lead_notes(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -299,6 +301,8 @@ def lead_notes(request, lead_id):
 
 
 @api_view(["PUT"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_note(request, note_id):
     try:
         note = LeadNote.objects.get(id=note_id)
