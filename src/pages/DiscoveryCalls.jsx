@@ -439,7 +439,7 @@ export default function DiscoveryCalls() {
           </button>
 
           <a
-            href="/book-discovery-call"
+            href="/crm/book-discovery-call"
             className="inline-flex items-center justify-center rounded-xl bg-cyan-400 px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition hover:bg-cyan-300"
           >
             Schedule Discovery Call
@@ -549,7 +549,7 @@ export default function DiscoveryCalls() {
           </p>
 
           <a
-            href="/book-discovery-call"
+            href="/crm/book-discovery-call"
             className="mt-6 inline-flex rounded-xl bg-cyan-400 px-5 py-3 text-sm font-black text-slate-950 transition hover:bg-cyan-300"
           >
             Schedule Discovery Call

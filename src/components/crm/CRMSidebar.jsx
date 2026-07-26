@@ -119,7 +119,7 @@ export default function CRMSidebar({ isOpen, setIsOpen }) {
 
         <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 p-4">
           <a
-            href="/book-discovery-call"
+            href="/crm/book-discovery-call"
             className="flex items-center justify-center rounded-xl bg-cyan-400 px-4 py-3 text-center text-sm font-bold text-slate-950 transition hover:bg-cyan-300"
           >
             Book Discovery Call

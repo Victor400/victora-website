@@ -82,17 +82,13 @@ function App() {
   }
 
   // Public discovery booking
-  if (path === '/book-discovery-call') {
+  if (path === '/crm/book-discovery-call') {
     return (
-      <>
-        <Header />
-
-        <main className="pt-[82px] sm:pt-[92px] lg:pt-[104px]">
+      <ProtectedRoute>
+        <CRMLayout>
           <DiscoveryBookingPage />
-        </main>
-
-        <Footer />
-      </>
+        </CRMLayout>
+      </ProtectedRoute>
     );
   }
 

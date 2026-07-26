@@ -670,7 +670,7 @@ export default function CRM() {
               </a>
 
               <a
-                href="/book-discovery-call"
+                href="/crm/book-discovery-call"
                 className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 Schedule Call
