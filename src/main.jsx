@@ -91,6 +91,10 @@ function App() {
       </ProtectedRoute>
     );
   }
+  // Public booking page
+  if (path === '/book-discovery-call') {
+    return <DiscoveryBookingPage />;
+  }
 
   if (path === '/privacy-policy') {
     return (

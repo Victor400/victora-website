@@ -26,22 +26,22 @@ export default function QuickActions() {
 
   const actions = [
     {
-      label: 'New Lead',
-      description: 'Open the Technology Review form on the public website.',
-      icon: '+',
-      onClick: goToTechnologyReview,
-    },
-    {
-      label: 'Book Discovery',
-      description: 'Schedule a discovery call for a prospect.',
+      label: 'Book Discovery Call',
+      description: 'Schedule a new client discovery meeting.',
+      href: '/crm/book-discovery-call',
       icon: '☎',
-      onClick: goToDiscoveryBooking,
     },
     {
-      label: 'View Opportunities',
-      description: 'Review the latest sales opportunities.',
-      icon: '£',
-      onClick: goToOpportunities,
+      label: 'View Discovery Calls',
+      description: 'Manage scheduled and completed discovery calls.',
+      href: '/crm/discovery',
+      icon: '◷',
+    },
+    {
+      label: 'View Pipeline',
+      description: 'Manage active sales opportunities.',
+      href: '/crm/pipeline',
+      icon: '⇄',
     },
   ];
 

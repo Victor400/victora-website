@@ -11,10 +11,6 @@ const DISCOVERY_STATUSES = [
     label: 'Scheduled',
   },
   {
-    value: 'confirmed',
-    label: 'Confirmed',
-  },
-  {
     value: 'completed',
     label: 'Completed',
   },
@@ -30,7 +26,6 @@ const DISCOVERY_STATUSES = [
 
 const statusStyles = {
   scheduled: 'border-blue-200 bg-blue-50 text-blue-700',
-  confirmed: 'border-cyan-200 bg-cyan-50 text-cyan-700',
   completed: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   cancelled: 'border-rose-200 bg-rose-50 text-rose-700',
   no_show: 'border-amber-200 bg-amber-50 text-amber-700',
@@ -378,8 +373,8 @@ export default function DiscoveryCalls() {
   const metrics = useMemo(() => {
     return {
       total: bookings.length,
-      scheduled: bookings.filter((booking) =>
-        ['scheduled', 'confirmed'].includes(getBookingStatus(booking)),
+      scheduled: bookings.filter(
+        (booking) => getBookingStatus(booking) === 'scheduled',
       ).length,
       completed: bookings.filter(
         (booking) => getBookingStatus(booking) === 'completed',
