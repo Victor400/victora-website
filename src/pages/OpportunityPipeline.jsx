@@ -63,13 +63,11 @@ function normaliseCollection(data) {
 }
 
 function formatCurrency(value) {
-  const numericValue = Number(value || 0);
-
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency: 'GBP',
     maximumFractionDigits: 0,
-  }).format(numericValue);
+  }).format(Number(value || 0));
 }
 
 function formatDate(value) {
@@ -113,48 +111,59 @@ function OpportunityCard({
 }) {
   const isMoving = movingOpportunityId === opportunity.id;
 
+  const leadName =
+    opportunity.lead_name ||
+    opportunity.lead?.name ||
+    opportunity.lead?.full_name ||
+    `Lead #${opportunity.lead?.id || opportunity.lead}`;
+
+  const leadId = opportunity.lead?.id || opportunity.lead;
+
   return (
     <article
       draggable={!isMoving}
       onDragStart={(event) => onDragStart(event, opportunity)}
       onDragEnd={onDragEnd}
-      className={`cursor-grab rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${
+      className={`min-w-0 cursor-grab rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${
         isMoving ? 'opacity-50' : ''
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate font-bold text-slate-900">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3
+            className="truncate font-bold text-slate-900"
+            title={opportunity.name}
+          >
             {opportunity.name}
           </h3>
 
-          <p className="mt-1 truncate text-sm text-slate-500">
-            {opportunity.lead_name || `Lead #${opportunity.lead}`}
+          <p className="mt-1 truncate text-sm text-slate-500" title={leadName}>
+            {leadName}
           </p>
         </div>
 
-        <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">
+        <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">
           {opportunity.probability}%
         </span>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             Deal value
           </p>
 
-          <p className="mt-1 font-bold text-slate-900">
+          <p className="mt-1 truncate font-bold text-slate-900">
             {formatCurrency(opportunity.estimated_value)}
           </p>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             Forecast
           </p>
 
-          <p className="mt-1 font-bold text-slate-900">
+          <p className="mt-1 truncate font-bold text-slate-900">
             {formatCurrency(getForecastValue(opportunity))}
           </p>
         </div>
@@ -168,19 +177,25 @@ function OpportunityCard({
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <a
-          href={`/crm/leads/${opportunity.lead}`}
-          className="text-sm font-bold text-cyan-700 transition hover:text-cyan-900"
-        >
-          Open lead
-        </a>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {leadId ? (
+          <a
+            href={`/crm/leads/${leadId}`}
+            className="text-sm font-bold text-cyan-700 transition hover:text-cyan-900"
+          >
+            Open lead
+          </a>
+        ) : (
+          <span className="text-sm font-semibold text-slate-400">
+            No linked lead
+          </span>
+        )}
 
         <select
           value={opportunity.stage}
           disabled={isMoving}
           onChange={(event) => onStageChange(opportunity, event.target.value)}
-          className="max-w-36 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-semibold text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           aria-label={`Change stage for ${opportunity.name}`}
         >
           {PIPELINE_STAGES.map((stage) => (
@@ -196,11 +211,15 @@ function OpportunityCard({
 
 export default function OpportunityPipeline() {
   const [opportunities, setOpportunities] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
   const [movingOpportunityId, setMovingOpportunityId] = useState(null);
+
   const [draggedOpportunityId, setDraggedOpportunityId] = useState(null);
+
   const [dragOverStage, setDragOverStage] = useState('');
 
   useEffect(() => {
@@ -239,17 +258,19 @@ export default function OpportunityPipeline() {
   }, [opportunities]);
 
   const metrics = useMemo(() => {
-    const totalPipeline = opportunities
-      .filter((opportunity) => !['won', 'lost'].includes(opportunity.stage))
-      .reduce(
-        (total, opportunity) =>
-          total + Number(opportunity.estimated_value || 0),
-        0,
-      );
+    const openOpportunities = opportunities.filter(
+      (opportunity) => !['won', 'lost'].includes(opportunity.stage),
+    );
 
-    const forecastRevenue = opportunities
-      .filter((opportunity) => !['won', 'lost'].includes(opportunity.stage))
-      .reduce((total, opportunity) => total + getForecastValue(opportunity), 0);
+    const totalPipeline = openOpportunities.reduce(
+      (total, opportunity) => total + Number(opportunity.estimated_value || 0),
+      0,
+    );
+
+    const forecastRevenue = openOpportunities.reduce(
+      (total, opportunity) => total + getForecastValue(opportunity),
+      0,
+    );
 
     const wonRevenue = opportunities
       .filter((opportunity) => opportunity.stage === 'won')
@@ -259,20 +280,18 @@ export default function OpportunityPipeline() {
         0,
       );
 
-    const openCount = opportunities.filter(
-      (opportunity) => !['won', 'lost'].includes(opportunity.stage),
-    ).length;
-
     return {
+      openCount: openOpportunities.length,
       totalPipeline,
       forecastRevenue,
       wonRevenue,
-      openCount,
     };
   }, [opportunities]);
 
   async function moveOpportunity(opportunity, newStage) {
     if (!opportunity || opportunity.stage === newStage) {
+      setDraggedOpportunityId(null);
+      setDragOverStage('');
       return;
     }
 
@@ -331,6 +350,7 @@ export default function OpportunityPipeline() {
     setDraggedOpportunityId(opportunity.id);
 
     event.dataTransfer.effectAllowed = 'move';
+
     event.dataTransfer.setData('text/plain', String(opportunity.id));
   }
 
@@ -343,7 +363,16 @@ export default function OpportunityPipeline() {
     event.preventDefault();
 
     event.dataTransfer.dropEffect = 'move';
+
     setDragOverStage(stage);
+  }
+
+  function handleDragLeave(event) {
+    if (event.currentTarget.contains(event.relatedTarget)) {
+      return;
+    }
+
+    setDragOverStage('');
   }
 
   function handleDrop(event, stage) {
@@ -360,7 +389,7 @@ export default function OpportunityPipeline() {
 
   if (loading) {
     return (
-      <section className="p-6 lg:p-8">
+      <section className="min-w-0 p-4 sm:p-6 lg:p-8">
         <div className="flex min-h-96 items-center justify-center rounded-3xl border border-slate-200 bg-white">
           <div className="text-center">
             <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-cyan-500" />
@@ -375,9 +404,9 @@ export default function OpportunityPipeline() {
   }
 
   return (
-    <section className="min-w-0 p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div>
+    <section className="min-w-0 max-w-full overflow-hidden p-4 sm:p-6 lg:p-8">
+      <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-cyan-700">
             Sales management
           </p>
@@ -395,7 +424,7 @@ export default function OpportunityPipeline() {
         <button
           type="button"
           onClick={loadOpportunities}
-          className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50"
+          className="inline-flex w-full shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 sm:w-auto"
         >
           Refresh pipeline
         </button>
@@ -419,39 +448,39 @@ export default function OpportunityPipeline() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mt-8 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">
             Open opportunities
           </p>
 
-          <p className="mt-2 text-3xl font-black text-slate-950">
+          <p className="mt-2 break-words text-3xl font-black text-slate-950">
             {metrics.openCount}
           </p>
         </article>
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">Open pipeline</p>
 
-          <p className="mt-2 text-3xl font-black text-slate-950">
+          <p className="mt-2 break-words text-3xl font-black text-slate-950">
             {formatCurrency(metrics.totalPipeline)}
           </p>
         </article>
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">
             Forecast revenue
           </p>
 
-          <p className="mt-2 text-3xl font-black text-slate-950">
+          <p className="mt-2 break-words text-3xl font-black text-slate-950">
             {formatCurrency(metrics.forecastRevenue)}
           </p>
         </article>
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-slate-500">Won revenue</p>
 
-          <p className="mt-2 text-3xl font-black text-emerald-700">
+          <p className="mt-2 break-words text-3xl font-black text-emerald-700">
             {formatCurrency(metrics.wonRevenue)}
           </p>
         </article>
@@ -469,8 +498,8 @@ export default function OpportunityPipeline() {
           </p>
         </div>
       ) : (
-        <div className="mt-8 overflow-x-auto pb-4">
-          <div className="grid min-w-[1720px] grid-cols-6 gap-4">
+        <div className="mt-8 min-w-0 max-w-full">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             {PIPELINE_STAGES.map((stage) => {
               const stageOpportunities = opportunitiesByStage[stage.value];
 
@@ -486,26 +515,26 @@ export default function OpportunityPipeline() {
                 <section
                   key={stage.value}
                   onDragOver={(event) => handleDragOver(event, stage.value)}
-                  onDragLeave={() => setDragOverStage('')}
+                  onDragLeave={handleDragLeave}
                   onDrop={(event) => handleDrop(event, stage.value)}
-                  className={`min-h-[560px] rounded-3xl border-t-4 bg-slate-100/80 p-3 transition ${stage.borderClass} ${
+                  className={`min-w-0 rounded-3xl border-t-4 bg-slate-100/80 p-3 transition ${stage.borderClass} ${
                     isDragTarget ? 'ring-4 ring-cyan-200' : ''
                   }`}
                 >
-                  <header className="rounded-2xl bg-white p-4 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
+                  <header className="min-w-0 rounded-2xl bg-white p-4 shadow-sm">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${stage.badgeClass}`}
+                        className={`truncate rounded-full px-3 py-1 text-xs font-bold ${stage.badgeClass}`}
                       >
                         {stage.label}
                       </span>
 
-                      <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-slate-100 px-2 text-xs font-black text-slate-700">
+                      <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 px-2 text-xs font-black text-slate-700">
                         {stageOpportunities.length}
                       </span>
                     </div>
 
-                    <p className="mt-3 text-lg font-black text-slate-950">
+                    <p className="mt-3 break-words text-lg font-black text-slate-950">
                       {formatCurrency(stageValue)}
                     </p>
 
@@ -516,7 +545,7 @@ export default function OpportunityPipeline() {
 
                   <div className="mt-3 space-y-3">
                     {stageOpportunities.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center text-sm font-semibold text-slate-400">
+                      <div className="flex min-h-28 items-center justify-center rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm font-semibold text-slate-400">
                         Drop opportunities here
                       </div>
                     ) : (
