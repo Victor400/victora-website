@@ -20,6 +20,11 @@ const navigationItems = [
     icon: '£',
   },
   {
+    label: 'Pipeline',
+    href: '/crm/pipeline',
+    icon: '⇄',
+  },
+  {
     label: 'Reports',
     href: '/crm#reports',
     icon: '▥',
@@ -31,14 +36,18 @@ function isActivePath(href) {
     return false;
   }
 
+  const currentPath = window.location.pathname;
+  const currentHash = window.location.hash;
+
   if (href === '/crm') {
-    return window.location.pathname === '/crm';
+    return currentPath === '/crm' && !currentHash;
   }
 
-  return (
-    window.location.pathname === '/crm' &&
-    window.location.hash === href.replace('/crm', '')
-  );
+  if (href.startsWith('/crm#')) {
+    return currentPath === '/crm' && currentHash === href.replace('/crm', '');
+  }
+
+  return currentPath === href;
 }
 
 export default function CRMSidebar({ isOpen, setIsOpen }) {
@@ -102,7 +111,7 @@ export default function CRMSidebar({ isOpen, setIsOpen }) {
                   {item.icon}
                 </span>
 
-                {item.label}
+                <span>{item.label}</span>
               </a>
             );
           })}

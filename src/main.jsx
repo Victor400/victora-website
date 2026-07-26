@@ -24,7 +24,7 @@ import CRM from './pages/CRM';
 import LeadDetail from './pages/LeadDetail';
 import Login from './pages/Login';
 import DiscoveryBookingPage from './pages/DiscoveryBookingPage';
-
+import OpportunityPipeline from './pages/OpportunityPipeline';
 import './style.css';
 
 function App() {
@@ -36,11 +36,23 @@ function App() {
   }
 
   // Protected Lead Detail
+  // Protected Lead Detail
   if (path.startsWith('/crm/leads/')) {
     return (
       <ProtectedRoute>
         <CRMLayout>
           <LeadDetail />
+        </CRMLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  // Protected Opportunity Pipeline
+  if (path === '/crm/pipeline') {
+    return (
+      <ProtectedRoute>
+        <CRMLayout>
+          <OpportunityPipeline />
         </CRMLayout>
       </ProtectedRoute>
     );

@@ -16,6 +16,20 @@ async function parseResponse(response) {
   return data;
 }
 
+/*
+|--------------------------------------------------------------------------
+| Retrieve Opportunities
+|--------------------------------------------------------------------------
+*/
+
+export async function getOpportunities() {
+  const response = await fetch(`${API_BASE_URL}/opportunities/`, {
+    credentials: 'include',
+  });
+
+  return parseResponse(response);
+}
+
 export async function getLeadOpportunities(leadId) {
   const response = await fetch(
     `${API_BASE_URL}/opportunities/?lead=${leadId}`,
@@ -26,6 +40,12 @@ export async function getLeadOpportunities(leadId) {
 
   return parseResponse(response);
 }
+
+/*
+|--------------------------------------------------------------------------
+| Create and Update
+|--------------------------------------------------------------------------
+*/
 
 export async function createOpportunity(payload) {
   const response = await fetch(`${API_BASE_URL}/opportunities/`, {
