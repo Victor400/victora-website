@@ -24,19 +24,20 @@ import CRM from './pages/CRM';
 import LeadDetail from './pages/LeadDetail';
 import Login from './pages/Login';
 import DiscoveryBookingPage from './pages/DiscoveryBookingPage';
+import DiscoveryCalls from './pages/DiscoveryCalls';
 import OpportunityPipeline from './pages/OpportunityPipeline';
+
 import './style.css';
 
 function App() {
   const path = window.location.pathname;
 
-  // Login Page
+  // Login
   if (path === '/login') {
     return <Login />;
   }
 
-  // Protected Lead Detail
-  // Protected Lead Detail
+  // Lead detail
   if (path.startsWith('/crm/leads/')) {
     return (
       <ProtectedRoute>
@@ -47,7 +48,18 @@ function App() {
     );
   }
 
-  // Protected Opportunity Pipeline
+  // Discovery workspace
+  if (path === '/crm/discovery') {
+    return (
+      <ProtectedRoute>
+        <CRMLayout>
+          <DiscoveryCalls />
+        </CRMLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  // Opportunity pipeline
   if (path === '/crm/pipeline') {
     return (
       <ProtectedRoute>
@@ -58,7 +70,7 @@ function App() {
     );
   }
 
-  // Protected CRM Dashboard
+  // CRM dashboard
   if (path === '/crm') {
     return (
       <ProtectedRoute>
@@ -69,7 +81,7 @@ function App() {
     );
   }
 
-  // Discovery Call Booking Page
+  // Public discovery booking
   if (path === '/book-discovery-call') {
     return (
       <>
@@ -84,7 +96,6 @@ function App() {
     );
   }
 
-  // Privacy Policy
   if (path === '/privacy-policy') {
     return (
       <>
@@ -99,7 +110,6 @@ function App() {
     );
   }
 
-  // Terms of Use
   if (path === '/terms-of-use') {
     return (
       <>
@@ -114,7 +124,6 @@ function App() {
     );
   }
 
-  // Cookie Policy
   if (path === '/cookie-policy') {
     return (
       <>
@@ -129,7 +138,6 @@ function App() {
     );
   }
 
-  // Public Website
   return (
     <>
       <div id="top" />

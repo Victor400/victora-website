@@ -116,6 +116,12 @@ async function parseResponse(response, fallbackMessage) {
   return data;
 }
 
+/*
+|--------------------------------------------------------------------------
+| Discovery availability
+|--------------------------------------------------------------------------
+*/
+
 export async function getDiscoveryCallAvailability() {
   const response = await fetch(API_ENDPOINTS.availability, {
     method: 'GET',
@@ -127,17 +133,22 @@ export async function getDiscoveryCallAvailability() {
   return parseResponse(response, 'Unable to load discovery-call availability.');
 }
 
-export async function createDiscoveryCall(payload) {
+/*
+|--------------------------------------------------------------------------
+| Retrieve discovery calls
+|--------------------------------------------------------------------------
+*/
+
+export async function getDiscoveryCalls() {
   const response = await fetch(API_ENDPOINTS.discoveryCalls, {
-    method: 'POST',
-    headers: createJsonHeaders({
-      includeCsrf: Boolean(getCsrfToken()),
-    }),
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+    },
     credentials: 'include',
-    body: JSON.stringify(payload),
   });
 
-  return parseResponse(response, 'Unable to create discovery booking.');
+  return parseResponse(response, 'Unable to load discovery calls.');
 }
 
 export async function getLeadDiscoveryCalls(leadId) {
@@ -158,6 +169,31 @@ export async function getLeadDiscoveryCalls(leadId) {
 
   return parseResponse(response, 'Unable to load lead discovery calls.');
 }
+
+/*
+|--------------------------------------------------------------------------
+| Create discovery call
+|--------------------------------------------------------------------------
+*/
+
+export async function createDiscoveryCall(payload) {
+  const response = await fetch(API_ENDPOINTS.discoveryCalls, {
+    method: 'POST',
+    headers: createJsonHeaders({
+      includeCsrf: Boolean(getCsrfToken()),
+    }),
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  });
+
+  return parseResponse(response, 'Unable to create discovery booking.');
+}
+
+/*
+|--------------------------------------------------------------------------
+| Update discovery call
+|--------------------------------------------------------------------------
+*/
 
 export async function updateDiscoveryCallStatus(bookingId, bookingStatus) {
   if (!bookingId) {
@@ -225,6 +261,12 @@ export async function updateDiscoveryCallManagement(bookingId, payload) {
     'Unable to update discovery-call management details.',
   );
 }
+
+/*
+|--------------------------------------------------------------------------
+| Opportunity conversion
+|--------------------------------------------------------------------------
+*/
 
 export async function convertDiscoveryCallToOpportunity(bookingId, payload) {
   if (!bookingId) {

@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import QuickActions from '../components/crm/QuickActions';
 import RecentActivity from '../components/crm/RecentActivity';
 import RecentOpportunities from '../components/crm/RecentOpportunities';
-import UpcomingDiscoveryCalls from '../components/crm/UpcomingDiscoveryCalls';
 import { getOpportunityForecast } from '../services/opportunityService';
 import { API_ENDPOINTS } from '../utils/constants';
 import { formatValue } from '../utils/formatters';
@@ -618,7 +617,66 @@ export default function CRM() {
         </div>
 
         <div className="mt-8 grid gap-6 xl:grid-cols-2">
-          <UpcomingDiscoveryCalls bookings={upcomingDiscoveryCalls} />
+          <section className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-sm backdrop-blur-xl">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
+                  Discovery Calls
+                </p>
+
+                <h2 className="mt-2 text-xl font-bold text-slate-950">
+                  Upcoming Discovery Activity
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  Review upcoming meetings or open the dedicated discovery
+                  workspace to manage all calls.
+                </p>
+              </div>
+
+              <span className="flex h-12 min-w-12 items-center justify-center rounded-2xl bg-cyan-50 px-3 text-lg font-black text-cyan-700">
+                {upcomingDiscoveryCalls.length}
+              </span>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Upcoming
+                </p>
+
+                <p className="mt-2 text-2xl font-black text-slate-950">
+                  {upcomingDiscoveryCalls.length}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Today
+                </p>
+
+                <p className="mt-2 text-2xl font-black text-slate-950">
+                  {summary.discovery_calls_today ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <a
+                href="/crm/discovery"
+                className="inline-flex flex-1 items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
+              >
+                View All Discovery Calls
+              </a>
+
+              <a
+                href="/book-discovery-call"
+                className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+              >
+                Schedule Call
+              </a>
+            </div>
+          </section>
 
           <RecentOpportunities opportunities={recentOpportunities} />
         </div>
