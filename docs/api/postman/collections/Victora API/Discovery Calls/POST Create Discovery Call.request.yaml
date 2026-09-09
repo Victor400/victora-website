@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/discovery-calls/"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "lead": {{leadId}},
+      "scheduled_at": "2026-07-15T10:00:00Z",
+      "duration_minutes": 30,
+      "meeting_type": "google_meet",
+      "status": "scheduled",
+      "notes": "Initial discovery meeting",
+      "meeting_link": "",
+      "timezone": "Europe/London"
+    }
+order: 3000

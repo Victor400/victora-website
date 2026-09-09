@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/crm/leads/{{leadId}}/activity/"
+method: GET
+order: 4000

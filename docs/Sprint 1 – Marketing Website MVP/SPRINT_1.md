@@ -38,6 +38,7 @@ Deliver Version 1.0.0 of the Victora Technology marketing website with a profess
 
 ## Sprint Progress
 
+```
 Completed Stories: 10 / 11
 
 ✅ US0 Navigation Header
@@ -50,6 +51,7 @@ Completed Stories: 10 / 11
 ✅ US5 How We Work
 ✅ US6 Audit Request Form
 ✅ US7 Footer
+```
 
 ## ➡️ Current Focus: US8 – Website QA & Release Readiness
 

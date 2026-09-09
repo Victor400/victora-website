@@ -192,7 +192,7 @@ Additional consultation and enquiry CTAs can link directly to:
 
 ## Mobile
 
-![US6 Mobile](../screenshots/us6-audit-form-mobile.png)
+![US6 Mobile](../screenshots/us6-audit-mobile.png)
 
 ---
 

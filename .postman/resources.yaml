@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 52e0187d-3baf-41c3-8840-c37b6b22261c
+
+localResources:
+  environments:
+    - ../docs/api/postman/environments/Local Development.environment.yaml

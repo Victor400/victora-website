@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.contrib.auth.models import User
 
 class Lead(models.Model):
     class Service(models.TextChoices):
@@ -63,10 +63,9 @@ class Lead(models.Model):
     class Status(models.TextChoices):
         NEW = "new", "New"
         QUALIFIED = "qualified", "Qualified"
-        DISCOVERY_SCHEDULED = (
-            "discovery_scheduled",
-            "Discovery Scheduled",
-        )
+        DISCOVERY_SCHEDULED = "discovery_scheduled", "Discovery Scheduled"
+        FOLLOW_UP = "follow_up", "Follow-up"
+        PROPOSAL_PENDING = "proposal_pending", "Proposal Pending"
         PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
         WON = "won", "Won"
         LOST = "lost", "Lost"
@@ -315,3 +314,284 @@ class EmailActivity(models.Model):
             f"{self.lead.email} - "
             f"{self.activity_type}"
         )
+
+class LeadStatusHistory(models.Model):
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="status_history",
+    )
+
+    old_status = models.CharField(
+        max_length=50,
+    )
+
+    new_status = models.CharField(
+        max_length=50,
+    )
+
+    changed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return (
+            f"{self.lead.name}: "
+            f"{self.old_status} → {self.new_status}"
+        )
+class CRMActivity(models.Model):
+
+    class ActivityType(models.TextChoices):
+        LEAD_CREATED = "lead_created", "Lead Created"
+        NOTE_ADDED = "note_added", "Note Added"
+        EMAIL_SENT = "email_sent", "Email Sent"
+        STATUS_CHANGED = "status_changed", "Status Changed"
+
+        DISCOVERY_CALL = "discovery_call", "Discovery Call"
+
+        OPPORTUNITY_CREATED = (
+            "opportunity_created",
+            "Opportunity Created",
+        )
+
+        OPPORTUNITY_UPDATED = (
+            "opportunity_updated",
+            "Opportunity Updated",
+        )
+
+        OPPORTUNITY_STAGE_CHANGED = (
+            "opportunity_stage_changed",
+            "Opportunity Stage Changed",
+        )
+
+        OPPORTUNITY_DELETED = (
+            "opportunity_deleted",
+            "Opportunity Deleted",
+        )
+
+        PROPOSAL_SENT = "proposal_sent", "Proposal Sent"
+        PROPOSAL_VIEWED = "proposal_viewed", "Proposal Viewed"
+        TASK_CREATED = "task_created", "Task Created"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="activities",
+    )
+
+    activity_type = models.CharField(
+        max_length=50,
+        choices=ActivityType.choices,
+    )
+
+    title = models.CharField(
+        max_length=150,
+    )
+
+    description = models.TextField(
+        blank=True,
+    )
+
+    performed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "CRM Activity"
+        verbose_name_plural = "CRM Activities"
+
+    def __str__(self):
+        return f"{self.lead.email} - {self.title}"
+
+class DiscoveryCall(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "No Show"
+
+    class MeetingType(models.TextChoices):
+        PHONE = "phone", "Phone"
+        GOOGLE_MEET = "google_meet", "Google Meet"
+        MICROSOFT_TEAMS = "microsoft_teams", "Microsoft Teams"
+        ZOOM = "zoom", "Zoom"
+
+    class CallOutcome(models.TextChoices):
+        QUALIFIED = "qualified", "Qualified"
+        NOT_QUALIFIED = "not_qualified", "Not Qualified"
+        NEEDS_PROPOSAL = "needs_proposal", "Needs Proposal"
+        FOLLOW_UP = "follow_up", "Follow Up"
+        NO_SHOW = "no_show", "No Show"
+
+    class NextStage(models.TextChoices):
+        NONE = "none", "None"
+        SEND_PROPOSAL = "send_proposal", "Send Proposal"
+        FOLLOW_UP = "follow_up", "Follow Up"
+        NURTURE = "nurture", "Nurture"
+        CLOSE_LOST = "close_lost", "Close Lost"
+        CONVERT_TO_OPPORTUNITY = (
+            "convert_to_opportunity",
+            "Convert to Opportunity",
+        )
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="discovery_calls",
+    )
+
+    scheduled_at = models.DateTimeField()
+
+    duration_minutes = models.PositiveIntegerField(default=30)
+
+    meeting_type = models.CharField(
+        max_length=30,
+        choices=MeetingType.choices,
+        default=MeetingType.PHONE,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+
+    notes = models.TextField(blank=True)
+
+    call_outcome = models.CharField(
+        max_length=30,
+        choices=CallOutcome.choices,
+        blank=True,
+        default="",
+    )
+
+    summary = models.TextField(blank=True)
+
+    follow_up_required = models.BooleanField(default=False)
+
+    follow_up_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    follow_up_notes = models.TextField(blank=True)
+
+    next_stage = models.CharField(
+        max_length=40,
+        choices=NextStage.choices,
+        default=NextStage.NONE,
+    )
+
+    converted_to_opportunity = models.BooleanField(
+        default=False,
+    )
+
+    opportunity = models.ForeignKey(
+        "Opportunity",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_discovery_calls",
+    )
+
+    meeting_link = models.URLField(blank=True)
+
+    timezone = models.CharField(
+        max_length=64,
+        default="Europe/London",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["scheduled_at"]
+        verbose_name = "Discovery Call"
+        verbose_name_plural = "Discovery Calls"
+
+    def __str__(self):
+        return f"{self.lead.name} - {self.scheduled_at:%d %b %Y %H:%M}"
+    
+class Opportunity(models.Model):
+    class Stage(models.TextChoices):
+        PROSPECT = "prospect", "Prospect"
+        QUALIFIED = "qualified", "Qualified"
+        PROPOSAL = "proposal", "Proposal"
+        NEGOTIATION = "negotiation", "Negotiation"
+        WON = "won", "Won"
+        LOST = "lost", "Lost"
+
+    lead = models.ForeignKey(
+        Lead,
+        on_delete=models.CASCADE,
+        related_name="opportunities",
+    )
+
+    name = models.CharField(
+        max_length=150,
+    )
+
+    stage = models.CharField(
+        max_length=30,
+        choices=Stage.choices,
+        default=Stage.PROSPECT,
+    )
+
+    estimated_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+
+    probability = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="Probability of closing, from 0 to 100.",
+    )
+
+    expected_close_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    description = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Opportunity"
+        verbose_name_plural = "Opportunities"
+
+    @property
+    def forecast_value(self):
+        return self.estimated_value * self.probability / 100
+
+    def __str__(self):
+        return f"{self.name} - {self.lead.name}"

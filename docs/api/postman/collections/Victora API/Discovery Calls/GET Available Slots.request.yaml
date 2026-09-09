@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/discovery-calls/availability/"
+method: GET
+order: 2000
