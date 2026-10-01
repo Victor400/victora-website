@@ -8,7 +8,7 @@ export default function CRMLayout({ children }) {
 
   async function handleLogout() {
     try {
-      await fetch('http://localhost:8000/api/auth/logout/', {
+      await fetch('http://127.0.0.1:8000/api/auth/logout/', {
         method: 'POST',
         credentials: 'include',
       });

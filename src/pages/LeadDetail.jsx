@@ -6,7 +6,7 @@ import LeadOpportunities from '../components/crm/LeadOpportunities';
 import LeadBookings from '../components/discovery/LeadBookings';
 import { formatDate, formatValue } from '../utils/formatters';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = 'http://127.0.0.1:8000';
 
 const leadStatuses = [
   { value: 'new', label: 'New' },

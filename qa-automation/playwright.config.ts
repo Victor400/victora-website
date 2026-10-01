@@ -1,8 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import dotenv from 'dotenv';
+import path from 'path';
+dotenv.config();
 
-const ci = Boolean(
-  (globalThis as { process?: { env?: { CI?: string } } }).process?.env?.CI,
-);
+dotenv.config({
+  path: path.resolve(__dirname, '.env'),
+});
+
+const ci = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: './tests',
@@ -25,17 +30,23 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+      },
     },
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+      },
     },
 
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: {
+        ...devices['Desktop Safari'],
+      },
     },
   ],
 
