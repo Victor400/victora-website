@@ -1,0 +1,44 @@
+import { APIRequestContext } from '@playwright/test';
+
+export const API_BASE_URL =
+  process.env.API_BASE_URL || 'http://127.0.0.1:8000/api';
+
+export function createApiClient(request: APIRequestContext) {
+  return {
+    async createLead(payload: Record<string, unknown>) {
+      return request.post(`${API_BASE_URL}/leads/`, {
+        data: payload,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+      });
+    },
+
+    async getDiscoveryCalls() {
+      return request.get(`${API_BASE_URL}/discovery-calls/`, {
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    },
+
+    async getDiscoveryCallAvailability() {
+      return request.get(`${API_BASE_URL}/discovery-calls/availability/`, {
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    },
+
+    async createDiscoveryCall(payload: Record<string, unknown>) {
+      return request.post(`${API_BASE_URL}/discovery-calls/`, {
+        data: payload,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+      });
+    },
+  };
+}
