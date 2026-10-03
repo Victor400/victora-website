@@ -1,5 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import { env } from 'node:process';
 
 import { LoginPage } from '../../pages/LoginPage';
 import { DashboardPage } from '../../pages/DashboardPage';
@@ -17,8 +16,8 @@ function requireCrmCredentials(): {
   username: string;
   password: string;
 } {
-  const username = env.CRM_USERNAME;
-  const password = env.CRM_PASSWORD;
+  const username = globalThis.process.env.CRM_USERNAME;
+  const password = globalThis.process.env.CRM_PASSWORD;
 
   if (!username || !password) {
     throw new Error(
