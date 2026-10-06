@@ -1,49 +1,18 @@
-import { test, expect, type Page } from '@playwright/test';
-import { env } from 'node:process';
+import { test, expect } from '@playwright/test';
 
 import { DashboardPage } from '../../../pages/DashboardPage';
-
-function requireCrmCredentials(): { username: string; password: string } {
-  const username = env.CRM_USERNAME;
-  const password = env.CRM_PASSWORD;
-
-  if (!username || !password) {
-    throw new Error(
-      'CRM_USERNAME and CRM_PASSWORD environment variables are required to run CRM tests.',
-    );
-  }
-
-  return { username, password };
-}
-
-async function loginToCrm(page: Page) {
-  const { username, password } = requireCrmCredentials();
-
-  await page.goto('/login');
-
-  await expect(page.getByRole('heading', { name: 'CRM Login' })).toBeVisible();
-
-  await page.getByPlaceholder('Username').fill(username);
-  await page.getByPlaceholder('Password').fill(password);
-
-  await page.getByRole('button', { name: 'Login' }).click();
-
-  await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
-
-  await expect(
-    page.getByRole('heading', { name: 'CRM Dashboard' }),
-  ).toBeVisible();
-}
 
 test.describe('CRM Lead Score', () => {
   test('user can view a lead score in the pipeline and lead details', async ({
     page,
   }) => {
     // ---------------------------------------------------------
-    // STEP 1 — LOGIN
+    // STEP 1 — ACCESS CRM
     // ---------------------------------------------------------
+    // Authentication is provided by auth.setup.ts through
+    // playwright/.auth/crm.json.
 
-    await loginToCrm(page);
+    await page.goto('/crm');
 
     const dashboard = new DashboardPage(page);
 
@@ -74,7 +43,6 @@ test.describe('CRM Lead Score', () => {
     ).trim();
 
     const scoreCell = firstLead.locator('td').nth(3);
-
     const scoreCellText = (await scoreCell.innerText()).trim();
 
     const leadScoreMatch = scoreCellText.match(/\b\d+\b/);
@@ -111,11 +79,17 @@ test.describe('CRM Lead Score', () => {
     // ---------------------------------------------------------
 
     await expect(
-      page.getByRole('heading', { name: 'Lead Intelligence', exact: true }),
+      page.getByRole('heading', {
+        name: 'Lead Intelligence',
+        exact: true,
+      }),
     ).toBeVisible();
 
     const leadIntelligence = page
-      .getByRole('heading', { name: 'Lead Intelligence', exact: true })
+      .getByRole('heading', {
+        name: 'Lead Intelligence',
+        exact: true,
+      })
       .locator('..');
 
     await expect(leadIntelligence).toContainText('Lead Score');

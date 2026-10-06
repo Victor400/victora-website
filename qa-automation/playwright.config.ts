@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
+
 dotenv.config();
 
 dotenv.config({
@@ -29,31 +30,35 @@ export default defineConfig({
 
   projects: [
     {
+      name: 'setup',
+      testMatch: /.*\.setup\.ts/,
+    },
+
+    {
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/crm.json',
       },
+      dependencies: ['setup'],
     },
 
     {
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
+        storageState: 'playwright/.auth/crm.json',
       },
+      dependencies: ['setup'],
     },
 
     {
       name: 'webkit',
       use: {
         ...devices['Desktop Safari'],
+        storageState: 'playwright/.auth/crm.json',
       },
+      dependencies: ['setup'],
     },
   ],
-
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    cwd: '..',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !ci,
-  },
 });
