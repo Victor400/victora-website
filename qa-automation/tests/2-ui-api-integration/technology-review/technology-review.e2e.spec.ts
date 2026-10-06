@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { TechnologyReviewPage } from '../../../pages/TechnologyReviewPage';
+import { createApiClient } from '../../../api/apiClient';
 
 const API_ENDPOINT = '**/api/leads/';
 
@@ -189,5 +190,107 @@ test.describe('Technology Review form', () => {
     );
 
     await expect(technologyReviewPage.submitButton).toBeEnabled();
+  });
+
+  test('UI submission creates a lead that can be independently verified through the API', async ({
+    page,
+    request,
+  }) => {
+    const timestamp = Date.now();
+
+    const leadData = {
+      name: `US5.6 Integration Lead ${timestamp}`,
+      email: `us5-6-${timestamp}@example.com`,
+      company: `US5.6 Integration Company ${timestamp}`,
+      website: 'https://us5-6.example.com',
+      service: 'qa',
+      system_type: 'web_app',
+      company_size: '11_50',
+      system_maturity: 'growing',
+      timeline: '1_3_months',
+      budget: '5_10k',
+      challenge:
+        'US5.6 UI to API integration validation for customer lead data persistence.',
+    };
+
+    const technologyReviewPage = new TechnologyReviewPage(page);
+    const api = createApiClient(request);
+
+    await technologyReviewPage.goto();
+
+    await technologyReviewPage.nameInput.fill(leadData.name);
+    await technologyReviewPage.emailInput.fill(leadData.email);
+    await technologyReviewPage.companyInput.fill(leadData.company);
+    await technologyReviewPage.websiteInput.fill(leadData.website);
+
+    await technologyReviewPage.serviceSelect.selectOption(leadData.service);
+    await technologyReviewPage.systemTypeSelect.selectOption(
+      leadData.system_type,
+    );
+    await technologyReviewPage.companySizeSelect.selectOption(
+      leadData.company_size,
+    );
+    await technologyReviewPage.systemMaturitySelect.selectOption(
+      leadData.system_maturity,
+    );
+    await technologyReviewPage.timelineSelect.selectOption(leadData.timeline);
+    await technologyReviewPage.budgetSelect.selectOption(leadData.budget);
+
+    await technologyReviewPage.challengeInput.fill(leadData.challenge);
+
+    const leadCreationResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/leads/') &&
+        response.request().method() === 'POST',
+    );
+
+    await technologyReviewPage.submit();
+
+    const leadCreationResponse = await leadCreationResponsePromise;
+
+    expect(leadCreationResponse.ok()).toBeTruthy();
+
+    const creationBody = await leadCreationResponse.json();
+
+    expect(creationBody).toHaveProperty('success', true);
+    expect(creationBody).toHaveProperty('created', true);
+    expect(creationBody.lead).toHaveProperty('id');
+
+    const leadId = creationBody.lead.id;
+
+    expect(creationBody.lead).toMatchObject({
+      name: leadData.name,
+      email: leadData.email,
+      company: leadData.company,
+    });
+
+    await technologyReviewPage.expectSuccessfulSubmission();
+
+    const leadDetailResponse = await api.getLeadDetail(leadId);
+
+    expect(leadDetailResponse.status()).toBe(200);
+
+    const leadDetailBody = await leadDetailResponse.json();
+
+    expect(leadDetailBody).toHaveProperty('success', true);
+    expect(leadDetailBody).toHaveProperty('lead');
+
+    expect(leadDetailBody.lead).toMatchObject({
+      id: leadId,
+      name: leadData.name,
+      email: leadData.email,
+      company: leadData.company,
+      website: leadData.website,
+      service: leadData.service,
+      system_type: leadData.system_type,
+      company_size: leadData.company_size,
+      system_maturity: leadData.system_maturity,
+      timeline: leadData.timeline,
+      budget: leadData.budget,
+      challenge: leadData.challenge,
+    });
+
+    expect(leadDetailBody.lead.status).toBeTruthy();
+    expect(leadDetailBody.lead.lead_score).toEqual(expect.any(Number));
   });
 });

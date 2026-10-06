@@ -15,6 +15,14 @@ export function createApiClient(request: APIRequestContext) {
       });
     },
 
+    async getLeadDetail(leadId: number | string) {
+      return request.get(`${API_BASE_URL}/crm/leads/${leadId}/`, {
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    },
+
     async getDiscoveryCalls() {
       return request.get(`${API_BASE_URL}/discovery-calls/`, {
         headers: {
