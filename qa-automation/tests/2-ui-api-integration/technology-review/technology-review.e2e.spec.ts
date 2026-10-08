@@ -234,9 +234,21 @@ test.describe('Technology Review form', () => {
 
     const leadCreationResponse = await leadCreationResponsePromise;
 
-    expect(leadCreationResponse.ok()).toBeTruthy();
+    console.log('LEAD CREATION STATUS:', leadCreationResponse.status());
+    console.log(
+      'LEAD CREATION STATUS TEXT:',
+      leadCreationResponse.statusText(),
+    );
+    console.log('LEAD CREATION URL:', leadCreationResponse.url());
 
     const creationBody = await leadCreationResponse.json();
+
+    console.log(
+      'LEAD CREATION RESPONSE BODY:',
+      JSON.stringify(creationBody, null, 2),
+    );
+
+    expect(leadCreationResponse.ok()).toBeTruthy();
 
     expect(creationBody).toHaveProperty('success', true);
     expect(creationBody).toHaveProperty('created', true);
