@@ -351,6 +351,8 @@ def update_note(request, note_id):
 
 
 class LeadCreateView(APIView):
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
     def post(self, request):
         try:
             validate_lead_submission(request.data)
