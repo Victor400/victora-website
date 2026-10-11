@@ -9,7 +9,8 @@ from rest_framework.decorators import (
     authentication_classes,
     permission_classes,
 )
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .discovery_booking_service import create_discovery_booking
@@ -584,24 +585,38 @@ def lead_activity_timeline(request, lead_id):
 # ==========================================================
 
 
-class DiscoveryCallListCreateView(
-    generics.ListCreateAPIView
-):
+class DiscoveryCallListCreateView(generics.ListCreateAPIView):
     queryset = DiscoveryCall.objects.select_related(
         "lead",
         "opportunity",
     ).all()
 
     serializer_class = DiscoveryCallSerializer
+    authentication_classes = [SessionAuthentication]
+
+    def get_permissions(self):
+        """Allow public booking submissions but protect CRM listing."""
+        if self.request.method == "POST":
+            permission_classes = [AllowAny]
+        else:
+            permission_classes = [IsAuthenticated]
+
+        return [permission() for permission in permission_classes]
 
     def perform_create(self, serializer):
         validated_data = serializer.validated_data
 
         supplied_lead = validated_data.get("lead")
+
+        if supplied_lead and not self.request.user.is_authenticated:
+            raise PermissionDenied(
+                "Authentication is required to book against an existing CRM lead."
+            )
+
         name = validated_data.pop("name", "")
         email = validated_data.pop("email", "")
         company = validated_data.pop("company", "")
-       # Reserved for future Lead.phone field
+        # Reserved for a future Lead.phone field.
         validated_data.pop("phone", None)
 
         if supplied_lead:
@@ -628,19 +643,14 @@ class DiscoveryCallListCreateView(
                 lead_data
             )
 
-        booking = serializer.save(
-            lead=lead,
-        )
+        booking = serializer.save(lead=lead)
 
         if lead.status != Lead.Status.DISCOVERY_SCHEDULED:
             old_status = lead.status
 
             lead.status = Lead.Status.DISCOVERY_SCHEDULED
             lead.save(
-                update_fields=[
-                    "status",
-                    "updated_at",
-                ]
+                update_fields=["status", "updated_at"]
             )
 
             LeadStatusHistory.objects.create(
@@ -676,8 +686,7 @@ class DiscoveryCallListCreateView(
             activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
             title="Discovery Call Booked",
             description=(
-                "Discovery call scheduled for "
-                f"{booking.scheduled_at}."
+                f"Discovery call scheduled for {booking.scheduled_at}."
             ),
             performed_by=(
                 self.request.user
@@ -734,7 +743,6 @@ class DiscoveryCallListCreateView(
                 recipient=lead.email,
                 status=EmailLog.Status.FAILED,
             )
-
 
 class AvailabilityView(APIView):
     def get(self, request):

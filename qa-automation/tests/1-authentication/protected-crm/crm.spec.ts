@@ -91,16 +91,30 @@ const statusLabels: Record<string, string> = {
 // ============================================================
 
 test.describe('CRM Authentication', () => {
-  test('unauthenticated user is redirected to login', async ({ page }) => {
-    await page.goto('/crm');
+  test('unauthenticated user is redirected to login', async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: 'http://127.0.0.1:5173',
+      storageState: {
+        cookies: [],
+        origins: [],
+      },
+    });
 
-    await expect(page).toHaveURL(/\/login$/);
+    try {
+      const page = await context.newPage();
 
-    await expect(
-      page.getByRole('heading', {
-        name: /login/i,
-      }),
-    ).toBeVisible();
+      await page.goto('/crm');
+
+      await expect(page).toHaveURL(/\/login$/);
+
+      await expect(
+        page.getByRole('heading', {
+          name: /login/i,
+        }),
+      ).toBeVisible();
+    } finally {
+      await context.close();
+    }
   });
 
   test('valid CRM login opens the dashboard', async ({ page }) => {

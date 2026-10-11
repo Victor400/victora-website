@@ -1,22 +1,46 @@
 import { test, expect } from '@playwright/test';
-
-import { createApiClient } from '../../../api/apiClient';
+import { API_BASE_URL, createApiClient } from '../../../api/apiClient';
 
 test.describe('Discovery Call Negative API', () => {
   test('unexpected payload returns structured API error', async ({
-    request,
+    playwright,
   }) => {
-    const api = createApiClient(request);
-
-    const response = await api.createDiscoveryCall({
-      unexpected_field: 'invalid',
+    const anonymousRequest = await playwright.request.newContext({
+      baseURL: API_BASE_URL,
+      storageState: { cookies: [], origins: [] },
     });
 
-    expect(response.status()).toBe(400);
+    try {
+      const api = createApiClient(anonymousRequest);
 
-    const body = await response.json();
+      const response = await api.createDiscoveryCall({
+        unexpected_field: 'invalid',
+      });
 
-    expect(typeof body).toBe('object');
-    expect(body).not.toBeNull();
+      expect(response.status()).toBe(400);
+
+      const body = await response.json();
+      expect(body).not.toBeNull();
+      expect(typeof body).toBe('object');
+    } finally {
+      await anonymousRequest.dispose();
+    }
+  });
+
+  test('anonymous user cannot list discovery calls', async ({ playwright }) => {
+    const anonymousRequest = await playwright.request.newContext({
+      baseURL: API_BASE_URL,
+      storageState: { cookies: [], origins: [] },
+    });
+
+    try {
+      const response = await anonymousRequest.get('/api/discovery-calls/', {
+        headers: { Accept: 'application/json' },
+      });
+
+      expect([401, 403]).toContain(response.status());
+    } finally {
+      await anonymousRequest.dispose();
+    }
   });
 });
