@@ -32,28 +32,12 @@ function requireCrmCredentials(): {
     password,
   };
 }
-
 async function login(page: Page) {
   const { username, password } = requireCrmCredentials();
+  const loginPage = new LoginPage(page);
 
-  await page.goto('/login');
-
-  await expect(page).toHaveURL(/\/login$/);
-
-  const usernameInput = page.getByPlaceholder('Username');
-  const passwordInput = page.getByPlaceholder('Password');
-
-  await expect(usernameInput).toBeVisible();
-  await expect(passwordInput).toBeVisible();
-
-  await usernameInput.fill(username);
-  await passwordInput.fill(password);
-
-  await page
-    .getByRole('button', {
-      name: 'Login',
-    })
-    .click();
+  await loginPage.goto();
+  await loginPage.login(username, password);
 
   await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
 
