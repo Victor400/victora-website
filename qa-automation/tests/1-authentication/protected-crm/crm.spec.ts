@@ -1,6 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import { env } from 'node:process';
-
+import { createApiClient } from '../../../api/apiClient';
+import { validLeadPayload } from '../../../api/testData';
 import { LoginPage } from '../../../pages/LoginPage';
 import { DashboardPage } from '../../../pages/DashboardPage';
 import { DiscoveryCallsPage } from '../../../pages/DiscoveryCallsPage';
@@ -677,62 +678,50 @@ test.describe('CRM Lead Workflow', () => {
   // Verify lead status persists after reload
   // ----------------------------------------------------------
 
-  test('updated lead status persists after reload', async ({ page }) => {
-    // 1. Login.
+  test('updated lead status persists after reload', async ({
+    page,
+    request,
+  }) => {
+    // 1. Create a dedicated test lead through the existing API helper.
+    const api = createApiClient(request);
+
+    const payload = {
+      ...validLeadPayload(),
+      name: `Playwright Persistence Test ${Date.now()}`,
+      company: 'Victora Playwright Test Ltd',
+      challenge: 'Verify CRM lead status persists after reload',
+    };
+
+    const createResponse = await api.createLead(payload);
+
+    expect(
+      createResponse.status(),
+      'The API should create a dedicated test lead successfully',
+    ).toBe(201);
+
+    const createData = await createResponse.json();
+
+    expect(createData.lead?.id).toBeTruthy();
+
+    const leadId = String(createData.lead.id);
+
+    console.log('PERSISTENCE TEST CREATED LEAD ID:', leadId);
+
+    // 2. Log in and open the newly created lead.
     await login(page);
-
-    // 2. Find a lead link on dashboard.
-    const leadLink = page.locator('a[href*="/crm/leads/"]').first();
-
-    await expect(leadLink).toBeVisible({
-      timeout: 10000,
-    });
-
-    const href = await leadLink.getAttribute('href');
-
-    if (!href) {
-      throw new Error('Could not find lead link href.');
-    }
-
-    // 3. Extract lead ID.
-    const leadIdMatch = href.match(/\/crm\/leads\/(\d+)/);
-
-    if (!leadIdMatch) {
-      throw new Error(`Could not extract lead ID from href: ${href}`);
-    }
-
-    const leadId = leadIdMatch[1];
-
-    console.log('PERSISTENCE TEST LEAD ID:', leadId);
-
-    // 4. Navigate to lead detail page.
     await page.goto(`/crm/leads/${leadId}`);
 
     await expect(
-      page
-        .getByText('Lead Details', {
-          exact: false,
-        })
-        .first(),
-    ).toBeVisible({
-      timeout: 10000,
-    });
+      page.getByText('Lead Details', { exact: false }).first(),
+    ).toBeVisible({ timeout: 10000 });
 
-    // 5. Open Activity.
-    await page
-      .getByRole('button', {
-        name: 'Activity',
-      })
-      .click();
+    // 3. Open Activity and locate the status dropdown.
+    await page.getByRole('button', { name: 'Activity' }).click();
 
-    // 6. Find lead status dropdown.
     let statusSelect = getLeadStatusSelect(page);
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-    await expect(statusSelect).toBeVisible({
-      timeout: 10000,
-    });
-
-    // 7. Determine next status.
+    // 4. Select a status different from the current status.
     const currentStatus = await statusSelect.inputValue();
 
     console.log('PERSISTENCE TEST CURRENT STATUS:', currentStatus);
@@ -742,24 +731,18 @@ test.describe('CRM Lead Workflow', () => {
 
     console.log('PERSISTENCE TEST NEXT STATUS:', nextStatus);
 
-    // 8. Select new status.
     await statusSelect.selectOption(nextStatus);
-
     await expect(statusSelect).toHaveValue(nextStatus);
 
-    // 9. Register API response listener.
+    // 5. Wait for the status update API request.
     const statusResponsePromise = page.waitForResponse(
       (response) =>
         response.url() === `${API_BASE_URL}/api/crm/leads/${leadId}/status/` &&
         response.request().method() === 'PUT',
     );
 
-    // 10. Save status.
-    await page
-      .getByRole('button', {
-        name: 'Update Status',
-      })
-      .click();
+    // 6. Save the new status.
+    await page.getByRole('button', { name: 'Update Status' }).click();
 
     const statusResponse = await statusResponsePromise;
 
@@ -774,37 +757,21 @@ test.describe('CRM Lead Workflow', () => {
     const updateData = JSON.parse(responseText);
 
     expect(updateData.success).toBeTruthy();
-
     expect(updateData.lead.status).toBe(nextStatus);
 
-    // 11. Reload lead page.
+    // 7. Reload the page and reopen Activity.
     await page.reload();
 
     await expect(
-      page
-        .getByText('Lead Details', {
-          exact: false,
-        })
-        .first(),
-    ).toBeVisible({
-      timeout: 10000,
-    });
+      page.getByText('Lead Details', { exact: false }).first(),
+    ).toBeVisible({ timeout: 10000 });
 
-    // Reload resets the selected tab.
-    await page
-      .getByRole('button', {
-        name: 'Activity',
-      })
-      .click();
+    await page.getByRole('button', { name: 'Activity' }).click();
 
-    // Reacquire locator after reload.
     statusSelect = getLeadStatusSelect(page);
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-    await expect(statusSelect).toBeVisible({
-      timeout: 10000,
-    });
-
-    // 12. Confirm status survived reload.
+    // 8. Verify the saved status persisted after reload.
     await expect(statusSelect).toHaveValue(nextStatus);
 
     console.log('PERSISTENCE CHECK PASSED:', nextStatus);
