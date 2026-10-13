@@ -27,11 +27,13 @@ function requireCrmCredentials(): {
     );
   }
 
-  return {
-    username,
-    password,
-  };
+  return { username, password };
 }
+
+/**
+ * Performs an explicit login.
+ * Keep this helper for tests that specifically verify authentication.
+ */
 async function login(page: Page) {
   const { username, password } = requireCrmCredentials();
   const loginPage = new LoginPage(page);
@@ -40,16 +42,25 @@ async function login(page: Page) {
   await loginPage.login(username, password);
 
   await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
-
   await expect(
-    page.getByRole('heading', {
-      name: 'CRM Dashboard',
-    }),
+    page.getByRole('heading', { name: 'CRM Dashboard' }),
   ).toBeVisible();
 }
 
-// Find the lead status dropdown while excluding
-// the separate Activity Filter.
+/**
+ * Uses the authenticated storageState supplied by the Playwright project.
+ * Navigates to the CRM dashboard without submitting the login form again.
+ */
+async function openAuthenticatedDashboard(page: Page) {
+  await page.goto('/crm');
+
+  await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
+  await expect(
+    page.getByRole('heading', { name: 'CRM Dashboard' }),
+  ).toBeVisible();
+}
+
+// Find the lead status dropdown while excluding the Activity Filter.
 function getLeadStatusSelect(page: Page) {
   return page
     .locator('select:not([aria-label="Filter activities"])')
@@ -91,12 +102,7 @@ test.describe('CRM Authentication', () => {
       await page.goto('/crm');
 
       await expect(page).toHaveURL(/\/login$/);
-
-      await expect(
-        page.getByRole('heading', {
-          name: /login/i,
-        }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: /login/i })).toBeVisible();
     } finally {
       await context.close();
     }
@@ -106,9 +112,7 @@ test.describe('CRM Authentication', () => {
     await login(page);
 
     await expect(
-      page.getByRole('button', {
-        name: /Refresh Dashboard/i,
-      }),
+      page.getByRole('button', { name: /Refresh Dashboard/i }),
     ).toBeVisible();
   });
 
@@ -116,9 +120,7 @@ test.describe('CRM Authentication', () => {
     const loginPage = new LoginPage(page);
 
     await loginPage.goto();
-
     await loginPage.loginWithInvalidCredentials();
-
     await loginPage.expectLoginError();
 
     await expect(page).toHaveURL(/\/login$/);
@@ -126,21 +128,15 @@ test.describe('CRM Authentication', () => {
 
   test('CRM session survives page reload', async ({ page }) => {
     await login(page);
-
     await page.reload();
 
     await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'CRM Dashboard',
-      }),
+      page.getByRole('heading', { name: 'CRM Dashboard' }),
     ).toBeVisible();
 
     await expect(
-      page.getByRole('button', {
-        name: /Refresh Dashboard/i,
-      }),
+      page.getByRole('button', { name: /Refresh Dashboard/i }),
     ).toBeVisible();
   });
 });
@@ -151,12 +147,11 @@ test.describe('CRM Authentication', () => {
 
 test.describe('CRM Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
+    await openAuthenticatedDashboard(page);
   });
 
   test('dashboard loads successfully', async ({ page }) => {
     const dashboard = new DashboardPage(page);
-
     await dashboard.expectLoaded();
   });
 
@@ -181,7 +176,7 @@ test.describe('CRM Dashboard', () => {
 
 test.describe('CRM Discovery Calls', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
+    await openAuthenticatedDashboard(page);
   });
 
   test('discovery calls page loads successfully', async ({ page }) => {
@@ -204,11 +199,9 @@ test.describe('CRM Discovery Calls', () => {
     await discoveryCalls.goto();
 
     const count = await discoveryCalls.getCallCount();
-
     test.skip(count === 0, 'No discovery calls are available to update');
 
     const currentStatus = await discoveryCalls.getFirstCallStatus();
-
     const nextStatus =
       currentStatus === 'scheduled' ? 'completed' : 'scheduled';
 
@@ -224,7 +217,7 @@ test.describe('CRM Discovery Calls', () => {
 
 test.describe('CRM Sales Pipeline', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
+    await openAuthenticatedDashboard(page);
   });
 
   test('sales pipeline page loads successfully', async ({ page }) => {
@@ -240,11 +233,9 @@ test.describe('CRM Sales Pipeline', () => {
     await pipeline.goto();
 
     const count = await pipeline.getOpportunityCount();
-
     test.skip(count === 0, 'No opportunities are available in the pipeline');
 
     const options = await pipeline.getFirstOpportunityStageOptions();
-
     expect(options.length).toBeGreaterThan(0);
   });
 
@@ -254,13 +245,10 @@ test.describe('CRM Sales Pipeline', () => {
     await pipeline.goto();
 
     const count = await pipeline.getOpportunityCount();
-
     test.skip(count === 0, 'No opportunities are available to update');
 
     const currentStage = await pipeline.getFirstOpportunityStage();
-
     const options = await pipeline.getFirstOpportunityStageOptions();
-
     const nextStage = options.find((option) => option.value !== currentStage);
 
     test.skip(!nextStage, 'No alternative pipeline stage is available');
@@ -277,7 +265,7 @@ test.describe('CRM Sales Pipeline', () => {
 
 test.describe('CRM Opportunities', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
+    await openAuthenticatedDashboard(page);
   });
 
   test('opportunities are displayed', async ({ page }) => {
@@ -293,7 +281,6 @@ test.describe('CRM Opportunities', () => {
     await opportunities.goto();
 
     const count = await opportunities.getOpportunityCount();
-
     test.skip(count === 0, 'No opportunities are available to open');
 
     await opportunities.openFirstOpportunity();
@@ -308,22 +295,18 @@ test.describe('CRM Opportunities', () => {
 
 test.describe('CRM Critical Navigation', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
+    await openAuthenticatedDashboard(page);
   });
 
   test('Dashboard navigates to Discovery Calls', async ({ page }) => {
     const dashboard = new DashboardPage(page);
 
     await dashboard.expectLoaded();
-
     await dashboard.openDiscoveryCalls();
 
     await expect(page).toHaveURL(/\/crm\/discovery/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'Discovery Calls',
-      }),
+      page.getByRole('heading', { name: 'Discovery Calls' }),
     ).toBeVisible();
   });
 
@@ -331,87 +314,55 @@ test.describe('CRM Critical Navigation', () => {
     const dashboard = new DashboardPage(page);
 
     await dashboard.expectLoaded();
-
     await dashboard.openPipeline();
 
     await expect(page).toHaveURL(/\/crm\/pipeline/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'Opportunity Pipeline',
-      }),
+      page.getByRole('heading', { name: 'Opportunity Pipeline' }),
     ).toBeVisible();
   });
 
   test('sidebar navigates to Dashboard', async ({ page }) => {
     const sidebar = page.locator('aside');
 
-    await sidebar
-      .getByRole('link', {
-        name: /Dashboard/i,
-      })
-      .click();
+    await sidebar.getByRole('link', { name: /Dashboard/i }).click();
 
     await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'CRM Dashboard',
-      }),
+      page.getByRole('heading', { name: 'CRM Dashboard' }),
     ).toBeVisible();
   });
 
   test('sidebar navigates to Discovery Calls', async ({ page }) => {
     const sidebar = page.locator('aside');
 
-    await sidebar
-      .getByRole('link', {
-        name: /Discovery Calls/i,
-      })
-      .click();
+    await sidebar.getByRole('link', { name: /Discovery Calls/i }).click();
 
     await expect(page).toHaveURL(/\/crm\/discovery/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'Discovery Calls',
-      }),
+      page.getByRole('heading', { name: 'Discovery Calls' }),
     ).toBeVisible();
   });
 
   test('sidebar navigates to Opportunities', async ({ page }) => {
     const sidebar = page.locator('aside');
 
-    await sidebar
-      .getByRole('link', {
-        name: /Opportunities/i,
-      })
-      .click();
+    await sidebar.getByRole('link', { name: /Opportunities/i }).click();
 
     await expect(page).toHaveURL(/\/crm#opportunities/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'Recent Opportunities',
-      }),
+      page.getByRole('heading', { name: 'Recent Opportunities' }),
     ).toBeVisible();
   });
 
   test('sidebar navigates to Pipeline', async ({ page }) => {
     const sidebar = page.locator('aside');
 
-    await sidebar
-      .getByRole('link', {
-        name: /Pipeline/i,
-      })
-      .click();
+    await sidebar.getByRole('link', { name: /Pipeline/i }).click();
 
     await expect(page).toHaveURL(/\/crm\/pipeline/);
-
     await expect(
-      page.getByRole('heading', {
-        name: 'Opportunity Pipeline',
-      }),
+      page.getByRole('heading', { name: 'Opportunity Pipeline' }),
     ).toBeVisible();
   });
 });
@@ -431,7 +382,6 @@ test.describe('CRM Lead Workflow', () => {
     const leadRows = page.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
-
     await leadRows.first().click();
 
     await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
@@ -451,14 +401,12 @@ test.describe('CRM Lead Workflow', () => {
     const leadRows = page.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
-
     await leadRows.first().click();
 
     await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
 
     // 3. Extract the lead ID.
     const leadUrl = page.url();
-
     const leadIdMatch = leadUrl.match(/\/crm\/leads\/([^/]+)$/);
 
     expect(leadIdMatch).not.toBeNull();
@@ -466,39 +414,28 @@ test.describe('CRM Lead Workflow', () => {
     const leadId = leadIdMatch![1];
 
     console.log('CURRENT LEAD ID:', leadId);
-
     console.log('CURRENT PAGE:', page.url());
 
     // 4. Open Activity.
-    await page
-      .getByRole('button', {
-        name: 'Activity',
-      })
-      .click();
+    await page.getByRole('button', { name: 'Activity' }).click();
 
     // 5. Find the actual lead-status dropdown.
     const statusSelect = getLeadStatusSelect(page);
 
-    await expect(statusSelect).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
     // 6. Determine current and next status.
     const currentStatus = await statusSelect.inputValue();
-
     const nextStatus =
       currentStatus === 'qualified' ? 'follow_up' : 'qualified';
 
     const currentStatusLabel = statusLabels[currentStatus];
-
     const nextStatusLabel = statusLabels[nextStatus];
 
     expect(currentStatusLabel).toBeDefined();
-
     expect(nextStatusLabel).toBeDefined();
 
     console.log('CURRENT STATUS:', currentStatus, currentStatusLabel);
-
     console.log('NEXT STATUS:', nextStatus, nextStatusLabel);
 
     // 7. Authentication diagnostics.
@@ -521,7 +458,6 @@ test.describe('CRM Lead Workflow', () => {
     const meResponse = await page.request.get(`${API_BASE_URL}/api/auth/me/`);
 
     console.log('AUTH ME STATUS:', meResponse.status());
-
     console.log('AUTH ME RESPONSE:', await meResponse.text());
 
     expect(meResponse.ok()).toBeTruthy();
@@ -530,7 +466,6 @@ test.describe('CRM Lead Workflow', () => {
 
     // 8. Select next status.
     await statusSelect.selectOption(nextStatus);
-
     await expect(statusSelect).toHaveValue(nextStatus);
 
     // 9. Locate Update Status button.
@@ -562,9 +497,7 @@ test.describe('CRM Lead Workflow', () => {
     const statusResponse = await statusResponsePromise;
 
     console.log('STATUS UPDATE API URL:', statusResponse.url());
-
     console.log('STATUS UPDATE API METHOD:', statusResponse.request().method());
-
     console.log('STATUS UPDATE API STATUS:', statusResponse.status());
 
     const statusResponseText = await statusResponse.text();
@@ -576,14 +509,12 @@ test.describe('CRM Lead Workflow', () => {
     const updatedLead = JSON.parse(statusResponseText);
 
     expect(updatedLead.success).toBeTruthy();
-
     expect(updatedLead.lead.status).toBe(nextStatus);
 
     // 13. Verify refreshed status history.
     const statusHistoryResponse = await statusHistoryResponsePromise;
 
     console.log('STATUS HISTORY API URL:', statusHistoryResponse.url());
-
     console.log('STATUS HISTORY API STATUS:', statusHistoryResponse.status());
 
     const statusHistoryText = await statusHistoryResponse.text();
@@ -618,7 +549,6 @@ test.describe('CRM Lead Workflow', () => {
     const history = statusHistoryData.history ?? [];
 
     console.log('STATUS HISTORY ITEM COUNT:', history.length);
-
     console.log('STATUS HISTORY DATA:', JSON.stringify(history, null, 2));
 
     // 15. Confirm expected transition exists.
@@ -643,14 +573,10 @@ test.describe('CRM Lead Workflow', () => {
 
     const historyEntry = page
       .locator('p')
-      .filter({
-        hasText: expectedHistoryPattern,
-      })
+      .filter({ hasText: expectedHistoryPattern })
       .first();
 
-    await expect(historyEntry).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(historyEntry).toBeVisible({ timeout: 10000 });
 
     console.log(
       'STATUS HISTORY UI ENTRY FOUND:',
@@ -691,8 +617,7 @@ test.describe('CRM Lead Workflow', () => {
 
     console.log('PERSISTENCE TEST CREATED LEAD ID:', leadId);
 
-    // 2. Log in and open the newly created lead.
-    await login(page);
+    // 2. Reuse the authenticated storageState and open the new lead.
     await page.goto(`/crm/leads/${leadId}`);
 
     await expect(
@@ -703,6 +628,7 @@ test.describe('CRM Lead Workflow', () => {
     await page.getByRole('button', { name: 'Activity' }).click();
 
     let statusSelect = getLeadStatusSelect(page);
+
     await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
     // 4. Select a status different from the current status.
@@ -753,6 +679,7 @@ test.describe('CRM Lead Workflow', () => {
     await page.getByRole('button', { name: 'Activity' }).click();
 
     statusSelect = getLeadStatusSelect(page);
+
     await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
     // 8. Verify the saved status persisted after reload.
