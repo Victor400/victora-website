@@ -307,7 +307,10 @@ test.describe('CRM Critical Navigation', () => {
 
     await expect(page).toHaveURL(/\/crm\/discovery/);
     await expect(
-      page.getByRole('heading', { name: 'Discovery Calls' }),
+      page.getByRole('heading', {
+        name: 'Discovery Calls',
+        exact: true,
+      }),
     ).toBeVisible();
   });
 

@@ -6,6 +6,7 @@ export class DiscoveryCallsPage {
   get heading() {
     return this.page.getByRole('heading', {
       name: 'Discovery Calls',
+      exact: true,
     });
   }
 
