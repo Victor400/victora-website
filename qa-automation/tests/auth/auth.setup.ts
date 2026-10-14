@@ -1,5 +1,7 @@
 import { test as setup, expect } from '@playwright/test';
 import { env } from 'node:process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { LoginPage } from '../../pages/LoginPage';
 
@@ -37,6 +39,8 @@ setup('authenticate CRM user', async ({ page }) => {
       name: 'CRM Dashboard',
     }),
   ).toBeVisible();
+
+  fs.mkdirSync(path.dirname(authFile), { recursive: true });
 
   await page.context().storageState({
     path: authFile,
