@@ -49,7 +49,6 @@ async function login(page: Page) {
 
 /**
  * Uses the authenticated storageState supplied by the Playwright project.
- * Navigates to the CRM dashboard without submitting the login form again.
  */
 async function openAuthenticatedDashboard(page: Page) {
   await page.goto('/crm');
@@ -60,7 +59,24 @@ async function openAuthenticatedDashboard(page: Page) {
   ).toBeVisible();
 }
 
-// Find the lead status dropdown while excluding the Activity Filter.
+/**
+ * Temporary diagnostics for investigating lead-detail rendering.
+ * Captures the current URL, document title, and visible body text.
+ */
+async function logLeadPageDiagnostics(page: Page, stage: string) {
+  console.log(`--- LEAD PAGE DIAGNOSTICS: ${stage} ---`);
+  console.log('PERSISTENCE PAGE URL:', page.url());
+  console.log('PERSISTENCE PAGE TITLE:', await page.title());
+
+  const bodyText = await page.locator('body').innerText();
+
+  console.log('PERSISTENCE PAGE BODY:', bodyText.slice(0, 3000));
+  console.log(`--- END LEAD PAGE DIAGNOSTICS: ${stage} ---`);
+}
+
+/**
+ * Locates the lead-status dropdown while excluding the Activity Filter.
+ */
 function getLeadStatusSelect(page: Page) {
   return page
     .locator('select:not([aria-label="Filter activities"])')
@@ -377,13 +393,16 @@ test.describe('CRM Lead Workflow', () => {
   // ----------------------------------------------------------
 
   test('user can open the first lead', async ({ page }) => {
+    // 1. Log in and verify that the CRM dashboard opens.
     await login(page);
 
+    // 2. Locate and open the first available lead.
     const leadRows = page.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
 
+    // 3. Verify that the browser navigated to a lead-detail route.
     await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
   });
 
@@ -394,18 +413,18 @@ test.describe('CRM Lead Workflow', () => {
   test('user can update lead status and see status history', async ({
     page,
   }) => {
-    // 1. Login.
+    // 1. Log in and verify the CRM dashboard.
     await login(page);
 
-    // 2. Open the first lead.
+    // 2. Open the first available lead.
     const leadRows = page.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
 
+    // 3. Verify the lead URL and extract its ID.
     await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
 
-    // 3. Extract the lead ID.
     const leadUrl = page.url();
     const leadIdMatch = leadUrl.match(/\/crm\/leads\/([^/]+)$/);
 
@@ -416,15 +435,15 @@ test.describe('CRM Lead Workflow', () => {
     console.log('CURRENT LEAD ID:', leadId);
     console.log('CURRENT PAGE:', page.url());
 
-    // 4. Open Activity.
+    // 4. Open the Activity section.
     await page.getByRole('button', { name: 'Activity' }).click();
 
-    // 5. Find the actual lead-status dropdown.
+    // 5. Locate the lead-status dropdown.
     const statusSelect = getLeadStatusSelect(page);
 
     await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-    // 6. Determine current and next status.
+    // 6. Determine the current and next status.
     const currentStatus = await statusSelect.inputValue();
     const nextStatus =
       currentStatus === 'qualified' ? 'follow_up' : 'qualified';
@@ -438,7 +457,7 @@ test.describe('CRM Lead Workflow', () => {
     console.log('CURRENT STATUS:', currentStatus, currentStatusLabel);
     console.log('NEXT STATUS:', nextStatus, nextStatusLabel);
 
-    // 7. Authentication diagnostics.
+    // 7. Diagnose the current authentication session.
     console.log('--- AUTHENTICATION DIAGNOSTICS ---');
 
     const cookies = await page.context().cookies();
@@ -464,18 +483,18 @@ test.describe('CRM Lead Workflow', () => {
 
     console.log('--- END AUTHENTICATION DIAGNOSTICS ---');
 
-    // 8. Select next status.
+    // 8. Select the next status.
     await statusSelect.selectOption(nextStatus);
     await expect(statusSelect).toHaveValue(nextStatus);
 
-    // 9. Locate Update Status button.
+    // 9. Verify the Update Status button is enabled.
     const updateStatusButton = page.getByRole('button', {
       name: 'Update Status',
     });
 
     await expect(updateStatusButton).toBeEnabled();
 
-    // 10. Register response listeners BEFORE clicking.
+    // 10. Register listeners for the status update and history requests.
     const statusResponsePromise = page.waitForResponse(
       (response) =>
         response.url() === `${API_BASE_URL}/api/crm/leads/${leadId}/status/` &&
@@ -490,10 +509,10 @@ test.describe('CRM Lead Workflow', () => {
         response.status() === 200,
     );
 
-    // 11. Update lead status.
+    // 11. Submit the status update.
     await updateStatusButton.click();
 
-    // 12. Verify status update response.
+    // 12. Verify the status-update API response.
     const statusResponse = await statusResponsePromise;
 
     console.log('STATUS UPDATE API URL:', statusResponse.url());
@@ -511,7 +530,7 @@ test.describe('CRM Lead Workflow', () => {
     expect(updatedLead.success).toBeTruthy();
     expect(updatedLead.lead.status).toBe(nextStatus);
 
-    // 13. Verify refreshed status history.
+    // 13. Verify the status-history API response.
     const statusHistoryResponse = await statusHistoryResponsePromise;
 
     console.log('STATUS HISTORY API URL:', statusHistoryResponse.url());
@@ -523,7 +542,7 @@ test.describe('CRM Lead Workflow', () => {
 
     expect(statusHistoryResponse.ok()).toBeTruthy();
 
-    // 14. Parse history response.
+    // 14. Parse and validate the status-history response.
     let statusHistoryData: {
       success?: boolean;
       history?: Array<{
@@ -551,7 +570,7 @@ test.describe('CRM Lead Workflow', () => {
     console.log('STATUS HISTORY ITEM COUNT:', history.length);
     console.log('STATUS HISTORY DATA:', JSON.stringify(history, null, 2));
 
-    // 15. Confirm expected transition exists.
+    // 15. Confirm the expected status transition exists in the API history.
     const expectedHistoryEntry = history.find(
       (item) =>
         item.old_status === currentStatus && item.new_status === nextStatus,
@@ -562,10 +581,10 @@ test.describe('CRM Lead Workflow', () => {
       `Expected status transition "${currentStatus} → ${nextStatus}" was not found in the status-history API response.`,
     ).toBeDefined();
 
-    // 16. Confirm dropdown reflects new status.
+    // 16. Confirm that the dropdown reflects the updated status.
     await expect(statusSelect).toHaveValue(nextStatus);
 
-    // 17. Confirm status history is visible in UI.
+    // 17. Confirm that the transition appears in the activity history UI.
     const expectedHistoryPattern = new RegExp(
       `${currentStatusLabel}\\s*→\\s*${nextStatusLabel}`,
       'i',
@@ -617,21 +636,48 @@ test.describe('CRM Lead Workflow', () => {
 
     console.log('PERSISTENCE TEST CREATED LEAD ID:', leadId);
 
-    // 2. Reuse the authenticated storageState and open the new lead.
+    // 2. Register network diagnostics BEFORE navigating to the lead.
+    // These listeners help identify API errors and failed requests in WebKit.
+    page.on('response', (response) => {
+      if (response.url().includes('/api/') || response.status() >= 400) {
+        console.log(
+          '[LEAD PAGE API RESPONSE]',
+          response.status(),
+          response.request().method(),
+          response.url(),
+        );
+      }
+    });
+
+    page.on('requestfailed', (request) => {
+      console.log(
+        '[LEAD PAGE REQUEST FAILED]',
+        request.method(),
+        request.url(),
+        request.failure()?.errorText,
+      );
+    });
+
+    // 3. Navigate directly to the newly created lead.
     await page.goto(`/crm/leads/${leadId}`);
 
+    // 4. Capture diagnostics before asserting that the lead has rendered.
+    await logLeadPageDiagnostics(page, 'after opening lead');
+
+    // Keep this assertion strict: a failed data load should not be hidden.
+    // 4. Verify that the lead-detail heading is visible.
     await expect(
-      page.getByText('Lead Details', { exact: false }).first(),
+      page.getByText('Lead Detail', { exact: true }).first(),
     ).toBeVisible({ timeout: 10000 });
 
-    // 3. Open Activity and locate the status dropdown.
+    // 5. Open Activity and locate the status dropdown.
     await page.getByRole('button', { name: 'Activity' }).click();
 
     let statusSelect = getLeadStatusSelect(page);
 
     await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-    // 4. Select a status different from the current status.
+    // 6. Select a status different from the current status.
     const currentStatus = await statusSelect.inputValue();
 
     console.log('PERSISTENCE TEST CURRENT STATUS:', currentStatus);
@@ -644,14 +690,14 @@ test.describe('CRM Lead Workflow', () => {
     await statusSelect.selectOption(nextStatus);
     await expect(statusSelect).toHaveValue(nextStatus);
 
-    // 5. Wait for the status update API request.
+    // 7. Register the status-update response listener before saving.
     const statusResponsePromise = page.waitForResponse(
       (response) =>
         response.url() === `${API_BASE_URL}/api/crm/leads/${leadId}/status/` &&
         response.request().method() === 'PUT',
     );
 
-    // 6. Save the new status.
+    // 8. Save the new status.
     await page.getByRole('button', { name: 'Update Status' }).click();
 
     const statusResponse = await statusResponsePromise;
@@ -669,20 +715,25 @@ test.describe('CRM Lead Workflow', () => {
     expect(updateData.success).toBeTruthy();
     expect(updateData.lead.status).toBe(nextStatus);
 
-    // 7. Reload the page and reopen Activity.
+    // 9. Reload the page and capture diagnostics again.
     await page.reload();
 
+    await logLeadPageDiagnostics(page, 'after reloading lead');
+
+    // 10. Verify that the lead details render after reload.
+    // 10. Verify that the lead-detail heading is visible after reload.
     await expect(
-      page.getByText('Lead Details', { exact: false }).first(),
+      page.getByText('Lead Detail', { exact: true }).first(),
     ).toBeVisible({ timeout: 10000 });
 
+    // 11. Reopen Activity and locate the status dropdown.
     await page.getByRole('button', { name: 'Activity' }).click();
 
     statusSelect = getLeadStatusSelect(page);
 
     await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-    // 8. Verify the saved status persisted after reload.
+    // 12. Verify the updated status persisted after reload.
     await expect(statusSelect).toHaveValue(nextStatus);
 
     console.log('PERSISTENCE CHECK PASSED:', nextStatus);

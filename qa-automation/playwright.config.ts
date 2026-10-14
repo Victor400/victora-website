@@ -20,12 +20,22 @@ export default defineConfig({
   retries: ci ? 2 : 0,
 
   workers: ci ? 1 : undefined,
-
-  reporter: 'html',
+  reporter: [
+    ['list'],
+    [
+      'html',
+      {
+        outputFolder: 'playwright-report',
+        open: 'never',
+      },
+    ],
+  ],
 
   use: {
     baseURL: 'http://127.0.0.1:5173',
-    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
 
   projects: [
