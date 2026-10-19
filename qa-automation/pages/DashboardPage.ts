@@ -6,6 +6,7 @@ export class DashboardPage {
   get heading() {
     return this.page.getByRole('heading', {
       name: 'CRM Dashboard',
+      exact: true,
     });
   }
 
@@ -23,8 +24,21 @@ export class DashboardPage {
 
   get quickActionsHeading() {
     return this.page.getByRole('heading', {
-      name: /Start a CRM action/i,
+      name: 'Start a CRM action',
+      exact: true,
     });
+  }
+
+  get quickActionsSection() {
+    return this.quickActionsHeading.locator('xpath=ancestor::section[1]');
+  }
+
+  get viewDiscoveryCallsLink() {
+    return this.quickActionsSection.locator('a[href="/crm/discovery"]');
+  }
+
+  get viewPipelineLink() {
+    return this.quickActionsSection.locator('a[href="/crm/pipeline"]');
   }
 
   async expectLoaded() {
@@ -42,18 +56,14 @@ export class DashboardPage {
   }
 
   async openDiscoveryCalls() {
-    await this.page
-      .getByRole('link', {
-        name: 'View Discovery Calls',
-      })
-      .click();
+    await expect(this.viewDiscoveryCallsLink).toBeVisible();
+    await this.viewDiscoveryCallsLink.click();
+    await expect(this.page).toHaveURL(/\/crm\/discovery\/?$/);
   }
 
   async openPipeline() {
-    await this.page
-      .getByRole('link', {
-        name: 'View Pipeline',
-      })
-      .click();
+    await expect(this.viewPipelineLink).toBeVisible();
+    await this.viewPipelineLink.click();
+    await expect(this.page).toHaveURL(/\/crm\/pipeline\/?$/);
   }
 }
