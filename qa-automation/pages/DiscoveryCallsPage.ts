@@ -17,9 +17,7 @@ export class DiscoveryCallsPage {
   }
 
   get scheduleButton() {
-    return this.page.getByRole('link', {
-      name: /Schedule Discovery Call/i,
-    });
+    return this.page.locator('a[href="/crm/book-discovery-call"]').first();
   }
 
   get discoveryCallCards() {

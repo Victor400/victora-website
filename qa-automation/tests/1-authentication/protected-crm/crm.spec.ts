@@ -383,7 +383,14 @@ test.describe('CRM Lead Workflow', () => {
   test('user can open the first lead', async ({ page }) => {
     await login(page);
 
-    const leadRows = page.locator('tbody tr');
+    const leadsTable = page.getByRole('table').filter({
+      has: page.getByRole('columnheader', {
+        name: 'Lead',
+        exact: true,
+      }),
+    });
+
+    const leadRows = leadsTable.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
@@ -400,7 +407,14 @@ test.describe('CRM Lead Workflow', () => {
   }) => {
     await login(page);
 
-    const leadRows = page.locator('tbody tr');
+    const leadsTable = page.getByRole('table').filter({
+      has: page.getByRole('columnheader', {
+        name: 'Lead',
+        exact: true,
+      }),
+    });
+
+    const leadRows = leadsTable.locator('tbody tr');
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
