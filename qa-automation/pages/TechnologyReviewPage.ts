@@ -1,4 +1,19 @@
+
 import { expect, type Locator, type Page } from '@playwright/test';
+
+export interface TechnologyReviewFormData {
+  name: string;
+  email: string;
+  company: string;
+  website?: string;
+  service: string;
+  system_type: string;
+  company_size: string;
+  system_maturity: string;
+  timeline: string;
+  budget: string;
+  challenge: string;
+}
 
 export class TechnologyReviewPage {
   readonly page: Page;
@@ -27,135 +42,91 @@ export class TechnologyReviewPage {
 
     this.form = page.locator('#contact form');
 
-    this.nameInput = page.getByLabel('Name', {
-      exact: true,
-    });
-
-    this.emailInput = page.getByLabel('Email', {
-      exact: true,
-    });
-
-    this.companyInput = page.getByLabel('Company', {
-      exact: true,
-    });
-
+    this.nameInput = page.getByLabel('Name', { exact: true });
+    this.emailInput = page.getByLabel('Email', { exact: true });
+    this.companyInput = page.getByLabel('Company', { exact: true });
     this.websiteInput = page.getByLabel(
       'Company Website (Optional)',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
 
     this.serviceSelect = page.getByLabel(
       'Primary Area of Interest',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
-
     this.systemTypeSelect = page.getByLabel(
       'System Type',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
-
     this.companySizeSelect = page.getByLabel(
       'Company Size',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
-
     this.systemMaturitySelect = page.getByLabel(
       'System Maturity',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
-
     this.timelineSelect = page.getByLabel(
       'Project Timeline',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
-
     this.budgetSelect = page.getByLabel(
       'Estimated Budget',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
 
     this.challengeInput = page.getByLabel(
       'Tell us about your challenge',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
 
-    // The button text changes from "Request Review"
-    // to "Submitting..." during submission.
-    // Use the stable submit type instead of the changing text.
-    this.submitButton = this.form.locator(
-      'button[type="submit"]',
-    );
+    // Use a stable selector because the button text changes during submission.
+    this.submitButton = this.form.locator('button[type="submit"]');
 
     this.successMessage = page.getByText(
       'Your Technology Review request has been received.',
-      {
-        exact: true,
-      },
+      { exact: true },
     );
 
-    this.errorMessage = page.locator(
-      '#contact form .text-red-700',
-    );
+    this.errorMessage = page.locator('#contact form .text-red-700');
   }
 
   async goto(): Promise<void> {
     await this.page.goto('/#contact');
-
     await expect(this.form).toBeVisible();
   }
 
   async fillValidForm(): Promise<void> {
-    await this.nameInput.fill('Sarah Thompson');
+    await this.fillForm({
+      name: 'Sarah Thompson',
+      email: 'sarah.thompson@example.com',
+      company: 'Northstar Digital Ltd',
+      website: 'https://northstar.example.com',
+      service: 'qa',
+      system_type: 'web_app',
+      company_size: '11_50',
+      system_maturity: 'growing',
+      timeline: '1_3_months',
+      budget: '5_10k',
+      challenge:
+        'We need to improve our regression coverage and release confidence across our customer-facing web application.',
+    });
+  }
 
-    await this.emailInput.fill(
-      'sarah.thompson@example.com',
-    );
+  async fillForm(data: TechnologyReviewFormData): Promise<void> {
+    await this.nameInput.fill(data.name);
+    await this.emailInput.fill(data.email);
+    await this.companyInput.fill(data.company);
+    await this.websiteInput.fill(data.website ?? '');
 
-    await this.companyInput.fill(
-      'Northstar Digital Ltd',
-    );
+    await this.serviceSelect.selectOption(data.service);
+    await this.systemTypeSelect.selectOption(data.system_type);
+    await this.companySizeSelect.selectOption(data.company_size);
+    await this.systemMaturitySelect.selectOption(data.system_maturity);
+    await this.timelineSelect.selectOption(data.timeline);
+    await this.budgetSelect.selectOption(data.budget);
 
-    await this.websiteInput.fill(
-      'https://northstar.example.com',
-    );
-
-    await this.serviceSelect.selectOption('qa');
-
-    await this.systemTypeSelect.selectOption('web_app');
-
-    await this.companySizeSelect.selectOption('11_50');
-
-    await this.systemMaturitySelect.selectOption(
-      'growing',
-    );
-
-    await this.timelineSelect.selectOption(
-      '1_3_months',
-    );
-
-    await this.budgetSelect.selectOption(
-      '5_10k',
-    );
-
-    await this.challengeInput.fill(
-      'We need to improve our regression coverage and release confidence across our customer-facing web application.',
-    );
+    await this.challengeInput.fill(data.challenge);
   }
 
   async submit(): Promise<void> {
@@ -180,23 +151,19 @@ export class TechnologyReviewPage {
     ];
 
     for (const field of requiredFields) {
-      await expect(field).toHaveAttribute(
-        'required',
-        '',
-      );
+      await expect(field).toHaveAttribute('required', '');
     }
   }
 
   async expectEmailFieldInvalid(): Promise<void> {
-    await expect(
-      this.emailInput,
-    ).toHaveJSProperty('validity.valid', false);
+    await expect(this.emailInput).toHaveJSProperty(
+      'validity.valid',
+      false,
+    );
   }
 
   async expectSuccessfulSubmission(): Promise<void> {
-    await expect(
-      this.successMessage,
-    ).toBeVisible();
+    await expect(this.successMessage).toBeVisible();
 
     await expect(
       this.page.getByRole('heading', {
@@ -206,11 +173,7 @@ export class TechnologyReviewPage {
     ).toBeVisible();
   }
 
-  async expectErrorMessage(
-    message: string,
-  ): Promise<void> {
-    await expect(
-      this.errorMessage,
-    ).toHaveText(message);
+  async expectErrorMessage(message: string): Promise<void> {
+    await expect(this.errorMessage).toHaveText(message);
   }
 }

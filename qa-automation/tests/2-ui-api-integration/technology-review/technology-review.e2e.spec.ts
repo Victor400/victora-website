@@ -203,26 +203,7 @@ test.describe('Technology Review form', () => {
     const api = createApiClient(request);
 
     await technologyReviewPage.goto();
-
-    await technologyReviewPage.nameInput.fill(leadData.name);
-    await technologyReviewPage.emailInput.fill(leadData.email);
-    await technologyReviewPage.companyInput.fill(leadData.company);
-    await technologyReviewPage.websiteInput.fill(leadData.website);
-
-    await technologyReviewPage.serviceSelect.selectOption(leadData.service);
-    await technologyReviewPage.systemTypeSelect.selectOption(
-      leadData.system_type,
-    );
-    await technologyReviewPage.companySizeSelect.selectOption(
-      leadData.company_size,
-    );
-    await technologyReviewPage.systemMaturitySelect.selectOption(
-      leadData.system_maturity,
-    );
-    await technologyReviewPage.timelineSelect.selectOption(leadData.timeline);
-    await technologyReviewPage.budgetSelect.selectOption(leadData.budget);
-
-    await technologyReviewPage.challengeInput.fill(leadData.challenge);
+    await technologyReviewPage.fillForm(leadData);
 
     const leadCreationResponsePromise = page.waitForResponse(
       (response) =>
@@ -233,20 +214,7 @@ test.describe('Technology Review form', () => {
     await technologyReviewPage.submit();
 
     const leadCreationResponse = await leadCreationResponsePromise;
-
-    console.log('LEAD CREATION STATUS:', leadCreationResponse.status());
-    console.log(
-      'LEAD CREATION STATUS TEXT:',
-      leadCreationResponse.statusText(),
-    );
-    console.log('LEAD CREATION URL:', leadCreationResponse.url());
-
     const creationBody = await leadCreationResponse.json();
-
-    console.log(
-      'LEAD CREATION RESPONSE BODY:',
-      JSON.stringify(creationBody, null, 2),
-    );
 
     expect(leadCreationResponse.ok()).toBeTruthy();
 
