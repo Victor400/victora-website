@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { env } from 'node:process';
 import { createApiClient } from '../../../api/apiClient';
 import {
@@ -60,6 +61,118 @@ async function openAuthenticatedDashboard(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'CRM Dashboard' }),
   ).toBeVisible();
+}
+
+/**
+ * Creates a unique lead and opportunity using an authenticated API session.
+ * The API session is disposed after the test data has been created.
+ */
+async function createPipelineOpportunity(
+  playwright: typeof import('playwright'),
+): Promise<{
+  leadId: string;
+  opportunityId: string;
+  opportunityName: string;
+}> {
+  const { username, password } = requireCrmCredentials();
+
+  const apiContext = await playwright.request.newContext({
+    baseURL: API_BASE_URL,
+    storageState: {
+      cookies: [],
+      origins: [],
+    },
+    extraHTTPHeaders: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+  });
+
+  try {
+    // Obtain a CSRF token and its associated cookie.
+    const csrfResponse = await apiContext.get('/api/auth/csrf/');
+
+    expect(csrfResponse.status(), 'The API should provide a CSRF token').toBe(
+      200,
+    );
+
+    const csrfData = await csrfResponse.json();
+    const csrfToken = csrfData.csrfToken;
+
+    expect(csrfToken).toBeTruthy();
+
+    // Authenticate using the same request context.
+    const loginResponse = await apiContext.post('/api/auth/login/', {
+      data: { username, password },
+      headers: {
+        'X-CSRFToken': csrfToken,
+      },
+    });
+
+    expect(loginResponse.status(), 'The CRM API login should succeed').toBe(
+      200,
+    );
+
+    const loginData = await loginResponse.json();
+    expect(loginData.success).toBe(true);
+
+    // Generate unique data so the test does not depend on existing records.
+    const uniqueSuffix = `${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+
+    const opportunityName = `Playwright Pipeline Opportunity ${uniqueSuffix}`;
+
+    const leadResponse = await apiContext.post('/api/leads/', {
+      data: {
+        ...validLeadPayload(),
+        name: `Playwright Pipeline Lead ${uniqueSuffix}`,
+      },
+      headers: {
+        'X-CSRFToken': csrfToken,
+      },
+    });
+
+    expect(
+      leadResponse.status(),
+      'The API should create a dedicated test lead',
+    ).toBe(201);
+
+    const leadData = await leadResponse.json();
+    expect(leadData.lead?.id).toBeTruthy();
+
+    const leadId = String(leadData.lead.id);
+
+    // Link the new opportunity to the lead created above.
+    const opportunityResponse = await apiContext.post('/api/opportunities/', {
+      data: {
+        lead: Number(leadId),
+        name: opportunityName,
+        stage: 'prospect',
+        estimated_value: '2500.00',
+        description: 'Created by the Playwright CRM regression suite',
+      },
+      headers: {
+        'X-CSRFToken': csrfToken,
+      },
+    });
+
+    expect(
+      opportunityResponse.status(),
+      'The API should create a dedicated test opportunity',
+    ).toBe(201);
+
+    const opportunityData = await opportunityResponse.json();
+    expect(opportunityData.id).toBeTruthy();
+
+    return {
+      leadId,
+      opportunityId: String(opportunityData.id),
+      opportunityName,
+    };
+  } finally {
+    await apiContext.dispose();
+  }
 }
 
 /**
@@ -277,35 +390,84 @@ test.describe('CRM Sales Pipeline', () => {
     await pipeline.expectLoaded();
   });
 
-  test('pipeline stages are displayed', async ({ page }) => {
+  test('pipeline stages are displayed', async ({ page, playwright }) => {
+    const { opportunityName } = await createPipelineOpportunity(playwright);
+
     const pipeline = new PipelinePage(page);
 
     await pipeline.goto();
 
-    const count = await pipeline.getOpportunityCount();
-    test.skip(count === 0, 'No opportunities are available in the pipeline');
+    const stageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
 
-    const options = await pipeline.getFirstOpportunityStageOptions();
-    expect(options.length).toBeGreaterThan(0);
+    await expect(stageSelect).toBeVisible({ timeout: 10000 });
+
+    const stageOptions = await stageSelect
+      .locator('option')
+      .evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value),
+      );
+
+    expect(stageOptions).toEqual(
+      expect.arrayContaining([
+        'prospect',
+        'qualified',
+        'proposal',
+        'negotiation',
+        'won',
+        'lost',
+      ]),
+    );
   });
 
-  test('opportunity stage can be changed', async ({ page }) => {
+  test('opportunity stage can be changed', async ({ page, playwright }) => {
+    const { opportunityId, opportunityName } =
+      await createPipelineOpportunity(playwright);
+
     const pipeline = new PipelinePage(page);
 
     await pipeline.goto();
 
-    const count = await pipeline.getOpportunityCount();
-    test.skip(count === 0, 'No opportunities are available to update');
+    const stageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
 
-    const currentStage = await pipeline.getFirstOpportunityStage();
-    const options = await pipeline.getFirstOpportunityStageOptions();
-    const nextStage = options.find((option) => option.value !== currentStage);
+    await expect(stageSelect).toBeVisible({ timeout: 10000 });
+    await expect(stageSelect).toHaveValue('prospect');
 
-    test.skip(!nextStage, 'No alternative pipeline stage is available');
+    // Listen for the API update before changing the stage.
+    const updateResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url() ===
+          `${API_BASE_URL}/api/opportunities/${opportunityId}/` &&
+        ['PATCH', 'PUT'].includes(response.request().method()),
+    );
 
-    await pipeline.changeFirstOpportunityStage(nextStage!.value);
+    await stageSelect.selectOption('qualified');
 
-    await expect(pipeline.stageSelects.first()).toHaveValue(nextStage!.value);
+    const updateResponse = await updateResponsePromise;
+
+    expect(
+      updateResponse.ok(),
+      'The opportunity stage update API request should succeed',
+    ).toBeTruthy();
+
+    // Verify the UI reflects the updated stage.
+    await expect(stageSelect).toHaveValue('qualified');
+
+    // Reload to verify the update was persisted by the backend.
+    await page.reload();
+
+    const reloadedStageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
+
+    await expect(reloadedStageSelect).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(reloadedStageSelect).toHaveValue('qualified');
   });
 });
 
@@ -325,17 +487,36 @@ test.describe('CRM Opportunities', () => {
     await opportunities.expectLoaded();
   });
 
-  test('can navigate from an opportunity to its lead', async ({ page }) => {
+  test('can navigate from an opportunity to its lead', async ({
+    page,
+    playwright,
+  }) => {
+    const { leadId, opportunityName } =
+      await createPipelineOpportunity(playwright);
+
+    // Refresh dashboard data after creating the opportunity through the API.
+    await page.reload();
+
     const opportunities = new OpportunitiesPage(page);
 
     await opportunities.goto();
+    await opportunities.expectLoaded();
 
-    const count = await opportunities.getOpportunityCount();
-    test.skip(count === 0, 'No opportunities are available to open');
+    // Find the link belonging to the opportunity created by this test.
+    const opportunityLink = opportunities.opportunityLinks.filter({
+      hasText: opportunityName,
+    });
 
-    await opportunities.openFirstOpportunity();
+    await expect(opportunityLink).toBeVisible({ timeout: 10000 });
 
-    await expect(page).toHaveURL(/\/crm\/leads\/.+/);
+    await opportunityLink.click();
+
+    // Verify that navigation opens the exact lead associated with the opportunity.
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
+
+    await expect(
+      page.getByText('Lead Detail', { exact: true }).first(),
+    ).toBeVisible({ timeout: 10000 });
   });
 });
 
