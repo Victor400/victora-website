@@ -1,13 +1,10 @@
-import { test, expect } from '@playwright/test';
-
-import { createApiClient } from '../../../api/apiClient';
+import { test, expect } from '../../../fixtures/fixtures';
 import { validLeadPayload } from '../../../api/testData';
 
 test.describe('Lead POST API', () => {
   test('valid lead submission returns 201 and expected response structure', async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const payload = validLeadPayload();
 
     const response = await api.createLead(payload);

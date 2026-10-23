@@ -1,13 +1,9 @@
-import { test, expect } from '@playwright/test';
-
-import { createApiClient } from '../../../api/apiClient';
+import { test, expect } from '../../../fixtures/fixtures';
 
 test.describe('Discovery Call GET API', () => {
   test('GET discovery calls returns 200 and expected response structure', async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
-
     const response = await api.getDiscoveryCalls();
 
     expect(response.status()).toBe(200);
@@ -28,10 +24,8 @@ test.describe('Discovery Call GET API', () => {
   });
 
   test('GET discovery call availability returns a valid response', async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
-
     const response = await api.getDiscoveryCallAvailability();
 
     expect([200, 400]).toContain(response.status());

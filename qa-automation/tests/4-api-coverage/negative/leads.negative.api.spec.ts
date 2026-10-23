@@ -1,13 +1,7 @@
-import { test, expect } from '@playwright/test';
-
-import { createApiClient } from '../../../api/apiClient';
+import { test, expect } from '../../../fixtures/fixtures';
 
 test.describe('Lead Negative API', () => {
-  test('unexpected payload returns structured API error', async ({
-    request,
-  }) => {
-    const api = createApiClient(request);
-
+  test('unexpected payload returns structured API error', async ({ api }) => {
     const response = await api.createLead({
       unexpected_field: 'invalid',
     });
