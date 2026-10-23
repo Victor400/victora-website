@@ -48,5 +48,21 @@ export function createApiClient(request: APIRequestContext) {
         },
       });
     },
+
+    async updateDiscoveryCallManagement(
+      bookingId: number | string,
+      payload: Record<string, unknown>,
+    ) {
+      return request.patch(
+        `${API_BASE_URL}/discovery-calls/${bookingId}/management/`,
+        {
+          data: payload,
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+    },
   };
 }
