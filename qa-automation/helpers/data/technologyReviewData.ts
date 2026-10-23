@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
+
 export function createTechnologyReviewLeadData() {
-  const timestamp = Date.now();
+  const uniqueId = randomUUID();
 
   return {
-    name: `US5.6 Integration Lead ${timestamp}`,
-    email: `us5-6-${timestamp}@example.com`,
-    company: `US5.6 Integration Company ${timestamp}`,
+    name: `US5.6 Integration Lead ${uniqueId}`,
+    email: `us5-6-${uniqueId}@example.com`,
+    company: `US5.6 Integration Company ${uniqueId}`,
     website: 'https://us5-6.example.com',
     service: 'qa',
     system_type: 'web_app',
