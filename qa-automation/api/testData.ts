@@ -1,5 +1,7 @@
-export function uniqueEmail(prefix = 'api-test') {
-  return `${prefix}-${Date.now()}@example.com`;
+import { randomUUID } from 'node:crypto';
+
+export function uniqueEmail(prefix = 'api-test'): string {
+  return `${prefix}-${randomUUID()}@example.com`;
 }
 
 export function validLeadPayload() {
