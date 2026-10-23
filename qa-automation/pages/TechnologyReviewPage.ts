@@ -1,5 +1,5 @@
-
 import { expect, type Locator, type Page } from '@playwright/test';
+import { validTechnologyReviewFormData } from '../helpers/data/technologyReviewData';
 
 export interface TechnologyReviewFormData {
   name: string;
@@ -45,42 +45,26 @@ export class TechnologyReviewPage {
     this.nameInput = page.getByLabel('Name', { exact: true });
     this.emailInput = page.getByLabel('Email', { exact: true });
     this.companyInput = page.getByLabel('Company', { exact: true });
-    this.websiteInput = page.getByLabel(
-      'Company Website (Optional)',
-      { exact: true },
-    );
+    this.websiteInput = page.getByLabel('Company Website (Optional)', {
+      exact: true,
+    });
 
-    this.serviceSelect = page.getByLabel(
-      'Primary Area of Interest',
-      { exact: true },
-    );
-    this.systemTypeSelect = page.getByLabel(
-      'System Type',
-      { exact: true },
-    );
-    this.companySizeSelect = page.getByLabel(
-      'Company Size',
-      { exact: true },
-    );
-    this.systemMaturitySelect = page.getByLabel(
-      'System Maturity',
-      { exact: true },
-    );
-    this.timelineSelect = page.getByLabel(
-      'Project Timeline',
-      { exact: true },
-    );
-    this.budgetSelect = page.getByLabel(
-      'Estimated Budget',
-      { exact: true },
-    );
+    this.serviceSelect = page.getByLabel('Primary Area of Interest', {
+      exact: true,
+    });
+    this.systemTypeSelect = page.getByLabel('System Type', { exact: true });
+    this.companySizeSelect = page.getByLabel('Company Size', { exact: true });
+    this.systemMaturitySelect = page.getByLabel('System Maturity', {
+      exact: true,
+    });
+    this.timelineSelect = page.getByLabel('Project Timeline', { exact: true });
+    this.budgetSelect = page.getByLabel('Estimated Budget', { exact: true });
 
-    this.challengeInput = page.getByLabel(
-      'Tell us about your challenge',
-      { exact: true },
-    );
+    this.challengeInput = page.getByLabel('Tell us about your challenge', {
+      exact: true,
+    });
 
-    // Use a stable selector because the button text changes during submission.
+    // Stable selector: the button text can change during submission.
     this.submitButton = this.form.locator('button[type="submit"]');
 
     this.successMessage = page.getByText(
@@ -97,20 +81,7 @@ export class TechnologyReviewPage {
   }
 
   async fillValidForm(): Promise<void> {
-    await this.fillForm({
-      name: 'Sarah Thompson',
-      email: 'sarah.thompson@example.com',
-      company: 'Northstar Digital Ltd',
-      website: 'https://northstar.example.com',
-      service: 'qa',
-      system_type: 'web_app',
-      company_size: '11_50',
-      system_maturity: 'growing',
-      timeline: '1_3_months',
-      budget: '5_10k',
-      challenge:
-        'We need to improve our regression coverage and release confidence across our customer-facing web application.',
-    });
+    await this.fillForm(validTechnologyReviewFormData);
   }
 
   async fillForm(data: TechnologyReviewFormData): Promise<void> {
@@ -156,10 +127,7 @@ export class TechnologyReviewPage {
   }
 
   async expectEmailFieldInvalid(): Promise<void> {
-    await expect(this.emailInput).toHaveJSProperty(
-      'validity.valid',
-      false,
-    );
+    await expect(this.emailInput).toHaveJSProperty('validity.valid', false);
   }
 
   async expectSuccessfulSubmission(): Promise<void> {
