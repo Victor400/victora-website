@@ -1,6 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../fixtures/fixtures';
 import { TechnologyReviewPage } from '../../../pages/TechnologyReviewPage';
-import { createApiClient } from '../../../api/apiClient';
 import { createTechnologyReviewLeadData } from '../../../helpers/data/technologyReviewData';
 
 const API_ENDPOINT = '**/api/leads/';
@@ -195,12 +194,11 @@ test.describe('Technology Review form', () => {
 
   test('UI submission creates a lead that can be independently verified through the API', async ({
     page,
-    request,
+    api,
   }) => {
     const leadData = createTechnologyReviewLeadData();
 
     const technologyReviewPage = new TechnologyReviewPage(page);
-    const api = createApiClient(request);
 
     await technologyReviewPage.goto();
     await technologyReviewPage.fillForm(leadData);

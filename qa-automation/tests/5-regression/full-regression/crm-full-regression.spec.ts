@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../fixtures/fixtures';
 import { createApiClient } from '../../../api/apiClient';
 import { validLeadPayload } from '../../../api/testData';
 
 test.describe('CRM Full Regression', () => {
   test('new lead can be created, reviewed, qualified and verified after reload', async ({
     page,
-    request,
+    api,
   }) => {
     // STEP 1: Create an isolated lead for this test run.
     const payload = {
@@ -15,7 +15,6 @@ test.describe('CRM Full Regression', () => {
       challenge: 'End-to-end CRM regression validation',
     };
 
-    const api = createApiClient(request);
     const createResponse = await api.createLead(payload);
 
     expect(createResponse.status()).toBe(201);
@@ -122,7 +121,7 @@ test.describe('CRM Full Regression', () => {
       page.getByText('Qualified', { exact: true }).first(),
     ).toBeVisible();
 
-    // STEP 7: Independently verify the lead through the API.
+    // STEP 7: Independently verify the lead through the authenticated API.
     // page.request shares the browser context's authentication state.
     const authenticatedApi = createApiClient(page.request);
     const detailResponse = await authenticatedApi.getLeadDetail(leadId);

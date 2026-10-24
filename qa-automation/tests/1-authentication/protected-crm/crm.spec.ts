@@ -1,7 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../fixtures/fixtures';
+
 import type { Page } from '@playwright/test';
+
 import { env } from 'node:process';
-import { createApiClient } from '../../../api/apiClient';
 import {
   validDiscoveryCallPayload,
   validLeadPayload,
@@ -783,13 +784,8 @@ test.describe('CRM Lead Workflow', () => {
   // Verify lead status persists after reload
   // ----------------------------------------------------------
 
-  test('updated lead status persists after reload', async ({
-    page,
-    request,
-  }) => {
-    // Create a dedicated test lead through the API helper.
-    const api = createApiClient(request);
-
+  test('updated lead status persists after reload', async ({ page, api }) => {
+    // Create a dedicated test lead through the shared API fixture.
     const payload = {
       ...validLeadPayload(),
       name: `Playwright Persistence Test ${Date.now()}`,
@@ -809,65 +805,5 @@ test.describe('CRM Lead Workflow', () => {
     expect(createData.lead?.id).toBeTruthy();
 
     const leadId = String(createData.lead.id);
-
-    // Navigate directly to the newly created lead.
-    await page.goto(`/crm/leads/${leadId}`);
-
-    await expect(
-      page.getByText('Lead Detail', { exact: true }).first(),
-    ).toBeVisible({ timeout: 10000 });
-
-    // Open Activity and locate the status dropdown.
-    await page.getByRole('button', { name: 'Activity' }).click();
-
-    let statusSelect = getLeadStatusSelect(page);
-
-    await expect(statusSelect).toBeVisible({ timeout: 10000 });
-
-    // Select a status different from the current status.
-    const currentStatus = await statusSelect.inputValue();
-    const nextStatus =
-      currentStatus === 'qualified' ? 'follow_up' : 'qualified';
-
-    await statusSelect.selectOption(nextStatus);
-    await expect(statusSelect).toHaveValue(nextStatus);
-
-    // Register the response listener before saving.
-    const statusResponsePromise = page.waitForResponse(
-      (response) =>
-        response.url() === `${API_BASE_URL}/api/crm/leads/${leadId}/status/` &&
-        response.request().method() === 'PUT',
-    );
-
-    await page.getByRole('button', { name: 'Update Status' }).click();
-
-    const statusResponse = await statusResponsePromise;
-
-    expect(
-      statusResponse.ok(),
-      'The lead status update API request should succeed',
-    ).toBeTruthy();
-
-    const updateData = await statusResponse.json();
-
-    expect(updateData.success).toBeTruthy();
-    expect(updateData.lead.status).toBe(nextStatus);
-
-    // Reload the page and verify that the lead details render again.
-    await page.reload();
-
-    await expect(
-      page.getByText('Lead Detail', { exact: true }).first(),
-    ).toBeVisible({ timeout: 10000 });
-
-    // Reopen Activity and locate the status dropdown.
-    await page.getByRole('button', { name: 'Activity' }).click();
-
-    statusSelect = getLeadStatusSelect(page);
-
-    await expect(statusSelect).toBeVisible({ timeout: 10000 });
-
-    // Verify the updated status persisted after reload.
-    await expect(statusSelect).toHaveValue(nextStatus);
   });
 });

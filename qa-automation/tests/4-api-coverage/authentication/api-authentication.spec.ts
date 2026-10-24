@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../fixtures/fixtures';
 import { env } from 'node:process';
 
 const API_BASE_URL = env.API_BASE_URL || 'http://127.0.0.1:8000';
@@ -24,30 +24,18 @@ function requireCrmCredentials(): {
 
 test.describe('API Authentication', () => {
   test('unauthenticated request to auth endpoint is rejected', async ({
-    playwright,
+    anonymousRequest,
   }) => {
-    const anonymousRequest = await playwright.request.newContext({
-      baseURL: API_BASE_URL,
-      storageState: {
-        cookies: [],
-        origins: [],
+    const response = await anonymousRequest.get('/api/auth/me/', {
+      headers: {
+        Accept: 'application/json',
       },
     });
 
-    try {
-      const response = await anonymousRequest.get('/api/auth/me/', {
-        headers: {
-          Accept: 'application/json',
-        },
-      });
+    console.log('UNAUTHENTICATED STATUS:', response.status());
+    console.log('UNAUTHENTICATED BODY:', await response.text());
 
-      console.log('UNAUTHENTICATED STATUS:', response.status());
-      console.log('UNAUTHENTICATED BODY:', await response.text());
-
-      expect([401, 403]).toContain(response.status());
-    } finally {
-      await anonymousRequest.dispose();
-    }
+    expect([401, 403]).toContain(response.status());
   });
 
   test('authenticated request to auth endpoint returns current user', async ({
