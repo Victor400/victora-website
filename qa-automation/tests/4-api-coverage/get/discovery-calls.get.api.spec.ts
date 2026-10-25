@@ -1,4 +1,5 @@
 import { test, expect } from '../../../fixtures/fixtures';
+import { isValidDateString } from '../../../helpers/utils/dateUtils';
 
 test.describe('Discovery Call GET API', () => {
   test('GET discovery calls returns 200 and expected response structure', async ({
@@ -53,7 +54,7 @@ test.describe('Discovery Call GET API', () => {
 
     for (const slot of body.available_slots) {
       expect(typeof slot).toBe('string');
-      expect(Number.isNaN(Date.parse(slot))).toBe(false);
+      expect(isValidDateString(slot)).toBe(true);
     }
   });
 });

@@ -1,16 +1,6 @@
 import { test, expect } from '../../../fixtures/fixtures';
 import { uniqueEmail, validDiscoveryCallPayload } from '../../../api/testData';
-
-const futureFollowUpDate = (daysAhead: number): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
-};
+import { dateDaysFromNow } from '../../../helpers/utils/dateUtils';
 
 test.describe('Discovery Call Management Validation API', () => {
   test('rejects an invalid call outcome', async ({ anonymousApi }) => {
@@ -130,7 +120,7 @@ test.describe('Discovery Call Management Validation API', () => {
       call_outcome: 'needs_proposal',
       summary: 'Initial API validation summary',
       follow_up_required: true,
-      follow_up_date: futureFollowUpDate(7),
+      follow_up_date: dateDaysFromNow(7),
       follow_up_notes: 'Initial follow-up notes',
       next_stage: 'send_proposal',
     };

@@ -1,4 +1,5 @@
 import { test, expect } from '../../../fixtures/fixtures';
+import { isoDateTimeFromNow } from '../../../helpers/utils/dateUtils';
 
 test.describe('Discovery Call Negative API', () => {
   test('booking without a lead or email returns a validation error', async ({
@@ -6,9 +7,7 @@ test.describe('Discovery Call Negative API', () => {
   }) => {
     const response = await anonymousApi.createDiscoveryCall({
       name: 'Negative API Test',
-      scheduled_at: new Date(
-        Date.now() + 7 * 24 * 60 * 60 * 1000,
-      ).toISOString(),
+      scheduled_at: isoDateTimeFromNow(7),
     });
 
     expect(response.status()).toBe(400);

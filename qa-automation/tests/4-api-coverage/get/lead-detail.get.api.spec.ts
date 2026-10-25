@@ -1,5 +1,6 @@
 import { test, expect } from '../../../fixtures/fixtures';
 import { validLeadPayload } from '../../../api/testData';
+import { isValidDateString } from '../../../helpers/utils/dateUtils';
 
 test.describe('Lead Detail GET API', () => {
   test('GET lead detail returns 200 and expected response structure', async ({
@@ -39,8 +40,8 @@ test.describe('Lead Detail GET API', () => {
     });
     expect(typeof body.lead.id).toBe('number');
 
-    expect(Number.isNaN(Date.parse(body.lead.created_at))).toBe(false);
-    expect(Number.isNaN(Date.parse(body.lead.updated_at))).toBe(false);
+    expect(isValidDateString(body.lead.created_at)).toBe(true);
+    expect(isValidDateString(body.lead.updated_at)).toBe(true);
 
     expect(body.lead).toHaveProperty('website');
     expect(body.lead).toHaveProperty('service');
