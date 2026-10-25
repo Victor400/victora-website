@@ -1,7 +1,7 @@
 import { test, expect } from '../../../fixtures/fixtures';
 
 test.describe('Lead Negative API', () => {
-  test('unexpected payload returns structured API error', async ({ api }) => {
+  test('missing name returns a validation error', async ({ api }) => {
     const response = await api.createLead({
       unexpected_field: 'invalid',
     });
@@ -11,5 +11,6 @@ test.describe('Lead Negative API', () => {
     const body = await response.json();
 
     expect(body).toHaveProperty('success', false);
+    expect(body.message).toContain('Name is required');
   });
 });

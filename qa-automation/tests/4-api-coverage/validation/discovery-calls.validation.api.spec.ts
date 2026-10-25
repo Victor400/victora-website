@@ -17,16 +17,14 @@ test.describe('Discovery Call Validation API', () => {
 
     const responseText = await response.text();
 
-    console.log('Discovery call validation diagnostic:', {
-      test: 'missing email and lead',
-      status: response.status(),
-      body: responseText,
-    });
-
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
     expect(body).toHaveProperty('email');
+    expect(body.email).toContain(
+      'Email is required when a lead ID is not supplied.',
+    );
   });
 
   test('invalid email returns validation error', async ({ anonymousApi }) => {
@@ -38,6 +36,7 @@ test.describe('Discovery Call Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
     expect(body).toHaveProperty('email');
   });
 
@@ -58,6 +57,7 @@ test.describe('Discovery Call Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
     expect(body).toHaveProperty('meeting_type');
   });
 
@@ -76,6 +76,7 @@ test.describe('Discovery Call Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
     expect(body).toHaveProperty('duration_minutes');
   });
 });

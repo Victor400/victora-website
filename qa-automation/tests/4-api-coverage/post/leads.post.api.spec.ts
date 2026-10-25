@@ -29,9 +29,11 @@ test.describe('Lead POST API', () => {
       challenge: payload.challenge,
     });
 
-    expect(body.lead).toHaveProperty('id');
-    expect(body.lead).toHaveProperty('created_at');
-    expect(body.lead).toHaveProperty('updated_at');
+    expect(typeof body.lead.id).toBe('number');
+    expect(body.lead.id).toBeGreaterThan(0);
+
+    expect(Number.isNaN(Date.parse(body.lead.created_at))).toBe(false);
+    expect(Number.isNaN(Date.parse(body.lead.updated_at))).toBe(false);
     expect(body.lead).toHaveProperty('status');
     expect(body.lead).toHaveProperty('lead_score');
   });

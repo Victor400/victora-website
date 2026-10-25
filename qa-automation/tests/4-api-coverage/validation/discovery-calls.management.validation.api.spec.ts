@@ -1,6 +1,17 @@
 import { test, expect } from '../../../fixtures/fixtures';
 import { uniqueEmail, validDiscoveryCallPayload } from '../../../api/testData';
 
+const futureFollowUpDate = (daysAhead: number): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + daysAhead);
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+};
+
 test.describe('Discovery Call Management Validation API', () => {
   test('rejects an invalid call outcome', async ({ anonymousApi }) => {
     const payload = validDiscoveryCallPayload(
@@ -14,6 +25,9 @@ test.describe('Discovery Call Management Validation API', () => {
 
     const booking = JSON.parse(createText);
 
+    expect(booking.id).toEqual(expect.any(Number));
+    expect(booking.id).toBeGreaterThan(0);
+
     const response = await anonymousApi.updateDiscoveryCallManagement(
       booking.id,
       {
@@ -26,6 +40,8 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
+    expect(body.errors).toEqual(expect.any(Object));
     expect(body.errors).toHaveProperty('call_outcome');
   });
 
@@ -41,6 +57,9 @@ test.describe('Discovery Call Management Validation API', () => {
 
     const booking = JSON.parse(createText);
 
+    expect(booking.id).toEqual(expect.any(Number));
+    expect(booking.id).toBeGreaterThan(0);
+
     const response = await anonymousApi.updateDiscoveryCallManagement(
       booking.id,
       {
@@ -53,6 +72,8 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
+    expect(body.errors).toEqual(expect.any(Object));
     expect(body.errors).toHaveProperty('next_stage');
   });
 
@@ -68,6 +89,9 @@ test.describe('Discovery Call Management Validation API', () => {
 
     const booking = JSON.parse(createText);
 
+    expect(booking.id).toEqual(expect.any(Number));
+    expect(booking.id).toBeGreaterThan(0);
+
     const response = await anonymousApi.updateDiscoveryCallManagement(
       booking.id,
       {
@@ -80,6 +104,8 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(response.status(), responseText).toBe(400);
 
     const body = JSON.parse(responseText);
+
+    expect(body.errors).toEqual(expect.any(Object));
     expect(body.errors).toHaveProperty('follow_up_date');
   });
 
@@ -97,11 +123,14 @@ test.describe('Discovery Call Management Validation API', () => {
 
     const booking = JSON.parse(createText);
 
+    expect(booking.id).toEqual(expect.any(Number));
+    expect(booking.id).toBeGreaterThan(0);
+
     const initialManagement = {
       call_outcome: 'needs_proposal',
       summary: 'Initial API validation summary',
       follow_up_required: true,
-      follow_up_date: '2027-01-20',
+      follow_up_date: futureFollowUpDate(7),
       follow_up_notes: 'Initial follow-up notes',
       next_stage: 'send_proposal',
     };

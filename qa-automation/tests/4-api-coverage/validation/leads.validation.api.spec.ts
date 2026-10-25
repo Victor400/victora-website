@@ -1,19 +1,26 @@
 import { test, expect } from '../../../fixtures/fixtures';
-
 import { uniqueEmail, validLeadPayload } from '../../../api/testData';
 
 test.describe('Lead Validation API', () => {
-  test('missing required fields return validation error', async ({ api }) => {
+  test('missing required fields return validation errors', async ({ api }) => {
     const response = await api.createLead({
       name: 'Missing Fields Test',
       email: uniqueEmail('missing-fields'),
     });
 
-    expect(response.status()).toBe(400);
+    const responseText = await response.text();
 
-    const body = await response.json();
+    expect(response.status(), responseText).toBe(400);
+
+    const body = JSON.parse(responseText);
 
     expect(body).toHaveProperty('success', false);
+    expect(body.errors).toEqual(expect.any(Object));
+
+    for (const field of ['service', 'timeline', 'budget', 'challenge']) {
+      expect(body.errors).toHaveProperty(field);
+      expect(body.errors[field]).toContain('This field is required.');
+    }
   });
 
   test('invalid email returns validation error', async ({ api }) => {
@@ -23,12 +30,16 @@ test.describe('Lead Validation API', () => {
     };
 
     const response = await api.createLead(payload);
+    const responseText = await response.text();
 
-    expect(response.status()).toBe(400);
+    expect(response.status(), responseText).toBe(400);
 
-    const body = await response.json();
+    const body = JSON.parse(responseText);
 
     expect(body).toHaveProperty('success', false);
+    expect(body.errors).toEqual(expect.any(Object));
+    expect(body.errors).toHaveProperty('email');
+    expect(String(body.errors.email)).toMatch(/valid email/i);
   });
 
   test('invalid service choice returns validation error', async ({ api }) => {
@@ -39,11 +50,14 @@ test.describe('Lead Validation API', () => {
     };
 
     const response = await api.createLead(payload);
+    const responseText = await response.text();
 
-    expect(response.status()).toBe(400);
+    expect(response.status(), responseText).toBe(400);
 
-    const body = await response.json();
+    const body = JSON.parse(responseText);
 
     expect(body).toHaveProperty('success', false);
+    expect(body.errors).toEqual(expect.any(Object));
+    expect(body.errors).toHaveProperty('service');
   });
 });

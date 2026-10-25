@@ -19,8 +19,11 @@ test.describe('Discovery Call POST API', () => {
 
     const body = await response.json();
 
-    expect(body).toHaveProperty('id');
-    expect(body).toHaveProperty('lead');
+    expect(body.id).toEqual(expect.any(Number));
+    expect(body.id).toBeGreaterThan(0);
+
+    expect(body.lead).toEqual(expect.any(Number));
+    expect(body.lead).toBeGreaterThan(0);
     expect(body).toHaveProperty('lead_name', payload.name);
     expect(body).toHaveProperty('lead_email', payload.email);
 
@@ -32,8 +35,11 @@ test.describe('Discovery Call POST API', () => {
       timezone: payload.timezone,
     });
 
-    expect(body).toHaveProperty('status');
-    expect(body).toHaveProperty('formatted_scheduled_at');
+    expect(body.status).toEqual(expect.any(String));
+    expect(body.status.length).toBeGreaterThan(0);
+
+    expect(body.formatted_scheduled_at).toEqual(expect.any(String));
+    expect(body.formatted_scheduled_at.length).toBeGreaterThan(0);
   });
 
   test('anonymous user cannot book against an existing CRM lead', async ({
@@ -47,7 +53,9 @@ test.describe('Discovery Call POST API', () => {
     expect(leadResponse.status()).toBe(201);
 
     const leadBody = await leadResponse.json();
-    expect(leadBody).toHaveProperty('lead.id');
+
+    expect(leadBody.lead.id).toEqual(expect.any(Number));
+    expect(leadBody.lead.id).toBeGreaterThan(0);
 
     const leadId = leadBody.lead.id;
 

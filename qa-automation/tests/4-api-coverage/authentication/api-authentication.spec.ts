@@ -31,10 +31,6 @@ test.describe('API Authentication', () => {
         Accept: 'application/json',
       },
     });
-
-    console.log('UNAUTHENTICATED STATUS:', response.status());
-    console.log('UNAUTHENTICATED BODY:', await response.text());
-
     expect([401, 403]).toContain(response.status());
   });
 
@@ -71,12 +67,12 @@ test.describe('API Authentication', () => {
           },
         },
       );
-
-      console.log('LOGIN STATUS:', loginResponse.status());
       expect(loginResponse.status()).toBe(200);
 
       const loginBody = await loginResponse.json();
       expect(loginBody.success).toBe(true);
+      expect(loginBody.user.username).toBe(username);
+      expect(typeof loginBody.user.id).toBe('number');
 
       // The login session cookie should be retained for this request.
       const meResponse = await authenticatedRequest.get('/api/auth/me/', {
@@ -90,6 +86,9 @@ test.describe('API Authentication', () => {
       expect(meBody.user).toHaveProperty('id');
       expect(meBody.user.username).toBe(username);
       expect(meBody.user).toHaveProperty('email');
+      expect(typeof meBody.user.id).toBe('number');
+      expect(typeof meBody.user.is_staff).toBe('boolean');
+      expect(typeof meBody.user.is_superuser).toBe('boolean');
     } finally {
       await authenticatedRequest.dispose();
     }
