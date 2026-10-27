@@ -1,7 +1,8 @@
 import { test, expect } from '../../../fixtures/fixtures';
+import { API_BASE_URL } from '../../../api/apiClient';
 import { env } from 'node:process';
 
-const API_BASE_URL = env.API_BASE_URL || 'http://127.0.0.1:8000';
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 function requireCrmCredentials(): {
   username: string;
@@ -31,6 +32,7 @@ test.describe('API Authentication', () => {
         Accept: 'application/json',
       },
     });
+
     expect([401, 403]).toContain(response.status());
   });
 
@@ -40,14 +42,16 @@ test.describe('API Authentication', () => {
     const { username, password } = requireCrmCredentials();
 
     const authenticatedRequest = await playwright.request.newContext({
-      baseURL: API_BASE_URL,
+      baseURL: API_ROOT_URL,
       storageState: { cookies: [], origins: [] },
     });
 
     try {
       // First obtain the CSRF cookie and token.
       const csrfResponse = await authenticatedRequest.get('/api/auth/csrf/', {
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+        },
       });
 
       expect(csrfResponse.status()).toBe(200);
@@ -67,6 +71,7 @@ test.describe('API Authentication', () => {
           },
         },
       );
+
       expect(loginResponse.status()).toBe(200);
 
       const loginBody = await loginResponse.json();
@@ -76,7 +81,9 @@ test.describe('API Authentication', () => {
 
       // The login session cookie should be retained for this request.
       const meResponse = await authenticatedRequest.get('/api/auth/me/', {
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+        },
       });
 
       expect(meResponse.status()).toBe(200);

@@ -311,67 +311,38 @@ test.describe('CRM Discovery Calls', () => {
     await discoveryCalls.expectDiscoveryCallData();
   });
 
-  test('discovery call status can be updated', async ({ page, playwright }) => {
-    const apiContext = await playwright.request.newContext({
-      extraHTTPHeaders: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-    });
+  test('discovery call status can be updated', async ({
+    page,
+    anonymousApi,
+  }) => {
+    const email = validLeadPayload().email;
 
-    try {
-      const email = validLeadPayload().email;
+    // Create a dedicated discovery call using the shared anonymous API fixture.
+    const createResponse = await anonymousApi.createDiscoveryCall(
+      validDiscoveryCallPayload(email),
+    );
 
-      // Obtain the CSRF token and cookie.
-      const csrfResponse = await apiContext.get(
-        `${API_BASE_URL}/api/auth/csrf/`,
-      );
+    expect(
+      createResponse.status(),
+      'The API should create a dedicated discovery call successfully',
+    ).toBe(201);
 
-      expect(
-        csrfResponse.ok(),
-        'The CSRF endpoint should respond successfully',
-      ).toBeTruthy();
+    const createData = await createResponse.json();
+    expect(createData.id).toBeTruthy();
 
-      const csrfData = await csrfResponse.json();
-      const csrfToken = csrfData.csrfToken;
+    // Verify the status update through the CRM UI.
+    const discoveryCalls = new DiscoveryCallsPage(page);
+    await discoveryCalls.goto();
 
-      expect(csrfToken, 'The backend should return a CSRF token').toBeTruthy();
+    const statusSelect = discoveryCalls.statusSelects.first();
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
 
-      // Create a dedicated discovery call using the CSRF token.
-      const createResponse = await apiContext.post(
-        `${API_BASE_URL}/api/discovery-calls/`,
-        {
-          data: validDiscoveryCallPayload(email),
-          headers: {
-            'X-CSRFToken': csrfToken,
-          },
-        },
-      );
+    const currentStatus = await statusSelect.inputValue();
+    const nextStatus =
+      currentStatus === 'scheduled' ? 'completed' : 'scheduled';
 
-      expect(
-        createResponse.status(),
-        'The API should create a dedicated discovery call successfully',
-      ).toBe(201);
-
-      const createData = await createResponse.json();
-      expect(createData.id).toBeTruthy();
-
-      // Verify the status update through the CRM UI.
-      const discoveryCalls = new DiscoveryCallsPage(page);
-      await discoveryCalls.goto();
-
-      const statusSelect = discoveryCalls.statusSelects.first();
-      await expect(statusSelect).toBeVisible({ timeout: 10000 });
-
-      const currentStatus = await statusSelect.inputValue();
-      const nextStatus =
-        currentStatus === 'scheduled' ? 'completed' : 'scheduled';
-
-      await statusSelect.selectOption(nextStatus);
-      await expect(statusSelect).toHaveValue(nextStatus);
-    } finally {
-      await apiContext.dispose();
-    }
+    await statusSelect.selectOption(nextStatus);
+    await expect(statusSelect).toHaveValue(nextStatus);
   });
 });
 

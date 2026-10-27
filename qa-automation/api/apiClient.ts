@@ -23,6 +23,14 @@ export function createApiClient(request: APIRequestContext) {
       });
     },
 
+    async getOpportunityForecast() {
+      return request.get(`${API_BASE_URL}/opportunities/forecast/`, {
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    },
+
     async getDiscoveryCalls() {
       return request.get(`${API_BASE_URL}/discovery-calls/`, {
         headers: {
