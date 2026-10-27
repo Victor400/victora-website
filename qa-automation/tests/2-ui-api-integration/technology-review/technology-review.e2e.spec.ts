@@ -1,6 +1,9 @@
 import { test, expect } from '../../../fixtures/fixtures';
 import { TechnologyReviewPage } from '../../../pages/TechnologyReviewPage';
-import { createTechnologyReviewLeadData } from '../../../helpers/data/technologyReviewData';
+import {
+  validTechnologyReviewFormData,
+  createTechnologyReviewLeadData,
+} from '../../../helpers/data/technologyReviewData';
 
 const API_ENDPOINT = '**/api/leads/';
 
@@ -8,54 +11,56 @@ const validLeadResponse = {
   created: true,
   lead: {
     id: 501,
-    name: 'Sarah Thompson',
-    email: 'sarah.thompson@example.com',
-    company: 'Northstar Digital Ltd',
+    name: validTechnologyReviewFormData.name,
+    email: validTechnologyReviewFormData.email,
+    company: validTechnologyReviewFormData.company,
   },
 };
 
 test.describe('Technology Review form', () => {
   test('form can be completed and submitted successfully', async ({ page }) => {
     const technologyReviewPage = new TechnologyReviewPage(page);
+    const formData = validTechnologyReviewFormData;
 
     await page.route(API_ENDPOINT, async (route) => {
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
-        body: JSON.stringify(validLeadResponse),
+        body: JSON.stringify({
+          success: true,
+          ...validLeadResponse,
+        }),
       });
     });
 
     await technologyReviewPage.goto();
-
     await technologyReviewPage.fillValidForm();
 
-    await expect(technologyReviewPage.nameInput).toHaveValue('Sarah Thompson');
-
-    await expect(technologyReviewPage.emailInput).toHaveValue(
-      'sarah.thompson@example.com',
+    await expect(technologyReviewPage.nameInput).toHaveValue(formData.name);
+    await expect(technologyReviewPage.emailInput).toHaveValue(formData.email);
+    await expect(technologyReviewPage.serviceSelect).toHaveValue(
+      formData.service,
     );
-
-    await expect(technologyReviewPage.serviceSelect).toHaveValue('qa');
-
-    await expect(technologyReviewPage.systemTypeSelect).toHaveValue('web_app');
-
-    await expect(technologyReviewPage.companySizeSelect).toHaveValue('11_50');
-
+    await expect(technologyReviewPage.systemTypeSelect).toHaveValue(
+      formData.system_type,
+    );
+    await expect(technologyReviewPage.companySizeSelect).toHaveValue(
+      formData.company_size,
+    );
     await expect(technologyReviewPage.systemMaturitySelect).toHaveValue(
-      'growing',
+      formData.system_maturity,
     );
-
-    await expect(technologyReviewPage.timelineSelect).toHaveValue('1_3_months');
-
-    await expect(technologyReviewPage.budgetSelect).toHaveValue('5_10k');
-
+    await expect(technologyReviewPage.timelineSelect).toHaveValue(
+      formData.timeline,
+    );
+    await expect(technologyReviewPage.budgetSelect).toHaveValue(
+      formData.budget,
+    );
     await expect(technologyReviewPage.challengeInput).toHaveValue(
-      'We need to improve our regression coverage and release confidence across our customer-facing web application.',
+      formData.challenge,
     );
 
     await technologyReviewPage.submit();
-
     await technologyReviewPage.expectSuccessfulSubmission();
 
     await expect(
@@ -71,13 +76,10 @@ test.describe('Technology Review form', () => {
     const technologyReviewPage = new TechnologyReviewPage(page);
 
     await technologyReviewPage.goto();
-
     await technologyReviewPage.expectRequiredFields();
-
     await technologyReviewPage.submit();
 
     await expect(technologyReviewPage.nameInput).toBeFocused();
-
     await expect(technologyReviewPage.successMessage).not.toBeVisible();
   });
 
@@ -85,7 +87,6 @@ test.describe('Technology Review form', () => {
     page,
   }) => {
     const technologyReviewPage = new TechnologyReviewPage(page);
-
     let apiRequestMade = false;
 
     await page.route(API_ENDPOINT, async (route) => {
@@ -94,14 +95,17 @@ test.describe('Technology Review form', () => {
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
-        body: JSON.stringify(validLeadResponse),
+        body: JSON.stringify({
+          success: true,
+          ...validLeadResponse,
+        }),
       });
     });
 
     await technologyReviewPage.goto();
-
-    await technologyReviewPage.nameInput.fill('Sarah Thompson');
-
+    await technologyReviewPage.nameInput.fill(
+      validTechnologyReviewFormData.name,
+    );
     await technologyReviewPage.emailInput.fill('invalid-email');
 
     await expect(technologyReviewPage.emailInput).toHaveAttribute(
@@ -110,11 +114,9 @@ test.describe('Technology Review form', () => {
     );
 
     await technologyReviewPage.expectEmailFieldInvalid();
-
     await technologyReviewPage.submit();
 
     await expect(technologyReviewPage.emailInput).toBeFocused();
-
     await expect(technologyReviewPage.successMessage).not.toBeVisible();
 
     expect(apiRequestMade).toBe(false);
@@ -124,7 +126,6 @@ test.describe('Technology Review form', () => {
     page,
   }) => {
     const technologyReviewPage = new TechnologyReviewPage(page);
-
     let releaseRequest: (() => void) | undefined;
 
     const requestReleased = new Promise<void>((resolve) => {
@@ -137,24 +138,24 @@ test.describe('Technology Review form', () => {
       await route.fulfill({
         status: 201,
         contentType: 'application/json',
-        body: JSON.stringify(validLeadResponse),
+        body: JSON.stringify({
+          success: true,
+          ...validLeadResponse,
+        }),
       });
     });
 
     await technologyReviewPage.goto();
-
     await technologyReviewPage.fillValidForm();
 
     const submission = technologyReviewPage.submit();
 
     await expect(technologyReviewPage.submitButton).toHaveText('Submitting...');
-
     await expect(technologyReviewPage.submitButton).toBeDisabled();
 
     releaseRequest?.();
 
     await submission;
-
     await technologyReviewPage.expectSuccessfulSubmission();
   });
 
@@ -162,7 +163,6 @@ test.describe('Technology Review form', () => {
     page,
   }) => {
     const technologyReviewPage = new TechnologyReviewPage(page);
-
     const errorMessage = 'Unable to process your Technology Review request.';
 
     await page.route(API_ENDPOINT, async (route) => {
@@ -176,19 +176,15 @@ test.describe('Technology Review form', () => {
     });
 
     await technologyReviewPage.goto();
-
     await technologyReviewPage.fillValidForm();
-
     await technologyReviewPage.submit();
 
     await technologyReviewPage.expectErrorMessage(errorMessage);
 
     await expect(technologyReviewPage.successMessage).not.toBeVisible();
-
     await expect(technologyReviewPage.submitButton).toHaveText(
       'Request Review',
     );
-
     await expect(technologyReviewPage.submitButton).toBeEnabled();
   });
 
@@ -197,7 +193,6 @@ test.describe('Technology Review form', () => {
     api,
   }) => {
     const leadData = createTechnologyReviewLeadData();
-
     const technologyReviewPage = new TechnologyReviewPage(page);
 
     await technologyReviewPage.goto();
@@ -205,16 +200,17 @@ test.describe('Technology Review form', () => {
 
     const leadCreationResponsePromise = page.waitForResponse(
       (response) =>
-        response.url().includes('/api/leads/') &&
+        new URL(response.url()).pathname.endsWith('/api/leads/') &&
         response.request().method() === 'POST',
     );
 
     await technologyReviewPage.submit();
 
     const leadCreationResponse = await leadCreationResponsePromise;
-    const creationBody = await leadCreationResponse.json();
 
-    expect(leadCreationResponse.ok()).toBeTruthy();
+    expect(leadCreationResponse.status()).toBe(201);
+
+    const creationBody = await leadCreationResponse.json();
 
     expect(creationBody).toHaveProperty('success', true);
     expect(creationBody).toHaveProperty('created', true);
