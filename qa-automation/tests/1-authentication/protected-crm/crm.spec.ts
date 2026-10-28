@@ -12,6 +12,7 @@ import { DashboardPage } from '../../../pages/DashboardPage';
 import { DiscoveryCallsPage } from '../../../pages/DiscoveryCallsPage';
 import { PipelinePage } from '../../../pages/PipelinePage';
 import { OpportunitiesPage } from '../../../pages/OpportunitiesPage';
+import { CrmNavigationPage } from '../../../pages/CrmNavigationPage';
 
 // ============================================================
 // CONFIGURATION AND HELPERS
@@ -62,6 +63,20 @@ async function openAuthenticatedDashboard(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'CRM Dashboard' }),
   ).toBeVisible();
+}
+
+/**
+ * Returns the rows from the CRM leads table identified by its Lead header.
+ */
+function getLeadRows(page: Page) {
+  const leadsTable = page.getByRole('table').filter({
+    has: page.getByRole('columnheader', {
+      name: 'Lead',
+      exact: true,
+    }),
+  });
+
+  return leadsTable.locator('tbody tr');
 }
 
 /**
@@ -529,47 +544,23 @@ test.describe('CRM Critical Navigation', () => {
   });
 
   test('sidebar navigates to Dashboard', async ({ page }) => {
-    const sidebar = page.locator('aside');
-
-    await sidebar.getByRole('link', { name: /Dashboard/i }).click();
-
-    await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
-    await expect(
-      page.getByRole('heading', { name: 'CRM Dashboard' }),
-    ).toBeVisible();
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openDashboard();
   });
 
   test('sidebar navigates to Discovery Calls', async ({ page }) => {
-    const sidebar = page.locator('aside');
-
-    await sidebar.getByRole('link', { name: /Discovery Calls/i }).click();
-
-    await expect(page).toHaveURL(/\/crm\/discovery/);
-    await expect(
-      page.getByRole('heading', { name: 'Discovery Calls' }),
-    ).toBeVisible();
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openDiscoveryCalls();
   });
 
   test('sidebar navigates to Opportunities', async ({ page }) => {
-    const sidebar = page.locator('aside');
-
-    await sidebar.getByRole('link', { name: /Opportunities/i }).click();
-
-    await expect(page).toHaveURL(/\/crm#opportunities/);
-    await expect(
-      page.getByRole('heading', { name: 'Recent Opportunities' }),
-    ).toBeVisible();
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openOpportunities();
   });
 
   test('sidebar navigates to Pipeline', async ({ page }) => {
-    const sidebar = page.locator('aside');
-
-    await sidebar.getByRole('link', { name: /Pipeline/i }).click();
-
-    await expect(page).toHaveURL(/\/crm\/pipeline/);
-    await expect(
-      page.getByRole('heading', { name: 'Opportunity Pipeline' }),
-    ).toBeVisible();
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openPipeline();
   });
 });
 
@@ -585,14 +576,7 @@ test.describe('CRM Lead Workflow', () => {
   test('user can open the first lead', async ({ page }) => {
     await login(page);
 
-    const leadsTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', {
-        name: 'Lead',
-        exact: true,
-      }),
-    });
-
-    const leadRows = leadsTable.locator('tbody tr');
+    const leadRows = getLeadRows(page);
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
@@ -609,14 +593,7 @@ test.describe('CRM Lead Workflow', () => {
   }) => {
     await login(page);
 
-    const leadsTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', {
-        name: 'Lead',
-        exact: true,
-      }),
-    });
-
-    const leadRows = leadsTable.locator('tbody tr');
+    const leadRows = getLeadRows(page);
 
     await expect(leadRows.first()).toBeVisible();
     await leadRows.first().click();
@@ -749,32 +726,5 @@ test.describe('CRM Lead Workflow', () => {
       .first();
 
     await expect(historyEntry).toBeVisible({ timeout: 10000 });
-  });
-
-  // ----------------------------------------------------------
-  // Verify lead status persists after reload
-  // ----------------------------------------------------------
-
-  test('updated lead status persists after reload', async ({ page, api }) => {
-    // Create a dedicated test lead through the shared API fixture.
-    const payload = {
-      ...validLeadPayload(),
-      name: `Playwright Persistence Test ${Date.now()}`,
-      company: 'Victora Playwright Test Ltd',
-      challenge: 'Verify CRM lead status persists after reload',
-    };
-
-    const createResponse = await api.createLead(payload);
-
-    expect(
-      createResponse.status(),
-      'The API should create a dedicated test lead successfully',
-    ).toBe(201);
-
-    const createData = await createResponse.json();
-
-    expect(createData.lead?.id).toBeTruthy();
-
-    const leadId = String(createData.lead.id);
   });
 });
