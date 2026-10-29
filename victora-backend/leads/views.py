@@ -821,6 +821,8 @@ def lead_discovery_calls(request, lead_id):
 
 
 @api_view(["PATCH"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_discovery_call_status(request, booking_id):
     try:
         booking = DiscoveryCall.objects.get(id=booking_id)
@@ -828,9 +830,7 @@ def update_discovery_call_status(request, booking_id):
         return Response(
             {
                 "success": False,
-                "message": (
-                    "Discovery call booking not found"
-                ),
+                "message": "Discovery call booking not found",
             },
             status=status.HTTP_404_NOT_FOUND,
         )
@@ -862,15 +862,15 @@ def update_discovery_call_status(request, booking_id):
     return Response(
         {
             "success": True,
-            "message": (
-                "Discovery call status updated successfully"
-            ),
+            "message": "Discovery call status updated successfully",
             "booking": serializer.data,
         }
     )
 
 
 @api_view(["PATCH"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_discovery_call_management(
     request,
     booking_id,
@@ -881,9 +881,7 @@ def update_discovery_call_management(
         return Response(
             {
                 "success": False,
-                "message": (
-                    "Discovery call booking not found"
-                ),
+                "message": "Discovery call booking not found",
             },
             status=status.HTTP_404_NOT_FOUND,
         )
@@ -914,11 +912,7 @@ def update_discovery_call_management(
 
     updated_booking = serializer.save()
 
-    performed_by = (
-        request.user
-        if request.user.is_authenticated
-        else None
-    )
+    performed_by = request.user
 
     log_discovery_call_update(
         discovery_call=updated_booking,
