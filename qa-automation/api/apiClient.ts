@@ -57,6 +57,22 @@ export function createApiClient(request: APIRequestContext) {
       });
     },
 
+    async updateDiscoveryCallStatus(
+      bookingId: number | string,
+      status: string,
+    ) {
+      return request.patch(
+        `${API_BASE_URL}/discovery-calls/${bookingId}/status/`,
+        {
+          data: { status },
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+    },
+
     async updateDiscoveryCallManagement(
       bookingId: number | string,
       payload: Record<string, unknown>,

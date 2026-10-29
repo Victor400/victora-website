@@ -3,7 +3,10 @@ import { uniqueEmail, validDiscoveryCallPayload } from '../../../api/testData';
 import { dateDaysFromNow } from '../../../helpers/utils/dateUtils';
 
 test.describe('Discovery Call Management Validation API', () => {
-  test('rejects an invalid call outcome', async ({ anonymousApi }) => {
+  test('rejects an invalid call outcome', async ({
+    anonymousApi,
+    authenticatedApi,
+  }) => {
     const payload = validDiscoveryCallPayload(
       uniqueEmail('invalid-call-outcome'),
     );
@@ -18,7 +21,7 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(booking.id).toEqual(expect.any(Number));
     expect(booking.id).toBeGreaterThan(0);
 
-    const response = await anonymousApi.updateDiscoveryCallManagement(
+    const response = await authenticatedApi.updateDiscoveryCallManagement(
       booking.id,
       {
         call_outcome: 'invalid_outcome',
@@ -35,7 +38,10 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(body.errors).toHaveProperty('call_outcome');
   });
 
-  test('rejects an invalid next stage', async ({ anonymousApi }) => {
+  test('rejects an invalid next stage', async ({
+    anonymousApi,
+    authenticatedApi,
+  }) => {
     const payload = validDiscoveryCallPayload(
       uniqueEmail('invalid-next-stage'),
     );
@@ -50,7 +56,7 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(booking.id).toEqual(expect.any(Number));
     expect(booking.id).toBeGreaterThan(0);
 
-    const response = await anonymousApi.updateDiscoveryCallManagement(
+    const response = await authenticatedApi.updateDiscoveryCallManagement(
       booking.id,
       {
         next_stage: 'invalid_stage',
@@ -67,7 +73,10 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(body.errors).toHaveProperty('next_stage');
   });
 
-  test('rejects a malformed follow-up date', async ({ anonymousApi }) => {
+  test('rejects a malformed follow-up date', async ({
+    anonymousApi,
+    authenticatedApi,
+  }) => {
     const payload = validDiscoveryCallPayload(
       uniqueEmail('invalid-follow-up-date'),
     );
@@ -82,7 +91,7 @@ test.describe('Discovery Call Management Validation API', () => {
     expect(booking.id).toEqual(expect.any(Number));
     expect(booking.id).toBeGreaterThan(0);
 
-    const response = await anonymousApi.updateDiscoveryCallManagement(
+    const response = await authenticatedApi.updateDiscoveryCallManagement(
       booking.id,
       {
         follow_up_date: 'not-a-date',
@@ -101,6 +110,7 @@ test.describe('Discovery Call Management Validation API', () => {
 
   test('partial update preserves other management fields', async ({
     anonymousApi,
+    authenticatedApi,
   }) => {
     const payload = validDiscoveryCallPayload(
       uniqueEmail('partial-management-update'),
@@ -125,18 +135,21 @@ test.describe('Discovery Call Management Validation API', () => {
       next_stage: 'send_proposal',
     };
 
-    const initialResponse = await anonymousApi.updateDiscoveryCallManagement(
-      booking.id,
-      initialManagement,
-    );
+    const initialResponse =
+      await authenticatedApi.updateDiscoveryCallManagement(
+        booking.id,
+        initialManagement,
+      );
 
     const initialText = await initialResponse.text();
 
     expect(initialResponse.status(), initialText).toBe(200);
 
-    const updateResponse = await anonymousApi.updateDiscoveryCallManagement(
+    const updateResponse = await authenticatedApi.updateDiscoveryCallManagement(
       booking.id,
-      { summary: 'Updated summary only' },
+      {
+        summary: 'Updated summary only',
+      },
     );
 
     const updateText = await updateResponse.text();

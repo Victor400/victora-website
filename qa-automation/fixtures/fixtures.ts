@@ -5,6 +5,7 @@ type ApiClient = ReturnType<typeof createApiClient>;
 
 type TestFixtures = {
   api: ApiClient;
+  authenticatedApi: ApiClient;
   anonymousApi: ApiClient;
   anonymousRequest: import('@playwright/test').APIRequestContext;
 };
@@ -12,6 +13,12 @@ type TestFixtures = {
 export const test = base.extend<TestFixtures>({
   api: async ({ request }, use) => {
     const api = createApiClient(request);
+    await use(api);
+  },
+
+  authenticatedApi: async ({ page }, use) => {
+    // Uses the authenticated browser context and its session cookies.
+    const api = createApiClient(page.request);
     await use(api);
   },
 

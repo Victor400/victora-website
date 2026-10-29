@@ -1,21 +1,18 @@
 import { test, expect } from '../../../fixtures/fixtures';
-import { createApiClient } from '../../../api/apiClient';
 import { uniqueEmail, validDiscoveryCallPayload } from '../../../api/testData';
 
 test.describe('Discovery Call Management Regression', () => {
   test('management fields persist after update and fresh API read', async ({
     anonymousApi,
-    page,
+    authenticatedApi,
   }) => {
-    const api = anonymousApi;
-
-    // STEP 1: Create an isolated discovery-call booking.
+    // STEP 1: Create an isolated discovery-call booking anonymously.
     const payload = {
       ...validDiscoveryCallPayload(uniqueEmail('management-regression')),
       scheduled_at: '2027-01-15T10:00:00Z',
     };
 
-    const createResponse = await api.createDiscoveryCall(payload);
+    const createResponse = await anonymousApi.createDiscoveryCall(payload);
 
     if (createResponse.status() !== 201) {
       console.log(
@@ -31,11 +28,13 @@ test.describe('Discovery Call Management Regression', () => {
     ).toBe(201);
 
     const createdBooking = await createResponse.json();
-    expect(createdBooking.id).toBeTruthy();
+
+    expect(createdBooking.id).toEqual(expect.any(Number));
+    expect(createdBooking.id).toBeGreaterThan(0);
 
     const bookingId = createdBooking.id;
 
-    // STEP 2: Update the management fields.
+    // STEP 2: Update the management fields using an authenticated session.
     const managementPayload = {
       call_outcome: 'needs_proposal',
       summary: 'Regression test proposal summary',
@@ -45,28 +44,34 @@ test.describe('Discovery Call Management Regression', () => {
       next_stage: 'send_proposal',
     };
 
-    const updateResponse = await api.updateDiscoveryCallManagement(
+    const updateResponse = await authenticatedApi.updateDiscoveryCallManagement(
       bookingId,
       managementPayload,
     );
 
+    const updateText = await updateResponse.text();
+
     expect(
       updateResponse.status(),
-      'The management endpoint should accept the partial update',
+      'The authenticated management endpoint should accept the update',
     ).toBe(200);
 
-    const updateBody = await updateResponse.json();
+    const updateBody = JSON.parse(updateText);
 
     expect(updateBody).toHaveProperty('success', true);
     expect(updateBody.booking).toMatchObject(managementPayload);
 
-    // STEP 3: Fetch the bookings again using the authenticated CRM session.
-    const authenticatedApi = createApiClient(page.request);
+    // STEP 3: Fetch the bookings again through the authenticated API.
     const freshResponse = await authenticatedApi.getDiscoveryCalls();
+    const freshText = await freshResponse.text();
 
-    expect(freshResponse.status()).toBe(200);
+    expect(
+      freshResponse.status(),
+      'The authenticated discovery-call list should be accessible',
+    ).toBe(200);
 
-    const freshBody = await freshResponse.json();
+    const freshBody = JSON.parse(freshText);
+
     expect(Array.isArray(freshBody)).toBeTruthy();
 
     const savedBooking = freshBody.find(
