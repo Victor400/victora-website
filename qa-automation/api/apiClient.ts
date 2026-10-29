@@ -1,4 +1,5 @@
 import { APIRequestContext } from '@playwright/test';
+import type { DiscoveryCallStatus } from './types';
 
 export const API_BASE_URL =
   process.env.API_BASE_URL || 'http://127.0.0.1:8000/api';
@@ -59,7 +60,7 @@ export function createApiClient(request: APIRequestContext) {
 
     async updateDiscoveryCallStatus(
       bookingId: number | string,
-      status: string,
+      status: DiscoveryCallStatus,
     ) {
       return request.patch(
         `${API_BASE_URL}/discovery-calls/${bookingId}/status/`,

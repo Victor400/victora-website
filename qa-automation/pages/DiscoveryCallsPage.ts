@@ -1,5 +1,7 @@
 import { expect, Page } from '@playwright/test';
 
+import type { DiscoveryCallStatus } from '../api/types';
+
 export class DiscoveryCallsPage {
   constructor(private readonly page: Page) {}
 
@@ -11,9 +13,7 @@ export class DiscoveryCallsPage {
   }
 
   get refreshButton() {
-    return this.page.getByRole('button', {
-      name: /^Refresh$/i,
-    });
+    return this.page.getByRole('button', { name: /^Refresh$/i });
   }
 
   get scheduleButton() {
@@ -30,10 +30,7 @@ export class DiscoveryCallsPage {
 
   async goto() {
     await this.page.goto('/crm/discovery');
-
-    await expect(this.heading).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(this.heading).toBeVisible({ timeout: 10000 });
   }
 
   async expectLoaded() {
@@ -62,23 +59,17 @@ export class DiscoveryCallsPage {
 
   async getFirstStatusSelect() {
     const select = this.statusSelects.first();
-
-    await expect(select).toBeVisible({
-      timeout: 10000,
-    });
-
+    await expect(select).toBeVisible({ timeout: 10000 });
     return select;
   }
 
   async getFirstCallStatus() {
     const select = await this.getFirstStatusSelect();
-
     return select.inputValue();
   }
 
-  async updateFirstCallStatus(status: string) {
+  async updateFirstCallStatus(status: DiscoveryCallStatus) {
     const select = await this.getFirstStatusSelect();
-
     await select.selectOption(status);
   }
 }
