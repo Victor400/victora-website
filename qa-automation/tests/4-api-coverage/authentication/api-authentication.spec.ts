@@ -1,5 +1,6 @@
-import { test, expect } from '../../../fixtures/fixtures';
+﻿import { test, expect } from '../../../fixtures/fixtures';
 import { API_BASE_URL } from '../../../api/apiClient';
+import { authenticateApiRequest } from '../../../helpers/api/apiAuthentication';
 import { env } from 'node:process';
 
 const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
@@ -17,10 +18,7 @@ function requireCrmCredentials(): {
     );
   }
 
-  return {
-    username,
-    password,
-  };
+  return { username, password };
 }
 
 test.describe('API Authentication', () => {
@@ -39,7 +37,7 @@ test.describe('API Authentication', () => {
   test('authenticated request to auth endpoint returns current user', async ({
     playwright,
   }) => {
-    const { username, password } = requireCrmCredentials();
+    const credentials = requireCrmCredentials();
 
     const authenticatedRequest = await playwright.request.newContext({
       baseURL: API_ROOT_URL,
@@ -47,37 +45,7 @@ test.describe('API Authentication', () => {
     });
 
     try {
-      // First obtain the CSRF cookie and token.
-      const csrfResponse = await authenticatedRequest.get('/api/auth/csrf/', {
-        headers: {
-          Accept: 'application/json',
-        },
-      });
-
-      expect(csrfResponse.status()).toBe(200);
-
-      const csrfBody = await csrfResponse.json();
-      expect(csrfBody.csrfToken).toBeTruthy();
-
-      // Log in using the same context, cookie jar, and CSRF token.
-      const loginResponse = await authenticatedRequest.post(
-        '/api/auth/login/',
-        {
-          data: { username, password },
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfBody.csrfToken,
-          },
-        },
-      );
-
-      expect(loginResponse.status()).toBe(200);
-
-      const loginBody = await loginResponse.json();
-      expect(loginBody.success).toBe(true);
-      expect(loginBody.user.username).toBe(username);
-      expect(typeof loginBody.user.id).toBe('number');
+      await authenticateApiRequest(authenticatedRequest, credentials);
 
       // The login session cookie should be retained for this request.
       const meResponse = await authenticatedRequest.get('/api/auth/me/', {
@@ -91,7 +59,7 @@ test.describe('API Authentication', () => {
       const meBody = await meResponse.json();
       expect(meBody.success).toBe(true);
       expect(meBody.user).toHaveProperty('id');
-      expect(meBody.user.username).toBe(username);
+      expect(meBody.user.username).toBe(credentials.username);
       expect(meBody.user).toHaveProperty('email');
       expect(typeof meBody.user.id).toBe('number');
       expect(typeof meBody.user.is_staff).toBe('boolean');

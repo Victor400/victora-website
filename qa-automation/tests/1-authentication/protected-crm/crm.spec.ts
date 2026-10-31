@@ -1,8 +1,10 @@
-import { test, expect } from '../../../fixtures/fixtures';
+﻿import { test, expect } from '../../../fixtures/fixtures';
 
 import type { Page } from '@playwright/test';
 
 import { env } from 'node:process';
+import { API_BASE_URL } from '../../../api/apiClient';
+import { authenticateApiRequest } from '../../../helpers/api/apiAuthentication';
 import {
   validDiscoveryCallPayload,
   validLeadPayload,
@@ -17,8 +19,7 @@ import { CrmNavigationPage } from '../../../pages/CrmNavigationPage';
 // ============================================================
 // CONFIGURATION AND HELPERS
 // ============================================================
-
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 function requireCrmCredentials(): {
   username: string;
@@ -90,10 +91,10 @@ async function createPipelineOpportunity(
   opportunityId: string;
   opportunityName: string;
 }> {
-  const { username, password } = requireCrmCredentials();
+  const credentials = requireCrmCredentials();
 
   const apiContext = await playwright.request.newContext({
-    baseURL: API_BASE_URL,
+    baseURL: API_ROOT_URL,
     storageState: {
       cookies: [],
       origins: [],
@@ -105,32 +106,7 @@ async function createPipelineOpportunity(
   });
 
   try {
-    // Obtain a CSRF token and its associated cookie.
-    const csrfResponse = await apiContext.get('/api/auth/csrf/');
-
-    expect(csrfResponse.status(), 'The API should provide a CSRF token').toBe(
-      200,
-    );
-
-    const csrfData = await csrfResponse.json();
-    const csrfToken = csrfData.csrfToken;
-
-    expect(csrfToken).toBeTruthy();
-
-    // Authenticate using the same request context.
-    const loginResponse = await apiContext.post('/api/auth/login/', {
-      data: { username, password },
-      headers: {
-        'X-CSRFToken': csrfToken,
-      },
-    });
-
-    expect(loginResponse.status(), 'The CRM API login should succeed').toBe(
-      200,
-    );
-
-    const loginData = await loginResponse.json();
-    expect(loginData.success).toBe(true);
+    const csrfToken = await authenticateApiRequest(apiContext, credentials);
 
     // Generate unique data so the test does not depend on existing records.
     const uniqueSuffix = `${Date.now()}-${Math.random()
@@ -426,8 +402,7 @@ test.describe('CRM Sales Pipeline', () => {
     // Listen for the API update before changing the stage.
     const updateResponsePromise = page.waitForResponse(
       (response) =>
-        response.url() ===
-          `${API_BASE_URL}/api/opportunities/${opportunityId}/` &&
+        response.url() === `${API_BASE_URL}/opportunities/${opportunityId}/` &&
         ['PATCH', 'PUT'].includes(response.request().method()),
     );
 
@@ -624,7 +599,7 @@ test.describe('CRM Lead Workflow', () => {
     expect(nextStatusLabel).toBeDefined();
 
     // Verify that the authenticated session is still valid.
-    const meResponse = await page.request.get(`${API_BASE_URL}/api/auth/me/`);
+    const meResponse = await page.request.get(`${API_BASE_URL}/auth/me/`);
     expect(meResponse.ok()).toBeTruthy();
 
     await statusSelect.selectOption(nextStatus);
@@ -639,14 +614,14 @@ test.describe('CRM Lead Workflow', () => {
     // Register response listeners before submitting the status update.
     const statusResponsePromise = page.waitForResponse(
       (response) =>
-        response.url() === `${API_BASE_URL}/api/crm/leads/${leadId}/status/` &&
+        response.url() === `${API_BASE_URL}/crm/leads/${leadId}/status/` &&
         response.request().method() === 'PUT',
     );
 
     const statusHistoryResponsePromise = page.waitForResponse(
       (response) =>
         response.url() ===
-          `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/` &&
+          `${API_BASE_URL}/crm/leads/${leadId}/status-history/` &&
         response.request().method() === 'GET' &&
         response.status() === 200,
     );
@@ -708,7 +683,7 @@ test.describe('CRM Lead Workflow', () => {
 
     expect(
       expectedHistoryEntry,
-      `Expected status transition "${currentStatus} → ${nextStatus}" was not found in the status-history API response.`,
+      `Expected status transition "${currentStatus} \u2192 ${nextStatus}" was not found in the status-history API response.`,
     ).toBeDefined();
 
     // Confirm the dropdown reflects the updated status.
@@ -716,7 +691,7 @@ test.describe('CRM Lead Workflow', () => {
 
     // Confirm the transition appears in the activity-history UI.
     const expectedHistoryPattern = new RegExp(
-      `${currentStatusLabel}\\s*→\\s*${nextStatusLabel}`,
+      `${currentStatusLabel}\\s*\\u2192\\s*${nextStatusLabel}`,
       'i',
     );
 

@@ -382,7 +382,7 @@ export default function LeadDetail() {
                         className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                       >
                         <p className="text-sm font-semibold text-slate-900">
-                          {formatValue(item.old_status)} →{' '}
+                          {formatValue(item.old_status)} {'\u2192'}{' '}
                           {formatValue(item.new_status)}
                         </p>
 
@@ -458,7 +458,7 @@ export default function LeadDetail() {
                       className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                     >
                       <p className="text-sm font-semibold text-slate-900">
-                        {formatValue(item.old_status)} →{' '}
+                        {formatValue(item.old_status)} {'\u2192'}{' '}
                         {formatValue(item.new_status)}
                       </p>
 
