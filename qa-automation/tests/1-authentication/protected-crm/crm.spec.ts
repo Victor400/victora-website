@@ -8,6 +8,7 @@ import { authenticateApiRequest } from '../../../helpers/api/apiAuthentication';
 import {
   validDiscoveryCallPayload,
   validLeadPayload,
+  uniqueTestId,
 } from '../../../api/testData';
 import { LoginPage } from '../../../pages/LoginPage';
 import { DashboardPage } from '../../../pages/DashboardPage';
@@ -109,9 +110,7 @@ async function createPipelineOpportunity(
     const csrfToken = await authenticateApiRequest(apiContext, credentials);
 
     // Generate unique data so the test does not depend on existing records.
-    const uniqueSuffix = `${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}`;
+    const uniqueSuffix = uniqueTestId('pipeline');
 
     const opportunityName = `Playwright Pipeline Opportunity ${uniqueSuffix}`;
 
@@ -514,7 +513,10 @@ test.describe('CRM Critical Navigation', () => {
 
     await expect(page).toHaveURL(/\/crm\/pipeline/);
     await expect(
-      page.getByRole('heading', { name: 'Opportunity Pipeline' }),
+      page.getByRole('heading', {
+        name: 'Opportunity Pipeline',
+        exact: true,
+      }),
     ).toBeVisible();
   });
 

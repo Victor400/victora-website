@@ -6,6 +6,7 @@ export class PipelinePage {
   get heading() {
     return this.page.getByRole('heading', {
       name: 'Opportunity Pipeline',
+      exact: true,
     });
   }
 

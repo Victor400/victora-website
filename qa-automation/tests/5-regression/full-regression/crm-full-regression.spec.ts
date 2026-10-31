@@ -1,6 +1,6 @@
 import { test, expect } from '../../../fixtures/fixtures';
 import { createApiClient } from '../../../api/apiClient';
-import { validLeadPayload } from '../../../api/testData';
+import { uniqueTestId, validLeadPayload } from '../../../api/testData';
 
 test.describe('CRM Full Regression', () => {
   test('new lead can be created, reviewed, qualified and verified after reload', async ({
@@ -8,10 +8,12 @@ test.describe('CRM Full Regression', () => {
     api,
   }) => {
     // STEP 1: Create an isolated lead for this test run.
+    const uniqueSuffix = uniqueTestId('full-regression');
+
     const payload = {
       ...validLeadPayload(),
-      name: `Full Regression Lead ${Date.now()}`,
-      company: `Victora Regression ${Date.now()}`,
+      name: `Full Regression Lead ${uniqueSuffix}`,
+      company: `Victora Regression ${uniqueSuffix}`,
       challenge: 'End-to-end CRM regression validation',
     };
 

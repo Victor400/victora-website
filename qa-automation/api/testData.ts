@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
+export function uniqueTestId(prefix = 'test'): string {
+  return `${prefix}-${randomUUID()}`;
+}
+
 export function uniqueEmail(prefix = 'api-test'): string {
   return `${prefix}-${randomUUID()}@example.com`;
 }

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { TechnologyReviewPage } from '../../../pages/TechnologyReviewPage';
 import { DashboardPage } from '../../../pages/DashboardPage';
+import { uniqueEmail, uniqueTestId } from '../../../api/testData';
 
 test.describe('CRM Lead Creation', () => {
   test('Technology Review submission creates a lead visible in CRM', async ({
@@ -11,12 +12,12 @@ test.describe('CRM Lead Creation', () => {
     // TEST DATA
     // ---------------------------------------------------------
 
-    const timestamp = Date.now();
+    const uniqueSuffix = uniqueTestId('lead');
 
     const leadData = {
-      name: `Playwright Lead ${timestamp}`,
-      email: `playwright-lead-${timestamp}@example.com`,
-      company: `Playwright Test Company ${timestamp}`,
+      name: `Playwright Lead ${uniqueSuffix}`,
+      email: uniqueEmail('playwright-lead'),
+      company: `Playwright Test Company ${uniqueSuffix}`,
       website: 'https://playwright.example.com',
       challenge:
         'Automated end-to-end validation of CRM lead creation and persistence.',

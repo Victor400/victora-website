@@ -39,7 +39,10 @@ export class CrmNavigationPage {
 
     await expect(this.page).toHaveURL(/\/crm\/pipeline/);
     await expect(
-      this.page.getByRole('heading', { name: 'Opportunity Pipeline' }),
+      this.page.getByRole('heading', {
+        name: 'Opportunity Pipeline',
+        exact: true,
+      }),
     ).toBeVisible();
   }
 }
