@@ -1,9 +1,11 @@
+﻿from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Lead
+from .models import EmailActivity, EmailLog, Lead
 
 
 User = get_user_model()
@@ -217,3 +219,125 @@ class LeadSearchAndFilteringTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 3)
+
+
+
+class DiscoveryCallEmailAutomationTests(APITestCase):
+    def setUp(self):
+        self.url = reverse("discovery-call-list-create")
+
+        self.booking_payload = {
+            "name": "John Discovery",
+            "email": "john@example.com",
+            "company": "Example Technologies",
+            "scheduled_at": "2030-06-15T10:00:00Z",
+            "duration_minutes": 30,
+            "meeting_type": "google_meet",
+            "notes": "Discuss CRM automation requirements.",
+        }
+
+    def submit_booking(self):
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            response = self.client.post(
+                self.url,
+                self.booking_payload,
+                format="json",
+            )
+
+        return response, callbacks
+
+    @patch("leads.views.send_internal_discovery_call_notification")
+    @patch("leads.views.send_discovery_call_confirmation_email")
+    def test_booking_sends_both_notification_emails(
+        self,
+        mock_customer_email,
+        mock_internal_email,
+    ):
+        response, callbacks = self.submit_booking()
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED,
+        )
+        self.assertEqual(len(callbacks), 1)
+
+        mock_customer_email.assert_called_once()
+        mock_internal_email.assert_called_once()
+
+        self.assertEqual(EmailLog.objects.count(), 2)
+
+        customer_log = EmailLog.objects.get(
+            email_type="discovery_call_confirmation",
+        )
+        internal_log = EmailLog.objects.get(
+            email_type="internal_discovery_call_notification",
+        )
+
+        self.assertEqual(
+            customer_log.recipient,
+            "john@example.com",
+        )
+        self.assertEqual(
+            customer_log.status,
+            EmailLog.Status.SENT,
+        )
+
+        self.assertEqual(
+            internal_log.recipient,
+            "contact@victora-tech.co.uk",
+        )
+        self.assertEqual(
+            internal_log.status,
+            EmailLog.Status.SENT,
+        )
+
+        self.assertTrue(
+            EmailActivity.objects.filter(
+                email_type="discovery_call_confirmation",
+                activity_type=EmailActivity.ActivityType.SENT,
+            ).exists()
+        )
+
+    @patch("leads.views.send_internal_discovery_call_notification")
+    @patch(
+        "leads.views.send_discovery_call_confirmation_email",
+        side_effect=RuntimeError("Customer email service unavailable"),
+    )
+    def test_internal_notification_is_sent_if_customer_email_fails(
+        self,
+        mock_customer_email,
+        mock_internal_email,
+    ):
+        response, callbacks = self.submit_booking()
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED,
+        )
+        self.assertEqual(len(callbacks), 1)
+
+        mock_customer_email.assert_called_once()
+        mock_internal_email.assert_called_once()
+
+        customer_log = EmailLog.objects.get(
+            email_type="discovery_call_confirmation",
+        )
+        internal_log = EmailLog.objects.get(
+            email_type="internal_discovery_call_notification",
+        )
+
+        self.assertEqual(
+            customer_log.status,
+            EmailLog.Status.FAILED,
+        )
+        self.assertEqual(
+            internal_log.status,
+            EmailLog.Status.SENT,
+        )
+
+        self.assertFalse(
+            EmailActivity.objects.filter(
+                email_type="discovery_call_confirmation",
+                activity_type=EmailActivity.ActivityType.SENT,
+            ).exists()
+        )

@@ -162,7 +162,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 DEFAULT_FROM_EMAIL = "Victora Technology <no-reply@victora-tech.co.uk>"
 
-INTERNAL_NOTIFICATION_EMAIL = " Victora Technology <contact@victora-tech.co.uk>"
+INTERNAL_NOTIFICATION_EMAIL = "contact@victora-tech.co.uk"
 
 # Future SaaS configuration
 # Authentication
