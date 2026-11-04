@@ -71,14 +71,7 @@ async function openAuthenticatedDashboard(page: Page) {
  * Returns the rows from the CRM leads table identified by its Lead header.
  */
 function getLeadRows(page: Page) {
-  const leadsTable = page.getByRole('table').filter({
-    has: page.getByRole('columnheader', {
-      name: 'Lead',
-      exact: true,
-    }),
-  });
-
-  return leadsTable.locator('tbody tr');
+  return page.locator('#lead-pipeline tbody tr');
 }
 
 /**
@@ -550,15 +543,38 @@ test.describe('CRM Lead Workflow', () => {
   // Open the first lead
   // ----------------------------------------------------------
 
-  test('user can open the first lead', async ({ page }) => {
+  test('user can open a lead', async ({ page, api }) => {
+    // Create a dedicated lead so the test does not depend on database ordering.
+    const leadName = uniqueTestId('navigation-lead');
+
+    const createResponse = await api.createLead({
+      ...validLeadPayload(),
+      name: leadName,
+    });
+
+    expect(createResponse.status()).toBe(201);
+
+    const createBody = await createResponse.json();
+    const leadId = String(createBody.lead.id);
+
+    // Log in and open the complete leads list.
     await login(page);
 
-    const leadRows = getLeadRows(page);
+    const dashboard = new DashboardPage(page);
+    await dashboard.viewAllLeadsButton.click();
 
-    await expect(leadRows.first()).toBeVisible();
-    await leadRows.first().click();
+    // Locate the exact lead created by this test.
+    const targetLeadRow = getLeadRows(page).filter({
+      hasText: leadName,
+    });
 
-    await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
+    await expect(targetLeadRow).toHaveCount(1);
+    await expect(targetLeadRow).toBeVisible();
+
+    await targetLeadRow.click();
+
+    // Verify navigation to the exact lead.
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
   });
 
   // ----------------------------------------------------------
@@ -567,22 +583,38 @@ test.describe('CRM Lead Workflow', () => {
 
   test('user can update lead status and see status history', async ({
     page,
+    api,
   }) => {
+    // Create a dedicated lead for this status-history test.
+    const leadName = uniqueTestId('status-history-lead');
+
+    const createResponse = await api.createLead({
+      ...validLeadPayload(),
+      name: leadName,
+    });
+
+    expect(createResponse.status()).toBe(201);
+
+    const createBody = await createResponse.json();
+    const leadId = String(createBody.lead.id);
+
+    // Log in and open the leads list.
     await login(page);
 
-    const leadRows = getLeadRows(page);
+    const dashboard = new DashboardPage(page);
+    await dashboard.viewAllLeadsButton.click();
 
-    await expect(leadRows.first()).toBeVisible();
-    await leadRows.first().click();
+    // Locate the exact lead created by this test.
+    const targetLeadRow = getLeadRows(page).filter({
+      hasText: leadName,
+    });
 
-    await expect(page).toHaveURL(/\/crm\/leads\/[^/]+$/);
+    await expect(targetLeadRow).toHaveCount(1);
+    await expect(targetLeadRow).toBeVisible();
 
-    const leadUrl = page.url();
-    const leadIdMatch = leadUrl.match(/\/crm\/leads\/([^/]+)$/);
+    await targetLeadRow.click();
 
-    expect(leadIdMatch).not.toBeNull();
-
-    const leadId = leadIdMatch![1];
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
 
     await page.getByRole('button', { name: 'Activity' }).click();
 

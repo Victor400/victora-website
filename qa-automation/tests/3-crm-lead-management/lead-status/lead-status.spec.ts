@@ -1,59 +1,52 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../fixtures/fixtures';
 
-import { DashboardPage } from '../../../pages/DashboardPage';
+import {
+  validLeadPayload,
+  uniqueTestId,
+  uniqueEmail,
+} from '../../../api/testData';
 
 test.describe('CRM Lead Status', () => {
   test('user can update a lead status and verify the change persists', async ({
     page,
+    api,
   }) => {
     // ---------------------------------------------------------
-    // STEP 1 — ACCESS CRM
-    // ---------------------------------------------------------
-    // Authentication is provided by auth.setup.ts through
-    // playwright/.auth/crm.json.
-
-    await page.goto('/crm');
-
-    const dashboard = new DashboardPage(page);
-
-    await dashboard.expectLoaded();
-
-    // ---------------------------------------------------------
-    // STEP 2 — OPEN LEAD PIPELINE
+    // STEP 1 — CREATE AN ISOLATED TEST LEAD
     // ---------------------------------------------------------
 
-    await dashboard.viewAllLeadsButton.click();
+    const payload = {
+      ...validLeadPayload(),
+      name: uniqueTestId('status-lead'),
+      email: uniqueEmail('status-lead'),
+    };
 
-    const leadPipeline = page.locator('#lead-pipeline');
+    const createResponse = await api.createLead(payload);
 
-    await expect(leadPipeline).toBeVisible();
+    expect(createResponse.status()).toBe(201);
 
-    const leadRows = leadPipeline.locator('tbody tr');
+    const createBody = await createResponse.json();
+    const lead = createBody.lead;
 
-    await expect(leadRows.first()).toBeVisible();
+    expect(lead).toBeDefined();
+
+    const leadName = lead.name;
+    const targetStatus = lead.status === 'qualified' ? 'new' : 'qualified';
+    const targetStatusLabel =
+      targetStatus === 'qualified' ? 'Qualified' : 'New';
 
     // ---------------------------------------------------------
-    // STEP 3 — OPEN FIRST LEAD
+    // STEP 2 — OPEN THE LEAD DETAIL PAGE
     // ---------------------------------------------------------
 
-    const firstLead = leadRows.first();
-
-    const leadName = (
-      await firstLead.locator('td').first().locator('p').first().innerText()
-    ).trim();
-
-    expect(leadName).not.toBe('');
-
-    await firstLead.click();
-
-    await expect(page).toHaveURL(/\/crm\/leads\/\d+$/);
+    await page.goto(`/crm/leads/${lead.id}`);
 
     await expect(
       page.getByRole('heading', { name: leadName, exact: true }),
     ).toBeVisible();
 
     // ---------------------------------------------------------
-    // STEP 4 — OPEN ACTIVITY TAB
+    // STEP 3 — OPEN ACTIVITY TAB
     // ---------------------------------------------------------
 
     await page.getByRole('button', { name: 'Activity', exact: true }).click();
@@ -63,15 +56,12 @@ test.describe('CRM Lead Status', () => {
     ).toBeVisible();
 
     // ---------------------------------------------------------
-    // STEP 5 — VERIFY STATUS CONTROLS
+    // STEP 4 — VERIFY STATUS CONTROLS
     // ---------------------------------------------------------
 
-    const statusSelect = page
-      .locator('select')
-      .filter({
-        has: page.locator('option'),
-      })
-      .last();
+    const statusSelect = page.getByRole('combobox', {
+      name: 'Lead status',
+    });
 
     await expect(statusSelect).toBeVisible();
 
@@ -83,15 +73,17 @@ test.describe('CRM Lead Status', () => {
     await expect(updateStatusButton).toBeVisible();
 
     // ---------------------------------------------------------
-    // STEP 6 — CHANGE STATUS
+    // STEP 5 — CHANGE STATUS
     // ---------------------------------------------------------
 
-    await statusSelect.selectOption('qualified');
+    await statusSelect.selectOption(targetStatus);
+
+    await expect(updateStatusButton).toBeEnabled();
 
     await updateStatusButton.click();
 
     // ---------------------------------------------------------
-    // STEP 7 — VERIFY UPDATE SUCCESS
+    // STEP 6 — VERIFY UPDATE SUCCESS
     // ---------------------------------------------------------
 
     await expect(
@@ -99,21 +91,21 @@ test.describe('CRM Lead Status', () => {
     ).toBeVisible();
 
     await expect(
-      page.getByText('Qualified', { exact: true }).first(),
+      page.getByText(targetStatusLabel, { exact: true }).first(),
     ).toBeVisible();
 
     // ---------------------------------------------------------
-    // STEP 8 — VERIFY STATUS HISTORY
+    // STEP 7 — VERIFY STATUS HISTORY
     // ---------------------------------------------------------
 
     await expect(
       page.getByRole('heading', { name: 'Status History', exact: true }),
     ).toBeVisible();
 
-    await expect(page.locator('main')).toContainText('Qualified');
+    await expect(page.locator('main')).toContainText(targetStatusLabel);
 
     // ---------------------------------------------------------
-    // STEP 9 — RELOAD AND VERIFY PERSISTENCE
+    // STEP 8 — RELOAD AND VERIFY PERSISTENCE
     // ---------------------------------------------------------
 
     await page.reload();
@@ -123,7 +115,7 @@ test.describe('CRM Lead Status', () => {
     ).toBeVisible();
 
     await expect(
-      page.getByText('Qualified', { exact: true }).first(),
+      page.getByText(targetStatusLabel, { exact: true }).first(),
     ).toBeVisible();
   });
 });

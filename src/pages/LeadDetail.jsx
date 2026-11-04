@@ -324,6 +324,7 @@ export default function LeadDetail() {
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <select
+                  aria-label="Lead status"
                   value={selectedStatus}
                   onChange={(event) => {
                     setSelectedStatus(event.target.value);
