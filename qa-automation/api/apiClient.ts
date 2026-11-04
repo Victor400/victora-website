@@ -24,6 +24,15 @@ export function createApiClient(request: APIRequestContext) {
       });
     },
 
+    async getLeadList(params: Record<string, string> = {}) {
+      return request.get(`${API_BASE_URL}/crm/leads/`, {
+        params,
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+    },
+
     async getOpportunityForecast() {
       return request.get(`${API_BASE_URL}/opportunities/forecast/`, {
         headers: {

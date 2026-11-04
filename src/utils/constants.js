@@ -29,6 +29,7 @@ export const MEETING_TYPES = [
 
 export const API_ENDPOINTS = {
   leads: `${API_BASE_URL}/leads/`,
+  crmLeads: `${API_BASE_URL}/crm/leads/`,
   crmDashboard: `${API_BASE_URL}/crm/dashboard/`,
   availability: `${API_BASE_URL}/discovery-calls/availability/`,
   discoveryCalls: `${API_BASE_URL}/discovery-calls/`,

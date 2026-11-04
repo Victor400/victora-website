@@ -220,9 +220,73 @@ def crm_dashboard(request):
             ).data,
         }
     )
+
 # ==========================================================
 # Lead Management
 # ==========================================================
+
+
+@api_view(["GET"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
+def lead_list(request):
+    """
+    Retrieve CRM leads with optional search and filtering.
+
+    Supported query parameters:
+    - search: Search by name, email or company.
+    - status: Filter by lead status.
+    - lead_category: Filter by lead category.
+    - lead_temperature: Filter by lead temperature.
+    """
+
+    from django.db.models import Q
+
+    leads = Lead.objects.all()
+
+    search = request.query_params.get("search", "").strip()
+    lead_status = request.query_params.get("status", "").strip()
+    lead_category = request.query_params.get(
+        "lead_category",
+        "",
+    ).strip()
+    lead_temperature = request.query_params.get(
+        "lead_temperature",
+        "",
+    ).strip()
+
+    # Search by name, email or company
+    if search:
+        leads = leads.filter(
+            Q(name__icontains=search)
+            | Q(email__icontains=search)
+            | Q(company__icontains=search)
+        )
+
+    # Filter by lead status
+    if lead_status:
+        leads = leads.filter(status=lead_status)
+
+    # Filter by lead category
+    if lead_category:
+        leads = leads.filter(lead_category=lead_category)
+
+    # Filter by lead temperature
+    if lead_temperature:
+        leads = leads.filter(lead_temperature=lead_temperature)
+
+    leads = leads.order_by("-created_at")
+
+    return Response(
+        {
+            "success": True,
+            "count": leads.count(),
+            "leads": LeadSerializer(
+                leads,
+                many=True,
+            ).data,
+        }
+    )
 
 
 @api_view(["GET"])
