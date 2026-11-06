@@ -7,7 +7,7 @@ export default function CRMLayout({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   async function handleLogout() {
-    const apiBaseUrl = 'http://127.0.0.1:8000/api/auth';
+    const apiBaseUrl = '/api/auth';
 
     try {
       const csrfResponse = await fetch(`${apiBaseUrl}/csrf/`, {

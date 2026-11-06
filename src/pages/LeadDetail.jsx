@@ -4,9 +4,8 @@ import ActivityTimeline from '../components/crm/ActivityTimeline';
 import LeadNotes from '../components/crm/LeadNotes';
 import LeadOpportunities from '../components/crm/LeadOpportunities';
 import LeadBookings from '../components/discovery/LeadBookings';
+import { API_BASE_URL } from '../utils/constants';
 import { formatDate, formatValue } from '../utils/formatters';
-
-const API_BASE_URL = 'http://127.0.0.1:8000';
 
 const leadStatuses = [
   { value: 'new', label: 'New' },
@@ -42,7 +41,7 @@ export default function LeadDetail() {
 
   async function fetchLead() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/crm/leads/${leadId}/`, {
+      const response = await fetch(`${API_BASE_URL}/crm/leads/${leadId}/`, {
         credentials: 'include',
       });
 
@@ -65,7 +64,7 @@ export default function LeadDetail() {
   async function fetchStatusHistory() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/status-history/`,
         {
           credentials: 'include',
         },
@@ -84,7 +83,7 @@ export default function LeadDetail() {
   async function fetchActivities() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/activity/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/activity/`,
         {
           credentials: 'include',
         },
@@ -111,7 +110,7 @@ export default function LeadDetail() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/status/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/status/`,
         {
           method: 'PUT',
           headers: {

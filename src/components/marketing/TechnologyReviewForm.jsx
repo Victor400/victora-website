@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { API_ENDPOINTS } from '../../utils/constants';
 
-const API_URL = 'http://127.0.0.1:8000/api/leads/';
+const API_URL = API_ENDPOINTS.leads;
 
 const initialForm = {
   name: '',
