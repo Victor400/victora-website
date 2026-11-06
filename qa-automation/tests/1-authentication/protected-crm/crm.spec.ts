@@ -190,7 +190,7 @@ const statusLabels: Record<string, string> = {
 test.describe('CRM Authentication', () => {
   test('unauthenticated user is redirected to login', async ({ browser }) => {
     const context = await browser.newContext({
-      baseURL: 'http://127.0.0.1:5173',
+      baseURL: process.env.BASE_URL || 'http://127.0.0.1:5173',
       storageState: {
         cookies: [],
         origins: [],
