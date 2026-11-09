@@ -1,10 +1,9 @@
 # Victora QA Automation — CI/CD Documentation
 
-**Project:** Victora Software Technology Ltd
-**Repository:** `victora-website`
-**CI/CD platform:** GitHub Actions
-**Automation framework:** Playwright with TypeScript
-**Containerisation:** Docker and Docker Compose
+- **Project:** Victora Software Technology Ltd
+- **Repository:** `victora-website`
+- **CI/CD platform:** GitHub Actions
+- **Automation framework:** Playwright with TypeScript
 
 ---
 
@@ -14,7 +13,13 @@ This document describes the Continuous Integration and Continuous Deployment (CI
 
 GitHub Actions automates code validation, browser-based testing, build verification and deployment.
 
-The project also includes a Docker Compose environment that containerises the frontend, backend, database and Playwright test runner. This provides a consistent environment for local application integration and automated testing.
+The project includes both a native Playwright execution environment and a Docker Compose environment that containerises the frontend, backend, database and Playwright test runner.
+
+The native and Docker-based test environments provide complementary ways to validate the application:
+
+- Native execution supports browser automation directly on the GitHub-hosted runner.
+- Docker execution validates the application and browser automation within containerised services.
+- Workflow validation checks the GitHub Actions configuration before either test execution job starts.
 
 These workflows help identify defects early, maintain software quality, improve test reproducibility and reduce repetitive manual checks.
 
@@ -22,18 +27,27 @@ These workflows help identify defects early, maintain software quality, improve 
 
 The repository contains four main GitHub Actions workflows:
 
-| Workflow file                          | Purpose                                       |
-| -------------------------------------- | --------------------------------------------- |
-| `.github/workflows/playwright.yml`     | Executes the Playwright automation suite      |
-| `.github/workflows/ci.yml`             | Runs production code quality and build checks |
-| `.github/workflows/deploy-preview.yml` | Builds and deploys pull request previews      |
-| `.github/workflows/deploy.yml`         | Builds and deploys the production application |
+| Workflow file                          | Purpose                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `.github/workflows/playwright.yml`     | Validates the workflow configuration and executes native and Docker-based Playwright automation |
+| `.github/workflows/ci.yml`             | Runs production code quality and build checks                                                   |
+| `.github/workflows/deploy-preview.yml` | Builds and deploys pull request previews                                                        |
+| `.github/workflows/deploy.yml`         | Builds and deploys the production application                                                   |
 
 Each workflow has a separate responsibility.
+
+The Playwright workflow provides the automated browser testing pipeline, while the other workflows support production code validation and application delivery.
 
 ## 3. Playwright Automation Workflow
 
 **File:** `.github/workflows/playwright.yml`
+
+The Playwright workflow provides automated browser testing through two execution environments:
+
+1. Native GitHub Actions execution.
+2. Docker-based GitHub Actions execution.
+
+A workflow-validation job runs before either test job.
 
 ### 3.1 Triggers
 
@@ -48,7 +62,7 @@ This ensures automated browser testing is performed during relevant development 
 
 ### 3.2 Execution Environment
 
-The workflow runs on:
+The native workflow runs on:
 
 - GitHub-hosted Ubuntu latest runner.
 - Node.js 24.
@@ -59,9 +73,11 @@ The workflow runs on:
 
 The job has a maximum execution time of 60 minutes.
 
+The Docker execution job uses Docker Compose to build and run the application services and Playwright test runner in containers.
+
 ### 3.3 Dependency Installation
 
-The workflow:
+The native workflow:
 
 1. Checks out the repository.
 2. Configures Node.js and Python.
@@ -84,7 +100,7 @@ This checks TypeScript files for compilation errors without generating JavaScrip
 
 ### 3.5 Backend Preparation
 
-The workflow prepares the Django backend by:
+The native workflow prepares the Django backend by:
 
 - Applying database migrations.
 - Configuring CI-specific environment settings.
@@ -95,7 +111,7 @@ The workflow fails if the required CRM credentials are missing.
 
 ### 3.6 Application Startup
 
-Both application services are started before browser testing.
+Both application services are started before native browser testing.
 
 | Service        | Address                                               |
 | -------------- | ----------------------------------------------------- |
@@ -104,9 +120,9 @@ Both application services are started before browser testing.
 
 The workflow waits for both services to become available before starting the Playwright suite.
 
-### 3.7 Playwright Execution
+### 3.7 Native Playwright Execution
 
-The workflow runs the complete Playwright test suite with CI configuration enabled.
+The native workflow runs the complete Playwright test suite with CI configuration enabled.
 
 The Playwright configuration applies:
 
@@ -116,6 +132,49 @@ The Playwright configuration applies:
 - Authentication setup before dependent browser projects.
 - Screenshots on failure.
 - Trace and video retention on failure.
+
+### 3.8 Workflow Validation
+
+The Playwright workflow includes a dedicated workflow-validation job.
+
+This job uses **Actionlint v1.7.12** to validate GitHub Actions workflow configuration before test execution.
+
+The validation process:
+
+1. Downloads the pinned Actionlint v1.7.12 release.
+2. Validates the workflow files.
+3. Stops the downstream test jobs if validation fails.
+
+Both the native Playwright job and Docker Playwright job depend on successful workflow validation.
+
+This establishes the following execution sequence:
+
+1. Workflow validation.
+2. Native Playwright testing and Docker Playwright testing run in parallel after validation succeeds.
+
+This helps detect workflow configuration errors before the more resource-intensive testing jobs begin.
+
+### 3.9 Docker Playwright CI Execution
+
+The Docker Playwright job executes the application and automated browser tests through Docker Compose.
+
+The job performs the following operations:
+
+1. Checks out the repository.
+2. Prepares the required Docker environment configuration.
+3. Creates `.env.docker` using GitHub Actions secrets.
+4. Validates the Docker Compose configuration.
+5. Builds and starts the required application services.
+6. Creates the dedicated CRM test user.
+7. Executes the Playwright QA service.
+8. Collects service diagnostics if execution fails.
+9. Uploads Docker Playwright reports and test results.
+10. Stops and removes the Docker containers.
+11. Removes the temporary `.env.docker` configuration.
+
+The Docker job uses the dedicated Docker environment rather than relying on locally running development servers.
+
+This validates the application and browser automation within the containerised environment.
 
 ## 4. Production CI Workflow
 
@@ -183,16 +242,29 @@ Deployment credentials are supplied through GitHub Actions secrets.
 
 Sensitive configuration is managed through environment variables and GitHub Actions secrets.
 
-The Playwright workflow uses:
+### 7.1 Native Playwright Secrets
+
+The native Playwright workflow uses:
 
 - `CRM_USERNAME`
 - `CRM_PASSWORD`
+
+### 7.2 Docker Playwright Secrets
+
+The Docker Playwright workflow additionally uses:
+
+- `DOCKER_SECRET_KEY`
+- `DOCKER_POSTGRES_PASSWORD`
+
+The Docker workflow also uses the CRM credentials required to create and authenticate the dedicated test user.
+
+### 7.3 Deployment Configuration
 
 The deployment workflows use the required Netlify credentials and GitHub token.
 
 The application and automation framework may also use environment-specific configuration such as `API_BASE_URL`.
 
-### 7.1 Security Practices
+### 7.4 Security Practices
 
 - Never commit credentials to Git.
 - Never include passwords or tokens in test reports.
@@ -200,21 +272,46 @@ The application and automation framework may also use environment-specific confi
 - Use dedicated test accounts rather than personal accounts.
 - Keep local `.env` files out of source control.
 - Use `.env.example` and `.env.docker.example` to document required configuration without exposing actual secrets.
+- Generate temporary CI environment files from GitHub Actions secrets rather than storing credentials in the repository.
+- Remove temporary Docker environment configuration during workflow cleanup.
 
 ## 8. Test Reports and Artifacts
 
 The Playwright workflow uploads test outputs as GitHub Actions artifacts.
 
-The uploaded materials include:
+Native and Docker executions upload separate artifacts so that their results can be reviewed independently.
 
-- `playwright-report`
-- `test-results`
-- Backend logs.
-- Frontend logs.
+### 8.1 Native Playwright Artifact
 
-Artifacts are retained for 30 days.
+**Artifact name:** `playwright-results`
 
-These outputs help investigate failed tests and provide evidence of automated test execution.
+The native job uploads:
+
+- `playwright-report/`
+- `test-results/`
+- Django backend logs.
+- Vite frontend logs.
+
+These outputs support investigation of failed tests and provide evidence of native browser test execution.
+
+### 8.2 Docker Playwright Artifact
+
+**Artifact name:** `docker-playwright-results`
+
+The Docker job uploads:
+
+- `qa-automation/playwright-report/`
+- `qa-automation/test-results/`
+
+These outputs provide evidence of browser automation executed against the containerised application.
+
+### 8.3 Artifact Retention and Diagnostics
+
+The test artifacts are retained for 30 days.
+
+The Docker workflow also collects application service diagnostics when execution fails. These diagnostics are printed in the GitHub Actions job logs to support troubleshooting.
+
+Keeping native and Docker artifacts separate makes it easier to identify which execution environment produced a test result.
 
 ## 9. Workflow Concurrency
 
@@ -230,7 +327,7 @@ The workflow also uses read-only repository contents permissions where configure
 
 The project includes a Docker Compose environment for running the Victora application and Playwright automation framework in containers.
 
-This provides a consistent local environment for validating the integration between the frontend, backend and database.
+This provides a consistent environment for validating the integration between the frontend, backend, database and automated test runner.
 
 ### 10.1 Container Architecture
 
@@ -332,7 +429,7 @@ The QA container uses:
 
 This allows the tests to exercise the application through the Docker network rather than relying on locally running development servers.
 
-### 10.6 Test Execution Results
+### 10.6 Local Docker Test Execution Results
 
 **Local Docker verification — 9 November 2026**
 
@@ -345,9 +442,11 @@ This allows the tests to exercise the application through the Docker network rat
 | Tests failed          | 0                          |
 | Execution duration    | Approximately 11.9 minutes |
 
-The complete suite passed successfully in the containerised environment.
+The complete suite passed successfully in the local containerised environment.
 
-This result verifies local Docker-based integration testing. It does not, by itself, establish that the Docker workflow has been integrated into or executed successfully by GitHub Actions.
+This result confirms that the Playwright suite can execute successfully against the Docker-based application environment.
+
+The local result is recorded separately from the GitHub Actions Docker CI result.
 
 ### 10.7 Configuration Validation and Shutdown
 
@@ -376,31 +475,60 @@ The Docker implementation provides:
 - Reproducible application builds.
 - Automated database migration and static-file preparation.
 - Browser and API testing against the containerised application.
-- A foundation for future Docker-based CI/CD integration and orchestration.
+- Automated Docker-based test execution through GitHub Actions.
+- Integration between native and containerised browser testing.
+- Automated container cleanup after CI execution.
+- A foundation for future Kubernetes, deployment automation and orchestration work.
 
 ## 11. CI/CD Workflow Summary
 
-| Workflow               | Trigger                         | Main responsibility                      |
-| ---------------------- | ------------------------------- | ---------------------------------------- |
-| Playwright Tests       | Push, pull request, manual      | Browser automation                       |
-| Production CI Pipeline | Push and pull request to `main` | Linting, formatting and production build |
-| Deploy Preview         | Pull request                    | Preview deployment                       |
-| Production Deploy      | Push to `main`                  | Production deployment                    |
+| Workflow               | Trigger                         | Main responsibility                                                          |
+| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
+| Playwright Tests       | Push, pull request, manual      | Workflow validation, native browser automation and Docker browser automation |
+| Production CI Pipeline | Push and pull request to `main` | Linting, formatting and production build                                     |
+| Deploy Preview         | Pull request                    | Preview deployment                                                           |
+| Production Deploy      | Push to `main`                  | Production deployment                                                        |
 
-Docker Compose currently provides a separately verified local containerised test environment.
+### 11.1 Playwright Workflow Execution Sequence
 
-### 11.1 Current Verification Status
+The Playwright workflow follows this execution sequence:
 
-| Capability                         | Verification status  |
-| ---------------------------------- | -------------------- |
-| GitHub Actions Playwright workflow | Documented workflow  |
-| Production CI workflow             | Documented workflow  |
-| Preview deployment workflow        | Documented workflow  |
-| Production deployment workflow     | Documented workflow  |
-| Docker image build                 | Verified locally     |
-| Docker Compose configuration       | Validated locally    |
-| Application containers             | Health checks passed |
-| Docker Playwright test suite       | 241 passed, 0 failed |
+1. GitHub Actions starts the workflow.
+2. Actionlint validates the workflow configuration.
+3. If validation succeeds, the native and Docker test jobs start in parallel.
+4. The native job prepares the Django and Vite services and runs Playwright.
+5. The Docker job prepares the Docker environment, builds and starts the application containers, and runs Playwright in the QA container.
+6. Each job uploads its test reports and results.
+7. The Docker job performs container and temporary environment-file cleanup.
+
+If workflow validation fails, the dependent test jobs do not proceed.
+
+### 11.2 Current Verification Status
+
+The following table records the verification completed for the project.
+
+| Capability                                 | Verification status  |
+| ------------------------------------------ | -------------------- |
+| Actionlint workflow validation             | Passed — v1.7.12     |
+| Native Playwright GitHub Actions execution | Passed — 241 tests   |
+| Docker Playwright GitHub Actions execution | Passed               |
+| Native Playwright report upload            | Verified             |
+| Docker Playwright report upload            | Verified             |
+| Docker Compose configuration in CI         | Validated            |
+| Docker application build and startup in CI | Successful           |
+| Docker CI cleanup                          | Successful           |
+| Local Docker Playwright execution          | 241 passed, 0 failed |
+| Production CI workflow                     | Configured           |
+| Preview deployment workflow                | Configured           |
+| Production deployment workflow             | Configured           |
+
+The native GitHub Actions run confirmed that all 241 Playwright tests passed.
+
+The Docker GitHub Actions run also completed successfully, including its test execution and cleanup steps.
+
+The local Docker verification independently recorded 241 passed tests and zero failures in approximately 11.9 minutes.
+
+These results demonstrate successful testing through both native and containerised execution environments.
 
 ## 12. Quality Assurance Benefits
 
@@ -411,19 +539,27 @@ The CI/CD and containerisation setup provides:
 - Early detection of TypeScript errors.
 - Backend and frontend integration verification.
 - Production build validation.
+- GitHub Actions workflow configuration validation.
+- Native and Docker-based test execution.
 - Pull request preview environments.
 - Automated production deployment.
 - Reproducible Docker-based application and test environments.
+- Separate test reports for native and Docker execution.
 - Test failure evidence through reports and logs.
+- Automated Docker environment cleanup.
+
+Together, these capabilities improve test reliability, support earlier defect detection and provide repeatable evidence of application quality.
 
 ## 13. Conclusion
 
 The Victora QA Automation project combines GitHub Actions, Playwright, TypeScript, Django REST Framework, React, Vite, Netlify and Docker.
 
-The dedicated Playwright workflow provides automated browser coverage, while the production CI workflow validates code quality and build readiness.
+The dedicated Playwright workflow now supports workflow validation, native browser testing and Docker-based browser testing.
 
-Separate preview and production deployment workflows support controlled application delivery.
+Actionlint validates the workflow configuration before the two test execution jobs run in parallel. The native and Docker jobs provide separate execution environments and upload their test results as independent artifacts.
 
-Docker Compose provides a locally verified containerised environment for the frontend, backend, database and automated test suite.
+Successful GitHub Actions execution has verified both the native and containerised testing pipelines. The local Docker test run also recorded 241 passed tests and zero failures.
 
-Together, these capabilities establish a strong foundation for software quality assurance, repeatable testing and future CI/CD improvements.
+Separate production CI, preview deployment and production deployment workflows support code quality and application delivery.
+
+The project now has a working foundation for repeatable automated testing across native and containerised environments, with future opportunities to extend the delivery pipeline through Kubernetes, deployment automation and orchestration.

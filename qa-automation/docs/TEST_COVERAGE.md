@@ -1,9 +1,9 @@
 # Victora QA Automation — Test Coverage
 
-**Project:** Victora Software Technology Ltd  
-**Repository:** `victora-website`  
-**Framework:** Playwright with TypeScript  
-**Frontend:** React  
+**Project:** Victora Software Technology Ltd
+**Repository:** `victora-website`
+**Framework:** Playwright with TypeScript
+**Frontend:** React
 **Backend:** Django REST Framework
 
 ---
@@ -26,24 +26,28 @@ The objective is to verify that important application workflows function correct
 
 Coverage is organised by feature and testing responsibility.
 
-## 2. Test inventory overview
+This document describes functional test coverage and the discovered automated test inventory. It does not represent a measured percentage of source-code coverage. Code coverage measurement would require separate instrumentation and reporting.
+
+## 2. Test Inventory Overview
 
 The current Playwright test discovery reports:
 
-| Measure                    |  Result |
-| -------------------------- | ------: |
-| Test files                 |      26 |
-| Logical test scenarios     |      80 |
-| Browser projects           |       3 |
-| Browser test executions    |     240 |
-| Authentication setup tests |       1 |
-| Total discovered tests     | **241** |
+| Measure                                            |  Result |
+| -------------------------------------------------- | ------: |
+| Test files                                         |      26 |
+| Logical application scenarios                      |      80 |
+| Configured browser projects                        |       3 |
+| Application test instances across browser projects |     240 |
+| Authentication setup tests                         |       1 |
+| **Total discovered tests**                         | **241** |
 
-The 80 application test scenarios are discovered under each of the three browser projects.
+The 80 application scenarios are discovered under each of the three configured browser projects, producing 240 project-specific test instances.
+
+This includes API tests, which are executed under each project configuration even though they do not necessarily involve browser interactions.
 
 The additional setup test authenticates the CRM user and prepares the browser storage state required by the dependent browser projects.
 
-### 2.1 Browser coverage
+### 2.1 Browser Project Coverage
 
 | Browser project | Browser configuration    | Discovered scenarios |
 | --------------- | ------------------------ | -------------------: |
@@ -54,9 +58,17 @@ The additional setup test authenticates the CRM user and prepares the browser st
 
 The browser projects use the shared Playwright configuration and authentication setup.
 
-**Important:** These figures represent discovered tests from `npx playwright test --list`. Test discovery does not execute the tests or establish that they have passed.
+**Important:** The 80 discovered scenarios per project include both browser-based tests and API tests. The API scenarios are repeated under each project configuration; they should not be interpreted as 80 unique browser-interaction scenarios.
 
-## 3. Coverage by test area
+These figures represent discovered tests from:
+
+```powershell
+npx playwright test --list
+```
+
+Test discovery does not execute the tests or establish that they have passed.
+
+## 3. Coverage by Test Area
 
 | Test area                        | Logical scenarios | Main responsibility                                |
 | -------------------------------- | ----------------: | -------------------------------------------------- |
@@ -65,11 +77,11 @@ The browser projects use the shared Playwright configuration and authentication 
 | CRM lead management              |                11 | Lead creation, details, scoring, search and status |
 | API coverage                     |                33 | Endpoint behaviour, security and validation        |
 | Regression and smoke testing     |                 7 | Critical workflows and website functionality       |
-| **Total**                        |            **80** |                                                    |
+| **Total application scenarios**  |            **80** |                                                    |
 
 The following sections describe the individual coverage areas.
 
-## 4. Authentication and protected CRM
+## 4. Authentication and Protected CRM
 
 **Test file:**
 
@@ -79,7 +91,7 @@ The following sections describe the individual coverage areas.
 
 This suite verifies access to protected CRM functionality and important dashboard workflows.
 
-### 4.1 CRM authentication
+### 4.1 CRM Authentication
 
 The tests verify:
 
@@ -88,7 +100,7 @@ The tests verify:
 - Invalid credentials are rejected.
 - An authenticated CRM session survives a page reload.
 
-### 4.2 CRM dashboard
+### 4.2 CRM Dashboard
 
 The tests verify:
 
@@ -96,7 +108,7 @@ The tests verify:
 - Dashboard quick actions are visible.
 - Dashboard refresh functionality works.
 
-### 4.3 Discovery calls
+### 4.3 Discovery Calls
 
 The tests verify:
 
@@ -104,7 +116,7 @@ The tests verify:
 - Discovery call data is displayed.
 - A discovery call's status can be updated.
 
-### 4.4 Sales pipeline
+### 4.4 Sales Pipeline
 
 The tests verify:
 
@@ -119,7 +131,7 @@ The tests verify:
 - Opportunities are displayed.
 - A user can navigate from an opportunity to its associated lead.
 
-### 4.6 Critical CRM navigation
+### 4.6 Critical CRM Navigation
 
 The tests verify navigation:
 
@@ -130,14 +142,14 @@ The tests verify navigation:
 - From the sidebar to Opportunities.
 - From the sidebar to Pipeline.
 
-### 4.7 Lead workflow
+### 4.7 Lead Workflow
 
 The tests verify:
 
 - A user can open a lead.
 - A user can update a lead's status and view its status history.
 
-## 5. Technology Review UI and API integration
+## 5. Technology Review UI and API Integration
 
 **Test file:**
 
@@ -158,11 +170,11 @@ The scenarios cover:
 
 This suite provides coverage beyond basic form interaction by checking the relationship between the submitted frontend data and the resulting backend record.
 
-## 6. CRM lead management
+## 6. CRM Lead Management
 
 The lead-management tests are organised into separate feature areas.
 
-### 6.1 Lead creation
+### 6.1 Lead Creation
 
 **Test file:**
 
@@ -172,7 +184,7 @@ The lead-management tests are organised into separate feature areas.
 
 Verifies that submitting the Technology Review form creates a lead that becomes visible in the CRM.
 
-### 6.2 Lead details
+### 6.2 Lead Details
 
 **Test file:**
 
@@ -182,7 +194,7 @@ Verifies that submitting the Technology Review form creates a lead that becomes 
 
 Verifies that a user can open a lead and view its details.
 
-### 6.3 Lead scoring
+### 6.3 Lead Scoring
 
 **Test file:**
 
@@ -192,7 +204,7 @@ Verifies that a user can open a lead and view its details.
 
 Verifies that a lead score is visible in both the pipeline and lead details.
 
-### 6.4 Lead search and filtering
+### 6.4 Lead Search and Filtering
 
 **Test file:**
 
@@ -211,7 +223,7 @@ The tests verify:
 
 This provides coverage for individual filters and combined filtering behaviour.
 
-### 6.5 Lead search
+### 6.5 Lead Search
 
 **Test file:**
 
@@ -221,7 +233,7 @@ This provides coverage for individual filters and combined filtering behaviour.
 
 Verifies that a user can search for a lead by email and restore the lead list.
 
-### 6.6 Lead status
+### 6.6 Lead Status
 
 **Test file:**
 
@@ -231,7 +243,7 @@ Verifies that a user can search for a lead by email and restore the lead list.
 
 Verifies that a user can update a lead's status and confirm that the change persists.
 
-## 7. API coverage
+## 7. API Coverage
 
 API tests are located under:
 
@@ -241,7 +253,7 @@ API tests are located under:
 
 The API suite tests backend behaviour directly using Playwright API request contexts and the reusable API client.
 
-### 7.1 API authentication
+### 7.1 API Authentication
 
 **Test file:**
 
@@ -254,7 +266,7 @@ Verifies:
 - An unauthenticated request to the authentication endpoint is rejected.
 - An authenticated request returns the current user.
 
-### 7.2 Discovery call GET endpoints
+### 7.2 Discovery Call GET Endpoints
 
 **Test file:**
 
@@ -267,7 +279,7 @@ Verifies:
 - Discovery calls can be retrieved with the expected response structure.
 - Discovery call availability returns the expected response structure.
 
-### 7.3 Lead detail GET endpoint
+### 7.3 Lead Detail GET Endpoint
 
 **Test file:**
 
@@ -280,7 +292,7 @@ Verifies:
 - A lead detail request returns HTTP 200 and the expected response structure.
 - A request for a non-existent lead returns HTTP 404.
 
-### 7.4 CRM lead list GET endpoint
+### 7.4 CRM Lead List GET Endpoint
 
 **Test file:**
 
@@ -298,7 +310,7 @@ Verifies:
 - Filtering by category and temperature works.
 - Search and all three filters can be combined.
 
-### 7.5 Opportunity forecast GET endpoint
+### 7.5 Opportunity Forecast GET Endpoint
 
 **Test file:**
 
@@ -308,7 +320,7 @@ Verifies:
 
 Verifies that the opportunity forecast endpoint returns HTTP 200 and the expected response structure.
 
-### 7.6 Discovery call negative testing
+### 7.6 Discovery Call Negative Testing
 
 **Test file:**
 
@@ -321,7 +333,7 @@ Verifies:
 - Booking without a lead or email returns a validation error.
 - Anonymous users cannot retrieve the discovery call list.
 
-### 7.7 Lead negative testing
+### 7.7 Lead Negative Testing
 
 **Test file:**
 
@@ -331,7 +343,7 @@ Verifies:
 
 Verifies that submitting a lead without a name returns a validation error.
 
-### 7.8 Discovery call POST endpoint
+### 7.8 Discovery Call POST Endpoint
 
 **Test file:**
 
@@ -344,7 +356,7 @@ Verifies:
 - A valid public discovery call submission returns HTTP 201 and the expected response structure.
 - An anonymous user cannot book against an existing CRM lead.
 
-### 7.9 Lead POST endpoint
+### 7.9 Lead POST Endpoint
 
 **Test file:**
 
@@ -354,7 +366,7 @@ Verifies:
 
 Verifies that a valid lead submission returns HTTP 201 and the expected response structure.
 
-### 7.10 Discovery call management validation
+### 7.10 Discovery Call Management Validation
 
 **Test file:**
 
@@ -369,7 +381,7 @@ Verifies:
 - Malformed follow-up dates are rejected.
 - Partial updates preserve other management fields.
 
-### 7.11 Discovery call status validation
+### 7.11 Discovery Call Status Validation
 
 **Test file:**
 
@@ -382,7 +394,7 @@ Verifies:
 - Anonymous status updates are rejected.
 - Authenticated status updates are permitted.
 
-### 7.12 Discovery call input validation
+### 7.12 Discovery Call Input Validation
 
 **Test file:**
 
@@ -397,7 +409,7 @@ Verifies:
 - Invalid meeting types are rejected.
 - Invalid meeting durations are rejected.
 
-### 7.13 Lead input validation
+### 7.13 Lead Input Validation
 
 **Test file:**
 
@@ -411,7 +423,7 @@ Verifies:
 - Invalid email addresses are rejected.
 - Invalid service choices are rejected.
 
-## 8. Regression and smoke testing
+## 8. Regression and Smoke Testing
 
 Regression tests are located under:
 
@@ -419,7 +431,7 @@ Regression tests are located under:
 
 **Coverage: 7 scenarios per browser project.**
 
-### 8.1 Critical CRM path
+### 8.1 Critical CRM Path
 
 **Test file:**
 
@@ -429,7 +441,7 @@ Regression tests are located under:
 
 Verifies that an authenticated user can access the CRM dashboard and Discovery Calls.
 
-### 8.2 Full CRM regression
+### 8.2 Full CRM Regression
 
 **Test file:**
 
@@ -445,7 +457,7 @@ Verifies a complete lead workflow:
 4. Reload the application.
 5. Verify the lead remains available.
 
-### 8.3 Discovery call management regression
+### 8.3 Discovery Call Management Regression
 
 **Test file:**
 
@@ -455,7 +467,7 @@ Verifies a complete lead workflow:
 
 Verifies that discovery call management fields persist after an update and a fresh API read.
 
-### 8.4 Homepage smoke tests
+### 8.4 Homepage Smoke Tests
 
 **Test file:**
 
@@ -470,7 +482,7 @@ Verifies:
 - Primary navigation links navigate to the correct sections.
 - Legal pages are accessible.
 
-## 9. Authentication setup
+## 9. Authentication Setup
 
 **Setup file:**
 
@@ -486,9 +498,9 @@ The setup project is configured as a dependency of Chromium, Firefox and WebKit.
 
 This allows the framework to reuse authenticated browser state rather than requiring every protected CRM test to repeat the initial login process.
 
-## 10. Cross-browser testing strategy
+## 10. Cross-Browser Testing Strategy
 
-The framework executes the same application test scenarios against:
+The framework executes the application test scenarios against:
 
 - Chromium.
 - Firefox.
@@ -508,11 +520,13 @@ The shared Playwright configuration defines the browser projects and their authe
 
 The current test inventory shows 80 application scenarios discovered under each browser project.
 
-## 11. Test execution and validation commands
+This includes API tests repeated under each project configuration, so the total should not be interpreted as 240 unique browser-interface scenarios.
+
+## 11. Test Execution and Validation Commands
 
 Run commands from the `qa-automation` directory.
 
-### List discovered tests
+### List Discovered Tests
 
 ```powershell
 npx playwright test --list
@@ -520,7 +534,7 @@ npx playwright test --list
 
 Lists discovered tests without executing them.
 
-### Run the complete suite
+### Run the Complete Suite
 
 ```powershell
 npx playwright test --workers=1
@@ -528,51 +542,51 @@ npx playwright test --workers=1
 
 Executes the test suite using one worker.
 
-### Run Chromium only
+### Run Chromium Only
 
 ```powershell
 npx playwright test --project=chromium --workers=1
 ```
 
-### Run Firefox only
+### Run Firefox Only
 
 ```powershell
 npx playwright test --project=firefox --workers=1
 ```
 
-### Run WebKit only
+### Run WebKit Only
 
 ```powershell
 npx playwright test --project=webkit --workers=1
 ```
 
-### Run API coverage
+### Run API Coverage
 
 ```powershell
 npx playwright test tests/4-api-coverage --workers=1
 ```
 
-### Run CRM lead management
+### Run CRM Lead Management
 
 ```powershell
 npx playwright test tests/3-crm-lead-management --workers=1
 ```
 
-### Run regression tests
+### Run Regression Tests
 
 ```powershell
 npx playwright test tests/5-regression --workers=1
 ```
 
-### Open the HTML report
+### Open the HTML Report
 
 ```powershell
 npm run report
 ```
 
-## 12. Coverage boundaries and future opportunities
+## 12. Coverage Boundaries and Future Opportunities
 
-The current inventory provides meaningful coverage of authentication, CRM workflows, lead management, discovery calls, API validation, and core website functionality.
+The current inventory provides meaningful coverage of authentication, CRM workflows, lead management, discovery calls, API validation and core website functionality.
 
 Test discovery alone does not demonstrate complete application coverage. The following areas should be considered for future expansion where they are relevant to product requirements and risk:
 
@@ -587,7 +601,7 @@ Test discovery alone does not demonstrate complete application coverage. The fol
 
 These are potential improvements, not claims that the current framework already covers them.
 
-## 13. Coverage summary
+## 13. Coverage Summary
 
 The current discovered inventory consists of:
 
@@ -602,12 +616,15 @@ The current discovered inventory consists of:
 | Shared authentication setup      |         1 |
 | **Total discovered tests**       |   **241** |
 
-The 80 application scenarios are repeated across Chromium, Firefox and WebKit, resulting in 240 browser-specific test executions when the full suite is run, in addition to the shared setup test.
+The 80 application scenarios are repeated across Chromium, Firefox and WebKit, resulting in 240 project-specific test instances when the complete suite is discovered, in addition to the shared authentication setup test.
+
+These figures describe the current discovered test inventory. They should not be interpreted as a test pass rate, execution result or percentage of application source-code coverage.
 
 This coverage provides a structured foundation for validating the Victora platform and extending automated quality assurance as new functionality is introduced.
 
 ---
 
-**Document:** Test Coverage  
-**Project:** Victora Software Technology Ltd  
+**Document:** Test Coverage
+**Project:** Victora Software Technology Ltd
+**Repository:** `victora-website`
 **Framework:** Playwright with TypeScript
