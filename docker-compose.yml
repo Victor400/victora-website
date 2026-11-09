@@ -1,4 +1,4 @@
-services:
+﻿services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -82,6 +82,7 @@ services:
       CI: "true"
       BASE_URL: http://frontend
       API_BASE_URL: http://frontend/api
+
     depends_on:
       frontend:
         condition: service_healthy

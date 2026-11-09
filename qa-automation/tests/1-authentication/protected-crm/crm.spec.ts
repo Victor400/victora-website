@@ -190,7 +190,7 @@ const statusLabels: Record<string, string> = {
 test.describe('CRM Authentication', () => {
   test('unauthenticated user is redirected to login', async ({ browser }) => {
     const context = await browser.newContext({
-      baseURL: process.env.BASE_URL || 'http://127.0.0.1:5173',
+      baseURL: env.BASE_URL || 'http://127.0.0.1:5173',
       storageState: {
         cookies: [],
         origins: [],
@@ -394,10 +394,10 @@ test.describe('CRM Sales Pipeline', () => {
     // Listen for the API update before changing the stage.
     const updateResponsePromise = page.waitForResponse(
       (response) =>
-        response.url() === `${API_BASE_URL}/opportunities/${opportunityId}/` &&
+        new URL(response.url()).pathname ===
+          `/api/opportunities/${opportunityId}/` &&
         ['PATCH', 'PUT'].includes(response.request().method()),
     );
-
     await stageSelect.selectOption('qualified');
 
     const updateResponse = await updateResponsePromise;
@@ -648,14 +648,14 @@ test.describe('CRM Lead Workflow', () => {
     // Register response listeners before submitting the status update.
     const statusResponsePromise = page.waitForResponse(
       (response) =>
-        response.url() === `${API_BASE_URL}/crm/leads/${leadId}/status/` &&
+        new URL(response.url()).pathname ===
+          `/api/crm/leads/${leadId}/status/` &&
         response.request().method() === 'PUT',
     );
-
     const statusHistoryResponsePromise = page.waitForResponse(
       (response) =>
-        response.url() ===
-          `${API_BASE_URL}/crm/leads/${leadId}/status-history/` &&
+        new URL(response.url()).pathname ===
+          `/api/crm/leads/${leadId}/status-history/` &&
         response.request().method() === 'GET' &&
         response.status() === 200,
     );

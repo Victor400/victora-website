@@ -1,4 +1,4 @@
-name: Netlify Production Deploy
+﻿name: Netlify Production Deploy
 
 # Only runs when code is pushed/merged into main
 on:
@@ -47,7 +47,7 @@ jobs:
 
         env:
           # Netlify auth key (stored in GitHub secrets)
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_AUTH_TOKEN: "${{ secrets.NETLIFY_AUTH_TOKEN }}"
 
           # Netlify site ID (links workflow to correct site)
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_SITE_ID: "${{ secrets.NETLIFY_SITE_ID }}"
