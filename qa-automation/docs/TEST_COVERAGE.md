@@ -1,8 +1,8 @@
-# Victora QA Automation — Test Coverage
+# Victora QA Automation â€” Test Coverage
 
 **Project:** Victora Software Technology Ltd
 **Repository:** `victora-website`
-**Framework:** Playwright with TypeScript
+**Framework:** Playwright with TypeScript and Cucumber.js (BDD)
 **Frontend:** React
 **Backend:** Django REST Framework
 
@@ -12,7 +12,7 @@
 
 This document describes the automated test coverage implemented for the Victora website and CRM platform.
 
-The framework covers application functionality at several levels:
+The framework combines Playwright-based automated testing with Cucumber Behaviour-Driven Development (BDD). Together, these approaches provide coverage across several testing levels:
 
 - Browser-based user-interface testing.
 - API endpoint testing.
@@ -21,6 +21,8 @@ The framework covers application functionality at several levels:
 - Input validation and negative testing.
 - Regression and critical-path testing.
 - Cross-browser execution.
+- Behaviour-driven acceptance testing.
+- Native and containerised test execution.
 
 The objective is to verify that important application workflows function correctly, backend endpoints behave as expected, and frontend and backend components work together reliably.
 
@@ -34,12 +36,12 @@ The current Playwright test discovery reports:
 
 | Measure                                            |  Result |
 | -------------------------------------------------- | ------: |
-| Test files                                         |      26 |
+| Playwright test files                              |      26 |
 | Logical application scenarios                      |      80 |
 | Configured browser projects                        |       3 |
 | Application test instances across browser projects |     240 |
 | Authentication setup tests                         |       1 |
-| **Total discovered tests**                         | **241** |
+| **Total discovered Playwright tests**              | **241** |
 
 The 80 application scenarios are discovered under each of the three configured browser projects, producing 240 project-specific test instances.
 
@@ -68,16 +70,41 @@ npx playwright test --list
 
 Test discovery does not execute the tests or establish that they have passed.
 
+### 2.2 Cucumber BDD Coverage
+
+The framework also includes a separate Cucumber.js BDD test layer.
+
+| Measure                        |                 Result |
+| ------------------------------ | ---------------------: |
+| BDD feature files              |                      1 |
+| BDD scenarios                  |                     19 |
+| BDD steps                      |                    148 |
+| Step-definition implementation |             TypeScript |
+| Browser automation             |               Chromium |
+| Execution formatter            |      Terminal progress |
+| Failure diagnostics            | Screenshot attachments |
+
+The current BDD feature is:
+
+`features/technology-review/technology-review.feature`
+
+It describes Technology Review behaviour using Gherkin scenarios.
+
+The BDD suite is separate from the Playwright test inventory above. Its 19 scenarios must not be added to the 80 Playwright logical scenarios or the 241 discovered Playwright test instances.
+
+The BDD execution results have been validated locally, in Docker, and through GitHub Actions.
+
 ## 3. Coverage by Test Area
 
-| Test area                        | Logical scenarios | Main responsibility                                |
-| -------------------------------- | ----------------: | -------------------------------------------------- |
-| Authentication and protected CRM |                23 | Login, dashboard, navigation and CRM workflows     |
-| Technology Review integration    |                 6 | Form behaviour and backend integration             |
-| CRM lead management              |                11 | Lead creation, details, scoring, search and status |
-| API coverage                     |                33 | Endpoint behaviour, security and validation        |
-| Regression and smoke testing     |                 7 | Critical workflows and website functionality       |
-| **Total application scenarios**  |            **80** |                                                    |
+| Test area                                  | Logical scenarios | Main responsibility                                     |
+| ------------------------------------------ | ----------------: | ------------------------------------------------------- |
+| Authentication and protected CRM           |                23 | Login, dashboard, navigation and CRM workflows          |
+| Technology Review integration              |                 6 | Form behaviour and backend integration                  |
+| CRM lead management                        |                11 | Lead creation, details, scoring, search and status      |
+| API coverage                               |                33 | Endpoint behaviour, security and validation             |
+| Regression and smoke testing               |                 7 | Critical workflows and website functionality            |
+| **Total Playwright application scenarios** |            **80** |                                                         |
+| Cucumber BDD                               |                19 | Behaviour-driven Technology Review acceptance scenarios |
 
 The following sections describe the individual coverage areas.
 
@@ -482,7 +509,101 @@ Verifies:
 - Primary navigation links navigate to the correct sections.
 - Legal pages are accessible.
 
-## 9. Authentication Setup
+## 9. Cucumber Behaviour-Driven Development (BDD)
+
+The framework includes a Cucumber.js implementation to support behaviour-driven acceptance testing.
+
+BDD scenarios are written in Gherkin, allowing application behaviour to be described in a format that is understandable to technical and non-technical stakeholders.
+
+The current implementation focuses on the Technology Review workflow.
+
+### 9.1 BDD Feature
+
+**Feature file:**
+
+`features/technology-review/technology-review.feature`
+
+**Coverage: 19 scenarios and 148 steps.**
+
+The feature file describes expected Technology Review behaviour through Gherkin scenarios.
+
+It provides a business-readable representation of the workflow and its expected outcomes.
+
+### 9.2 BDD Implementation
+
+The implementation is organised into the following files:
+
+| File                                                   | Responsibility                                            |
+| ------------------------------------------------------ | --------------------------------------------------------- |
+| `cucumber.cjs`                                         | Cucumber configuration and execution settings             |
+| `features/technology-review/technology-review.feature` | Gherkin feature and scenarios                             |
+| `step-definitions/technology-review.steps.ts`          | TypeScript step definitions                               |
+| `support/hooks.ts`                                     | Scenario lifecycle, browser setup and failure diagnostics |
+| `support/world.ts`                                     | Shared scenario context                                   |
+| `helpers/data/technologyReviewBddData.ts`              | Reusable BDD test data                                    |
+
+The BDD implementation also reuses existing framework components:
+
+- `pages/TechnologyReviewPage.ts`
+- `api/apiClient.ts`
+
+This avoids unnecessarily duplicating page interaction and API functionality.
+
+### 9.3 BDD Test Responsibilities
+
+The BDD layer provides a behaviour-focused way of validating the Technology Review workflow.
+
+Its responsibilities include:
+
+- Describing expected application behaviour in Gherkin.
+- Mapping business-readable steps to TypeScript implementations.
+- Reusing existing page-object functionality.
+- Reusing the shared API client where backend verification is required.
+- Maintaining shared scenario context through the Cucumber World implementation.
+- Managing browser lifecycle through Cucumber hooks.
+- Capturing screenshots when a scenario fails.
+
+### 9.4 BDD Execution Results
+
+The following results have been verified:
+
+| Execution                 | Result                                                        |
+| ------------------------- | ------------------------------------------------------------- |
+| Local Cucumber execution  | 19 scenarios passed, 148 steps passed                         |
+| Cucumber dry-run          | 19 scenarios discovered, 148 steps recognised                 |
+| TypeScript validation     | Passed                                                        |
+| Docker Cucumber execution | 19 scenarios passed, 148 steps passed                         |
+| GitHub Actions            | Native and containerised test pipelines executed successfully |
+
+The dry-run command verifies scenario discovery and step-definition matching without executing the browser tests.
+
+### 9.5 BDD and Playwright Responsibilities
+
+Cucumber does not replace Playwright. It uses Playwright browser automation through the existing framework.
+
+The two approaches serve complementary purposes:
+
+| Playwright                                 | Cucumber BDD                                 |
+| ------------------------------------------ | -------------------------------------------- |
+| Test implementation and browser automation | Behaviour-focused acceptance scenarios       |
+| TypeScript test specifications             | Gherkin feature descriptions                 |
+| Page objects and fixtures                  | Step definitions and shared scenario context |
+| Direct UI, API and regression testing      | Business-readable workflow validation        |
+| Chromium, Firefox and WebKit projects      | Current BDD execution uses Chromium          |
+
+The existing Playwright suite remains responsible for the broader cross-browser, API, authentication, CRM and regression inventory.
+
+The current BDD implementation provides an additional acceptance-testing layer rather than another browser-project expansion of the existing Playwright inventory.
+
+### 9.6 Current BDD Reporting
+
+Cucumber currently uses the terminal progress formatter.
+
+Failure hooks capture and attach screenshots when a scenario fails.
+
+The existing Playwright HTML report remains separate from Cucumber execution output. A dedicated Cucumber HTML or JSON reporting configuration can be introduced as a future improvement.
+
+## 10. Authentication Setup
 
 **Setup file:**
 
@@ -498,9 +619,11 @@ The setup project is configured as a dependency of Chromium, Firefox and WebKit.
 
 This allows the framework to reuse authenticated browser state rather than requiring every protected CRM test to repeat the initial login process.
 
-## 10. Cross-Browser Testing Strategy
+The Cucumber implementation has its own scenario lifecycle hooks and does not use the Playwright setup project as its browser lifecycle mechanism.
 
-The framework executes the application test scenarios against:
+## 11. Cross-Browser Testing Strategy
+
+The Playwright framework executes the application test scenarios against:
 
 - Chromium.
 - Firefox.
@@ -522,11 +645,13 @@ The current test inventory shows 80 application scenarios discovered under each 
 
 This includes API tests repeated under each project configuration, so the total should not be interpreted as 240 unique browser-interface scenarios.
 
-## 11. Test Execution and Validation Commands
+The current Cucumber BDD suite runs separately using Chromium. It does not currently provide equivalent Firefox and WebKit execution.
+
+## 12. Test Execution and Validation Commands
 
 Run commands from the `qa-automation` directory.
 
-### List Discovered Tests
+### 12.1 List Discovered Playwright Tests
 
 ```powershell
 npx playwright test --list
@@ -534,97 +659,143 @@ npx playwright test --list
 
 Lists discovered tests without executing them.
 
-### Run the Complete Suite
+### 12.2 Run the Complete Playwright Suite
 
 ```powershell
 npx playwright test --workers=1
 ```
 
-Executes the test suite using one worker.
+Executes the Playwright test suite using one worker.
 
-### Run Chromium Only
+### 12.3 Run Chromium Only
 
 ```powershell
 npx playwright test --project=chromium --workers=1
 ```
 
-### Run Firefox Only
+### 12.4 Run Firefox Only
 
 ```powershell
 npx playwright test --project=firefox --workers=1
 ```
 
-### Run WebKit Only
+### 12.5 Run WebKit Only
 
 ```powershell
 npx playwright test --project=webkit --workers=1
 ```
 
-### Run API Coverage
+### 12.6 Run API Coverage
 
 ```powershell
 npx playwright test tests/4-api-coverage --workers=1
 ```
 
-### Run CRM Lead Management
+### 12.7 Run CRM Lead Management
 
 ```powershell
 npx playwright test tests/3-crm-lead-management --workers=1
 ```
 
-### Run Regression Tests
+### 12.8 Run Regression Tests
 
 ```powershell
 npx playwright test tests/5-regression --workers=1
 ```
 
-### Open the HTML Report
+### 12.9 Run Cucumber BDD Tests
+
+```powershell
+npm run test:bdd
+```
+
+Executes the Cucumber Technology Review feature scenarios.
+
+### 12.10 Validate Cucumber Scenario Discovery
+
+```powershell
+npm run test:bdd -- --dry-run
+```
+
+Checks that Cucumber can discover the feature scenarios and match their steps to the implemented step definitions without executing the browser tests.
+
+### 12.11 Run TypeScript Validation
+
+```powershell
+npx tsc --noEmit
+```
+
+Checks TypeScript types without generating compiled output.
+
+### 12.12 Open the Playwright HTML Report
 
 ```powershell
 npm run report
 ```
 
-## 12. Coverage Boundaries and Future Opportunities
+Opens the generated Playwright HTML report.
 
-The current inventory provides meaningful coverage of authentication, CRM workflows, lead management, discovery calls, API validation and core website functionality.
+## 13. Coverage Boundaries and Future Opportunities
 
-Test discovery alone does not demonstrate complete application coverage. The following areas should be considered for future expansion where they are relevant to product requirements and risk:
+The current inventory provides meaningful coverage of authentication, CRM workflows, lead management, discovery calls, API validation, Technology Review acceptance behaviour and core website functionality.
+
+Test discovery and successful execution do not demonstrate complete application coverage.
+
+The following areas should be considered for future expansion where they are relevant to product requirements and risk:
 
 - Additional opportunity lifecycle scenarios.
 - More detailed dashboard data and calculation checks.
 - Pagination and sorting edge cases.
 - Additional API permission and boundary-condition tests.
+- Broader Cucumber feature coverage across CRM workflows.
+- Cucumber scenarios for discovery call management and lead lifecycle behaviour.
+- Dedicated Cucumber HTML or JSON reporting.
 - Accessibility testing.
 - Responsive layout testing across viewport sizes.
 - Performance and load testing.
 - Broader end-to-end workflows involving multiple CRM features.
+- Additional cross-browser acceptance testing for BDD scenarios.
 
 These are potential improvements, not claims that the current framework already covers them.
 
-## 13. Coverage Summary
+## 14. Coverage Summary
 
-The current discovered inventory consists of:
+The current discovered Playwright inventory consists of:
 
-| Coverage area                    | Scenarios |
-| -------------------------------- | --------: |
-| Authentication and protected CRM |        23 |
-| Technology Review integration    |         6 |
-| CRM lead management              |        11 |
-| API coverage                     |        33 |
-| Regression and smoke testing     |         7 |
-| **Total application scenarios**  |    **80** |
-| Shared authentication setup      |         1 |
-| **Total discovered tests**       |   **241** |
+| Coverage area                              | Scenarios |
+| ------------------------------------------ | --------: |
+| Authentication and protected CRM           |        23 |
+| Technology Review integration              |         6 |
+| CRM lead management                        |        11 |
+| API coverage                               |        33 |
+| Regression and smoke testing               |         7 |
+| **Total Playwright application scenarios** |    **80** |
+| Shared authentication setup                |         1 |
+| **Total discovered Playwright tests**      |   **241** |
 
-The 80 application scenarios are repeated across Chromium, Firefox and WebKit, resulting in 240 project-specific test instances when the complete suite is discovered, in addition to the shared authentication setup test.
+The 80 Playwright application scenarios are repeated across Chromium, Firefox and WebKit, resulting in 240 project-specific test instances, in addition to the shared authentication setup test.
 
-These figures describe the current discovered test inventory. They should not be interpreted as a test pass rate, execution result or percentage of application source-code coverage.
+The additional Cucumber BDD inventory consists of:
 
-This coverage provides a structured foundation for validating the Victora platform and extending automated quality assurance as new functionality is introduced.
+| BDD coverage measure |                           Result |
+| -------------------- | -------------------------------: |
+| Feature files        |                                1 |
+| Scenarios            |                               19 |
+| Steps                |                              148 |
+| Browser execution    |                         Chromium |
+| Verified execution   | Local, Docker and GitHub Actions |
+
+The BDD scenarios are an additional test layer and are not included in the Playwright discovery total.
+
+These figures describe the current discovered test inventory and verified BDD implementation. They should not be interpreted as a test pass rate, an execution result for every individual Playwright scenario, or a percentage of application source-code coverage.
+
+Together, Playwright and Cucumber provide a structured foundation for validating the Victora platform at browser, API, integration and behaviour-driven acceptance levels.
+
+The framework can continue to expand as new functionality is introduced, while reusing established page objects, API clients, test data and execution infrastructure.
 
 ---
 
 **Document:** Test Coverage
 **Project:** Victora Software Technology Ltd
 **Repository:** `victora-website`
-**Framework:** Playwright with TypeScript
+**Framework:** Playwright with TypeScript and Cucumber.js (BDD)

@@ -1,8 +1,9 @@
-# Victora QA Automation — Test Execution Guide
+# Victora QA Automation â€” Test Execution Guide
 
 **Project:** Victora Software Technology Ltd
 **Repository:** `victora-website`
-**Automation framework:** Playwright with TypeScript
+**Working branch:** `automation/playwright-framework`
+**Automation framework:** Playwright with TypeScript and Cucumber.js
 **Primary local environment:** Windows / PowerShell
 **CI environment:** GitHub Actions / Ubuntu
 **Container environment:** Docker Compose
@@ -19,28 +20,39 @@ It provides operational instructions for:
 - Installing frontend, backend and automation dependencies.
 - Configuring environment variables and test credentials.
 - Starting the React frontend and Django backend.
-- Executing Playwright tests.
+- Executing Playwright UI, API and integration tests.
+- Executing BDD scenarios using Cucumber and Gherkin.
 - Running individual test suites and browser projects.
-- Validating TypeScript.
+- Validating TypeScript and Cucumber step definitions.
 - Debugging failures.
 - Generating and reviewing test reports.
-- Running the automation framework through Docker and GitHub Actions.
+- Running the automation framework through Docker.
+- Executing automated tests through GitHub Actions.
 
 The instructions assume that the repository has been cloned locally and that the required development tools are installed.
+
+The framework supports two complementary automation approaches:
+
+1. **Playwright:** Direct browser and API automation using TypeScript.
+2. **Cucumber BDD:** Business-readable Gherkin scenarios executed through Cucumber.js and the existing Playwright framework.
+
+Both approaches reuse the existing application and automation infrastructure.
 
 ## 2. Prerequisites
 
 The following software is required for local execution:
 
-| Software           | Purpose                          |
-| ------------------ | -------------------------------- |
-| Node.js            | Frontend and automation runtime  |
-| npm                | JavaScript dependency management |
-| Python             | Django backend runtime           |
-| Git                | Source control                   |
-| Playwright         | Browser automation               |
-| Visual Studio Code | Development and test maintenance |
-| PowerShell         | Windows command-line environment |
+| Software           | Purpose                                    |
+| ------------------ | ------------------------------------------ |
+| Node.js            | Frontend and automation runtime            |
+| npm                | JavaScript dependency management           |
+| Python             | Django backend runtime                     |
+| Git                | Source control                             |
+| Playwright         | Browser automation                         |
+| Cucumber.js        | BDD scenario execution                     |
+| Visual Studio Code | Development and test maintenance           |
+| PowerShell         | Windows command-line environment           |
+| Docker Desktop     | Containerised application and QA execution |
 
 The GitHub Actions workflow currently uses Node.js 24 and Python 3.13. Using compatible versions locally helps maintain consistency with CI.
 
@@ -48,8 +60,10 @@ The project uses:
 
 - React and Vite for the frontend.
 - Django REST Framework for the backend.
-- SQLite for the local development database.
-- Playwright with TypeScript for test automation.
+- SQLite for local development.
+- PostgreSQL for the Docker environment.
+- Playwright with TypeScript for browser automation.
+- Cucumber.js and Gherkin for BDD.
 - Chromium, Firefox and WebKit for cross-browser testing.
 - Docker Compose for containerised application and test execution.
 
@@ -61,37 +75,50 @@ The relevant project directories are:
 
 ```text
 victora-website/
-│
-├── .github/
-│   └── workflows/
-│       └── playwright.yml
-│
-├── qa-automation/
-│   ├── api/
-│   ├── fixtures/
-│   ├── helpers/
-│   ├── pages/
-│   ├── tests/
-│   ├── docs/
-│   ├── playwright/
-│   ├── playwright.config.ts
-│   ├── tsconfig.json
-│   └── package.json
-│
-├── src/
-│
-├── victora-backend/
-│
-├── docker-compose.yml
-├── Dockerfile
-├── package.json
-├── package-lock.json
-└── .venv/
+â”‚
+â”œâ”€â”€ .github/
+â”‚   â””â”€â”€ workflows/
+â”‚       â”œâ”€â”€ playwright.yml
+â”‚       â””â”€â”€ other delivery workflows
+â”‚
+â”œâ”€â”€ qa-automation/
+â”‚   â”œâ”€â”€ api/
+â”‚   â”œâ”€â”€ fixtures/
+â”‚   â”œâ”€â”€ helpers/
+â”‚   â”‚   â””â”€â”€ data/
+â”‚   â”œâ”€â”€ pages/
+â”‚   â”œâ”€â”€ tests/
+â”‚   â”œâ”€â”€ features/
+â”‚   â”‚   â””â”€â”€ technology-review/
+â”‚   â”‚       â””â”€â”€ technology-review.feature
+â”‚   â”œâ”€â”€ step-definitions/
+â”‚   â”‚   â””â”€â”€ technology-review.steps.ts
+â”‚   â”œâ”€â”€ support/
+â”‚   â”‚   â”œâ”€â”€ hooks.ts
+â”‚   â”‚   â””â”€â”€ world.ts
+â”‚   â”œâ”€â”€ docs/
+â”‚   â”œâ”€â”€ playwright/
+â”‚   â”œâ”€â”€ playwright.config.ts
+â”‚   â”œâ”€â”€ cucumber.cjs
+â”‚   â”œâ”€â”€ tsconfig.json
+â”‚   â””â”€â”€ package.json
+â”‚
+â”œâ”€â”€ src/
+â”‚
+â”œâ”€â”€ victora-backend/
+â”‚
+â”œâ”€â”€ docker-compose.yml
+â”œâ”€â”€ Dockerfile
+â”œâ”€â”€ package.json
+â”œâ”€â”€ package-lock.json
+â””â”€â”€ .venv/
 ```
 
 The frontend, backend, container configuration and automation framework are maintained within the same repository.
 
 The automation framework is independently managed through `qa-automation/package.json`.
+
+The BDD implementation has its own feature files, step definitions and support configuration. It reuses existing Playwright page objects, API clients and test data rather than maintaining a separate browser automation framework.
 
 ## 4. Environment preparation
 
@@ -157,11 +184,13 @@ Navigate to the automation directory:
 cd .\qa-automation
 ```
 
-Install the Playwright and TypeScript dependencies:
+Install the Playwright, TypeScript and Cucumber dependencies:
 
 ```powershell
 npm ci
 ```
+
+The automation package includes the dependencies required for both Playwright and Cucumber execution.
 
 ### 4.6 Install Playwright browsers
 
@@ -189,10 +218,11 @@ The automation framework uses environment variables to configure application URL
 | -------------------- | ---------------------------------------------------------- |
 | `CRM_USERNAME`       | Dedicated CRM test account username                        |
 | `CRM_PASSWORD`       | Dedicated CRM test account password                        |
-| `BASE_URL`           | Frontend base URL used by Playwright                       |
-| `API_BASE_URL`       | Backend API base URL used by the API client                |
+| `BASE_URL`           | Frontend base URL                                          |
+| `API_BASE_URL`       | Backend API base URL                                       |
 | `PLAYWRIGHT_WORKERS` | Optional local Playwright worker count                     |
 | `CI`                 | Identifies CI execution and activates CI-specific settings |
+| `CUCUMBER_HEADLESS`  | Controls headless browser execution for Cucumber           |
 
 The default local URLs are:
 
@@ -204,7 +234,9 @@ The default local URLs are:
 
 The Playwright configuration loads environment variables from `qa-automation/.env`.
 
-The configuration defaults `BASE_URL` to the local Vite frontend URL. The API client independently defaults `API_BASE_URL` to the local Django API URL.
+The API client independently defaults `API_BASE_URL` to the local Django API URL.
+
+The Cucumber configuration also loads the environment configuration required by its execution path.
 
 ### 5.2 Create the local environment file
 
@@ -220,15 +252,18 @@ CRM_PASSWORD=your_test_password
 BASE_URL=http://127.0.0.1:5173
 API_BASE_URL=http://127.0.0.1:8000/api
 PLAYWRIGHT_WORKERS=1
+CUCUMBER_HEADLESS=false
 ```
 
 Replace the example credentials with the credentials for a dedicated local CRM test account.
+
+For local interactive Cucumber debugging, headless execution can be disabled where supported by the Cucumber configuration.
 
 Do not use personal or production credentials for automated testing.
 
 ### 5.3 Authentication requirements
 
-The framework contains an authentication setup project.
+The framework contains an authentication setup project for Playwright CRM tests.
 
 Before the authenticated CRM tests can execute:
 
@@ -246,6 +281,8 @@ playwright/.auth/crm.json
 The Chromium, Firefox and WebKit projects depend on the setup project and use the generated authentication state.
 
 The authentication state is generated during execution and should not be committed to source control.
+
+The Cucumber Technology Review scenarios use their own browser lifecycle hooks and do not replace the existing Playwright authentication setup project.
 
 ### 5.4 Security requirements
 
@@ -522,7 +559,126 @@ npx playwright test tests/4-api-coverage/post/discovery-calls.post.api.spec.ts -
 
 This approach is useful during development because it allows a focused test run before executing the wider regression suite.
 
-## 11. TypeScript validation
+## 11. Running BDD / Cucumber tests
+
+The framework includes a separate BDD execution path using Cucumber.js and Gherkin.
+
+BDD scenarios describe application behaviour in a business-readable format. Cucumber executes these scenarios using TypeScript step definitions, which interact with the existing Playwright page objects and API client.
+
+The current BDD implementation focuses on the Technology Review submission journey.
+
+### 11.1 BDD implementation structure
+
+The main implementation files are:
+
+| Component              | Location                                               |
+| ---------------------- | ------------------------------------------------------ |
+| Cucumber configuration | `cucumber.cjs`                                         |
+| Gherkin feature        | `features/technology-review/technology-review.feature` |
+| Step definitions       | `step-definitions/technology-review.steps.ts`          |
+| Browser hooks          | `support/hooks.ts`                                     |
+| Cucumber World         | `support/world.ts`                                     |
+| BDD test data          | `helpers/data/technologyReviewBddData.ts`              |
+| Shared page object     | `pages/TechnologyReviewPage.ts`                        |
+| Shared API client      | `api/apiClient.ts`                                     |
+
+The implementation reuses existing framework components rather than duplicating the Technology Review page object or API functionality.
+
+### 11.2 Validate TypeScript before execution
+
+From `qa-automation`, run:
+
+```powershell
+npx tsc --noEmit
+```
+
+This checks the TypeScript implementation without generating JavaScript output.
+
+### 11.3 Run a Cucumber dry-run
+
+Before executing the scenarios, validate feature discovery and step-definition matching:
+
+```powershell
+npm run test:bdd -- --dry-run
+```
+
+A successful dry-run should recognise:
+
+- 19 scenarios.
+- 148 steps.
+
+A dry-run does not execute the browser interactions. Scenarios and steps are skipped by design.
+
+Use this command to identify missing, undefined or ambiguous step definitions before a full execution.
+
+### 11.4 Execute all BDD scenarios
+
+Run the complete Cucumber suite:
+
+```powershell
+npm run test:bdd
+```
+
+The current verified result is:
+
+| Result            | Count |
+| ----------------- | ----: |
+| Scenarios passed  |    19 |
+| Steps passed      |   148 |
+| Scenario failures |     0 |
+
+### 11.5 Execute validation scenarios by tag
+
+The validation scenarios can be selected using the configured Gherkin tag:
+
+```powershell
+npm run test:bdd -- --tags "@validation"
+```
+
+This is useful when investigating input validation behaviour without executing the complete BDD feature.
+
+### 11.6 BDD scenario coverage
+
+The Technology Review feature includes scenarios for:
+
+- Successful Technology Review submissions.
+- Required-field validation.
+- Invalid email address rejection.
+- Multiple malformed email address examples.
+- Optional website submission.
+- Invalid website URL rejection.
+- Optional company name submission.
+- Alternative valid dropdown selections.
+- Backend lead creation and persistence.
+- Independent API verification of submitted lead information.
+
+Scenario outlines are used where appropriate to test multiple invalid input examples without duplicating step definitions.
+
+### 11.7 Browser lifecycle and failure evidence
+
+The Cucumber support hooks manage the browser lifecycle for scenario execution.
+
+The implementation:
+
+- Starts a browser for scenario execution.
+- Creates the browser context and page.
+- Makes the browser available to step definitions through the custom World.
+- Closes browser resources after scenario execution.
+- Captures and attaches a screenshot when a scenario fails.
+
+Failure screenshots provide visual evidence of the browser state at the point of failure.
+
+### 11.8 BDD reporting
+
+The current Cucumber configuration uses terminal progress output.
+
+Failure screenshots are attached to failed scenarios through the Cucumber hooks.
+
+A separate Cucumber HTML or JSON report has not yet been implemented. This remains a future reporting improvement.
+
+The Playwright HTML report and Cucumber terminal output are separate reporting mechanisms.
+
+## 12. TypeScript validation
 
 The automation framework uses TypeScript.
 
@@ -542,15 +698,17 @@ Run this validation after making changes to:
 - Authentication helpers.
 - Test data.
 - Test specifications.
+- Cucumber step definitions.
+- Cucumber support files.
 - Shared automation utilities.
 
-The GitHub Actions native Playwright job also runs this TypeScript validation before executing the tests.
+The GitHub Actions native Playwright job also runs TypeScript validation before executing the tests.
 
-## 12. Debugging failed tests
+## 13. Debugging failed tests
 
 Playwright provides several debugging options.
 
-### 12.1 Run with the Playwright Inspector
+### 13.1 Run with the Playwright Inspector
 
 ```powershell
 npx playwright test --debug
@@ -558,13 +716,13 @@ npx playwright test --debug
 
 This opens the Playwright debugging interface and allows test execution to be inspected interactively.
 
-### 12.2 Debug a specific test file
+### 13.2 Debug a specific test file
 
 ```powershell
 npx playwright test tests/3-crm-lead-management/lead-status/lead-status.spec.ts --debug
 ```
 
-### 12.3 Run in headed mode
+### 13.3 Run in headed mode
 
 ```powershell
 npx playwright test --headed --workers=1
@@ -572,7 +730,7 @@ npx playwright test --headed --workers=1
 
 This opens the browser during execution so that interactions can be observed.
 
-### 12.4 Run with detailed list output
+### 13.4 Run with detailed list output
 
 ```powershell
 npx playwright test --reporter=list --workers=1
@@ -580,7 +738,7 @@ npx playwright test --reporter=list --workers=1
 
 This displays a readable list of test execution results in the terminal.
 
-### 12.5 Run a specific test by title
+### 13.5 Run a specific test by title
 
 Use `-g` to filter tests by title:
 
@@ -590,13 +748,46 @@ npx playwright test -g "lead status" --workers=1
 
 The search text should match part of the relevant test title.
 
-## 13. Test reports and diagnostic artefacts
+### 13.6 Debug Cucumber scenarios
+
+Run the complete BDD suite:
+
+```powershell
+npm run test:bdd
+```
+
+For a smaller investigation, run the validation scenarios:
+
+```powershell
+npm run test:bdd -- --tags "@validation"
+```
+
+Use the terminal output to identify the failing feature, scenario and step.
+
+For browser-related failures, review the screenshot attached to the failed scenario.
+
+For failures involving submitted lead information, investigate both the browser interaction and the backend API verification.
+
+A useful debugging sequence is:
+
+1. Confirm that the frontend and backend are available.
+2. Run the Cucumber dry-run to verify step discovery.
+3. Run the affected scenario or tag-filtered group.
+4. Review the failing step and terminal output.
+5. Inspect the attached failure screenshot.
+6. Check the Technology Review page object and test data.
+7. Verify the corresponding backend API response.
+8. Re-run the affected scenario and the full BDD suite.
+
+## 14. Test reports and diagnostic artefacts
 
 The framework uses Playwright's list and HTML reporters.
 
-### 13.1 HTML report
+Cucumber currently provides terminal progress output and failure screenshot attachments.
 
-After test execution, the HTML report is generated in:
+### 14.1 Playwright HTML report
+
+After Playwright test execution, the HTML report is generated in:
 
 ```text
 playwright-report/
@@ -620,7 +811,7 @@ The report provides information about:
 
 The report is configured not to open automatically after execution.
 
-### 13.2 Test results
+### 14.2 Playwright test results
 
 Playwright test output and diagnostic artefacts are stored in:
 
@@ -636,7 +827,7 @@ The framework is configured to retain the following evidence on failure:
 
 These artefacts help investigate failed interactions, browser errors and unexpected application behaviour.
 
-### 13.3 Trace inspection
+### 14.3 Trace inspection
 
 Playwright traces can be inspected using:
 
@@ -655,21 +846,23 @@ The trace viewer provides information about:
 - Console messages.
 - Test execution steps.
 
-### 13.4 Screenshots and videos
+### 14.4 Cucumber failure screenshots
 
-Screenshots and videos are configured to be retained on failure.
+Cucumber failure screenshots are attached by the scenario hooks.
 
-Review the relevant test folder under:
+Review the terminal output and the failed scenario's attachments to investigate the browser state.
 
-```text
-test-results/
-```
+These screenshots are separate from the Playwright `test-results` and HTML report output.
 
-The exact files generated depend on the test result and the configured Playwright attachment behaviour.
+### 14.5 Cucumber HTML and JSON reports
 
-## 14. Common troubleshooting
+A dedicated Cucumber HTML or JSON report is not currently configured.
 
-### 14.1 Frontend connection refused
+This is recorded as a future enhancement. The current Cucumber output should be described as terminal progress output with failure screenshot attachments, not as a separate HTML report.
+
+## 15. Common troubleshooting
+
+### 15.1 Frontend connection refused
 
 **Possible cause:** The Vite development server is not running.
 
@@ -687,7 +880,7 @@ Confirm that the frontend is available at:
 http://127.0.0.1:5173
 ```
 
-### 14.2 Backend connection refused
+### 15.2 Backend connection refused
 
 **Possible cause:** Django is not running or is using a different port.
 
@@ -705,7 +898,7 @@ Confirm that the backend is available at:
 http://127.0.0.1:8000
 ```
 
-### 14.3 Authentication failures
+### 15.3 Authentication failures
 
 **Possible causes:**
 
@@ -732,7 +925,7 @@ The generated authentication state is stored in:
 playwright/.auth/crm.json
 ```
 
-### 14.4 Browser binaries missing
+### 15.4 Browser binaries missing
 
 Install the required Playwright browsers:
 
@@ -740,7 +933,7 @@ Install the required Playwright browsers:
 npx playwright install
 ```
 
-### 14.5 SQLite database contention
+### 15.5 SQLite database contention
 
 **Possible cause:** Multiple tests are attempting database operations simultaneously.
 
@@ -754,7 +947,7 @@ npx playwright test --workers=1
 
 The framework defaults to one worker locally and also restricts CI execution to one worker.
 
-### 14.6 Test discovery returns unexpected results
+### 15.6 Test discovery returns unexpected results
 
 Check the discovered test list:
 
@@ -770,7 +963,7 @@ Review:
 - Setup project dependencies.
 - Test directory structure.
 
-### 14.7 TypeScript validation fails
+### 15.7 TypeScript validation fails
 
 Run:
 
@@ -788,9 +981,40 @@ Check for:
 - Incorrect function arguments.
 - Type mismatches in test data or API responses.
 
-### 14.8 HTML report is unavailable
+### 15.8 Cucumber reports undefined or ambiguous steps
 
-Confirm that a test execution has generated the report.
+Run:
+
+```powershell
+npm run test:bdd -- --dry-run
+```
+
+Review:
+
+- Gherkin step wording.
+- TypeScript step definitions.
+- Cucumber configuration.
+- Step-definition imports.
+- Feature file discovery.
+
+A successful dry-run should recognise the configured scenarios and steps without undefined or ambiguous step definitions.
+
+### 15.9 Cucumber browser execution fails
+
+Check:
+
+- The frontend is running.
+- `BASE_URL` is correct.
+- The browser can be launched.
+- The Cucumber hooks are executing correctly.
+- The headless setting is appropriate for the environment.
+- The failure screenshot and terminal output.
+
+For CI execution, `CUCUMBER_HEADLESS` is configured as `true`.
+
+### 15.10 HTML report is unavailable
+
+Confirm that a Playwright test execution has generated the report.
 
 From `qa-automation`, run:
 
@@ -806,7 +1030,7 @@ npm run report
 
 If the report directory is missing, review the terminal output for test execution or reporter errors.
 
-## 15. Docker-based execution
+## 16. Docker-based execution
 
 The repository also supports containerised application and QA execution through Docker Compose.
 
@@ -825,9 +1049,13 @@ The Docker Compose configuration includes:
 - Database migration service.
 - Playwright QA service.
 
+The QA container supports both Playwright and Cucumber execution.
+
+Its default command runs Playwright. Cucumber is explicitly invoked using the `test:bdd` npm script.
+
 Unlike the local Windows development environment, the Docker environment uses PostgreSQL and container service names for internal communication.
 
-### 15.1 Prepare Docker environment variables
+### 16.1 Prepare Docker environment variables
 
 Create a root-level file named:
 
@@ -835,7 +1063,9 @@ Create a root-level file named:
 .env.docker
 ```
 
-The file must contain the variables required by `docker-compose.yml`:
+The file must contain the variables required by `docker-compose.yml`.
+
+Example:
 
 ```dotenv
 SECRET_KEY=replace_with_a_local_secret_key
@@ -849,7 +1079,7 @@ CRM_PASSWORD=your_test_password
 
 Use dedicated local test credentials and secure values. Do not commit this file.
 
-### 15.2 Validate Docker Compose configuration
+### 16.2 Validate Docker Compose configuration
 
 From the repository root:
 
@@ -859,7 +1089,7 @@ docker compose --env-file .env.docker -f docker-compose.yml --profile test confi
 
 This checks the resolved Compose configuration before starting the services.
 
-### 15.3 Build and start the application services
+### 16.3 Build and start the application services
 
 ```powershell
 docker compose --env-file .env.docker -f docker-compose.yml --profile test up --build -d frontend
@@ -867,7 +1097,7 @@ docker compose --env-file .env.docker -f docker-compose.yml --profile test up --
 
 The frontend service depends on the backend, which depends on successful database migration and database health checks.
 
-### 15.4 Create the dedicated CRM test account
+### 16.4 Create the dedicated CRM test account
 
 The QA setup requires a valid CRM user in the Docker database.
 
@@ -881,7 +1111,7 @@ docker compose --env-file .env.docker -f docker-compose.yml exec -T backend pyth
 
 This creates or updates the dedicated non-staff test user using the environment variables supplied to the backend container.
 
-### 15.5 Execute Playwright tests in Docker
+### 16.5 Execute Playwright tests in Docker
 
 Run the QA service:
 
@@ -900,7 +1130,33 @@ API_BASE_URL=http://frontend/api
 
 These addresses are for communication between containers and should not be substituted for the local Windows browser URLs.
 
-### 15.6 Review Docker execution results
+### 16.6 Execute Cucumber BDD tests in Docker
+
+The same QA container can execute the Cucumber suite.
+
+Run:
+
+```powershell
+docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa npm run test:bdd
+```
+
+This command:
+
+1. Builds the QA image where required.
+2. Starts the QA container using the Docker Compose test profile.
+3. Executes the `test:bdd` npm script inside the container.
+4. Runs the Gherkin scenarios against the containerised application.
+5. Returns the Cucumber execution results to the terminal.
+6. Removes the temporary QA container after execution.
+
+The Docker BDD execution has been verified with:
+
+| Result           | Count |
+| ---------------- | ----: |
+| Scenarios passed |    19 |
+| Steps passed     |   148 |
+
+### 16.7 Review Docker execution results
 
 The Docker Compose configuration mounts the Playwright report and test-results directories back into the local `qa-automation` directory.
 
@@ -910,6 +1166,8 @@ Review:
 qa-automation/playwright-report/
 qa-automation/test-results/
 ```
+
+Cucumber currently reports its execution through terminal progress output and failure screenshot attachments. It does not generate a separate HTML report.
 
 To inspect service status:
 
@@ -923,7 +1181,7 @@ To inspect application logs:
 docker compose --env-file .env.docker -f docker-compose.yml logs --no-color
 ```
 
-### 15.7 Stop Docker services
+### 16.8 Stop Docker services
 
 When testing is complete:
 
@@ -945,7 +1203,7 @@ Remove the local Docker environment file when it is no longer required:
 Remove-Item .\.env.docker
 ```
 
-## 16. Recommended local execution workflow
+## 17. Recommended local execution workflow
 
 A recommended development workflow is:
 
@@ -957,35 +1215,39 @@ A recommended development workflow is:
 6. Start the React frontend.
 7. Confirm that both services are accessible.
 8. Run TypeScript validation.
-9. Discover the available tests.
-10. Execute the affected test file.
-11. Run the relevant feature suite.
-12. Run the complete Playwright suite.
-13. Review the HTML report.
-14. Investigate failures using screenshots, traces and videos.
-15. Re-run affected tests and relevant regression coverage.
+9. Discover the available Playwright tests.
+10. Execute the affected Playwright test file.
+11. Run the relevant Playwright feature suite.
+12. Run the complete Playwright suite when appropriate.
+13. Execute a Cucumber dry-run.
+14. Run the affected BDD scenarios.
+15. Execute the full BDD suite.
+16. Review the Playwright HTML report.
+17. Investigate failures using screenshots, traces and videos.
+18. Review Cucumber failure screenshots and terminal output.
+19. Re-run affected tests and relevant regression coverage.
 
 This approach helps identify defects early while preserving confidence in the wider application.
 
-## 17. GitHub Actions execution
+## 18. GitHub Actions execution
 
-The Playwright framework is integrated with GitHub Actions.
+The Playwright and Cucumber framework is integrated with GitHub Actions.
 
-The workflow is defined in:
+The main QA workflow is defined in:
 
 ```text
 .github/workflows/playwright.yml
 ```
 
-The workflow runs on configured branch pushes, pull requests targeting `main`, and manual workflow dispatch.
+The workflow runs on its configured branch pushes, pull requests targeting `main`, and manual workflow dispatch.
 
-### 17.1 Workflow validation
+### 18.1 Workflow validation
 
 The `workflow-validation` job runs Actionlint to validate GitHub Actions workflow files.
 
-The native and Docker Playwright jobs depend on successful workflow validation.
+The native and Docker QA jobs depend on successful workflow validation.
 
-### 17.2 Native Playwright execution
+### 18.2 Native Playwright and Cucumber execution
 
 The native CI job performs:
 
@@ -1003,9 +1265,25 @@ The native CI job performs:
 12. Vite frontend startup.
 13. Application availability checks.
 14. Playwright test execution.
-15. Report and diagnostic-artifact upload.
+15. Cucumber BDD execution.
+16. Report and diagnostic-artifact upload.
 
-### 17.3 Docker Playwright execution
+The Cucumber execution uses:
+
+```text
+CI=true
+BASE_URL=http://127.0.0.1:5173
+API_BASE_URL=http://127.0.0.1:8000/api
+CUCUMBER_HEADLESS=true
+```
+
+The native BDD job executes:
+
+```powershell
+npm run test:bdd
+```
+
+### 18.3 Docker Playwright and Cucumber execution
 
 The Docker CI job performs:
 
@@ -1015,13 +1293,35 @@ The Docker CI job performs:
 4. Application image build and service startup.
 5. Dedicated CRM test-user creation.
 6. Playwright execution inside the QA container.
-7. Docker diagnostics collection if the job fails.
-8. Report and test-results upload.
-9. Docker environment cleanup.
+7. Cucumber execution inside the QA container.
+8. Docker diagnostics collection if the job fails.
+9. Report and test-results upload.
+10. Docker environment cleanup.
 
-The native and Docker test jobs run independently after workflow validation, allowing both execution environments to be checked in the same workflow run.
+The Docker Cucumber command is:
 
-### 17.4 CI environment variables and secrets
+```powershell
+docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa npm run test:bdd
+```
+
+The Docker environment uses the internal frontend and API addresses configured in Docker Compose.
+
+### 18.4 Parallel CI execution
+
+The native and Docker test jobs run independently after workflow validation.
+
+This allows the same automation capabilities to be verified in two different execution environments:
+
+| Execution path        | Playwright | Cucumber |
+| --------------------- | ---------- | -------- |
+| Native GitHub Actions | Yes        | Yes      |
+| Docker GitHub Actions | Yes        | Yes      |
+
+Both execution paths have been verified through successful GitHub Actions execution.
+
+This provides evidence that the BDD implementation is not limited to local Windows execution.
+
+### 18.5 CI environment variables and secrets
 
 The workflow uses GitHub Actions secrets for sensitive values.
 
@@ -1039,7 +1339,7 @@ These values must be configured in the repository's GitHub Actions secrets.
 
 Do not place secret values directly in the workflow file or documentation.
 
-### 17.5 CI execution behaviour
+### 18.6 CI execution behaviour
 
 The Playwright configuration applies the following settings:
 
@@ -1055,16 +1355,20 @@ The Playwright configuration applies the following settings:
 
 The `CI` environment variable activates the CI-specific Playwright settings.
 
-### 17.6 CI reports and artefacts
+Cucumber uses its own configuration and receives `CUCUMBER_HEADLESS=true` in the CI environment.
+
+### 18.7 CI reports and artefacts
 
 The workflow uploads separate artefacts for native and Docker execution.
 
-| Artefact                    | Contents                                                             |
-| --------------------------- | -------------------------------------------------------------------- |
-| `playwright-results`        | Native Playwright HTML report, test-results, Django log and Vite log |
-| `docker-playwright-results` | Docker Playwright HTML report and test-results                       |
+| Artefact                    | Contents                                                                   |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `playwright-results`        | Native Playwright HTML report, test-results and available application logs |
+| `docker-playwright-results` | Docker Playwright HTML report and test-results                             |
 
 Both artefacts are configured for 30-day retention.
+
+Cucumber currently provides terminal progress output and failure screenshot attachments. The existing Playwright HTML artefact should not be described as a dedicated Cucumber HTML report.
 
 Docker service diagnostics are collected in the Docker job logs when that job fails.
 
@@ -1082,20 +1386,33 @@ Further CI configuration details are documented in:
 qa-automation/docs/CI_CD.md
 ```
 
-## 18. Related documentation
+### 18.8 Separate application delivery workflows
+
+In addition to the QA workflow, the repository contains separate workflows supporting:
+
+- Production CI.
+- Preview deployment.
+- Production deployment.
+
+These workflows support application delivery and should be treated separately from the native and Docker QA test jobs.
+
+The wider delivery pipeline can be extended in future to include container image publishing, image versioning, Kubernetes deployment and post-deployment smoke testing.
+
+## 19. Related documentation
 
 The following documents provide additional information about the framework:
 
-| Document                    | Purpose                                                            |
-| --------------------------- | ------------------------------------------------------------------ |
-| `CI_CD.md`                  | Continuous integration, Docker and GitHub Actions configuration    |
-| `TEST_COVERAGE.md`          | Test inventory, scenario coverage and browser-project distribution |
-| `TEST_REPORTS.md`           | Report generation, review and diagnostic artefacts                 |
-| `TEST_EXECUTION.md`         | Local, Docker and CI execution instructions                        |
-| `FRAMEWORK_ARCHITECTURE.md` | Automation framework structure and design                          |
-| `API_TESTING.md`            | API testing approach and coverage                                  |
+| Document                                                        | Purpose                                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `CI_CD.md`                                                      | Continuous integration, Docker and GitHub Actions configuration             |
+| `TEST_COVERAGE.md`                                              | Test inventory, scenario coverage and browser-project distribution          |
+| `TEST_REPORTS.md`                                               | Report generation, review and diagnostic artefacts                          |
+| `TEST_EXECUTION.md`                                             | Local, Docker and CI execution instructions                                 |
+| `FRAMEWORK_ARCHITECTURE.md`                                     | Automation framework structure and design                                   |
+| `API_TESTING.md`                                                | API testing approach and coverage                                           |
+| `INTEGRATION_3_ADVANCED_AUTOMATION_AND_PLATFORM_IMPROVEMENT.md` | Sprint objectives, implementation status and future automation improvements |
 
-## 19. Execution summary
+## 20. Execution summary
 
 The Victora QA Automation Framework supports:
 
@@ -1106,20 +1423,45 @@ The Victora QA Automation Framework supports:
 - Chromium, Firefox and WebKit testing.
 - Focused feature-level and individual test-file execution.
 - API and UI/API integration testing.
+- BDD automation using Cucumber and Gherkin.
+- Reusable TypeScript step definitions.
+- Cucumber browser lifecycle hooks.
+- Cucumber failure screenshot attachments.
 - TypeScript validation.
 - Interactive debugging.
-- HTML reporting.
+- Playwright HTML reporting.
 - Failure screenshots, traces and videos.
 - Docker-based application and QA execution.
-- Native and containerised GitHub Actions test jobs.
+- Native and containerised Playwright execution.
+- Native and containerised Cucumber execution.
+- GitHub Actions validation of both QA execution paths.
 - CI report and diagnostic-artifact retention.
+
+### Verified execution evidence
+
+The following results have been recorded:
+
+| Test execution                      |                                Result |
+| ----------------------------------- | ------------------------------------: |
+| Full local Docker Playwright run    |                            241 passed |
+| Playwright failures in that run     |                                     0 |
+| Full Cucumber BDD suite             |                   19 scenarios passed |
+| Cucumber steps                      |                            148 passed |
+| Cucumber dry-run                    | 19 scenarios and 148 steps recognised |
+| Docker Cucumber execution           |     19 scenarios and 148 steps passed |
+| Native GitHub Actions test pipeline |                            Successful |
+| Docker GitHub Actions test pipeline |                            Successful |
+
+The Playwright and Cucumber results are separate execution results and should not be combined into a single test count.
 
 This guide provides the operational instructions required to install, execute, debug and maintain the Victora QA Automation Framework across local, containerised and CI environments.
 
 ---
 
 **Document:** Test Execution Guide
+**Filename:** `TEST_EXECUTION.md`
 **Project:** Victora Software Technology Ltd
 **Repository:** `victora-website`
-**Framework:** Playwright with TypeScript
+**Working branch:** `automation/playwright-framework`
+**Framework:** Playwright with TypeScript and Cucumber.js
 **Execution environments:** Windows / PowerShell, Docker Compose and GitHub Actions
