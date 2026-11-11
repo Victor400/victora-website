@@ -1,4 +1,4 @@
-﻿name: Playwright Tests
+name: Playwright Tests
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
         shell: bash
 
   test:
-    name: CRM Playwright Tests
+    name: CRM Playwright and Cucumber Tests
     needs: workflow-validation
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -175,6 +175,15 @@ jobs:
           CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
         run: npx playwright test
 
+      - name: Run Cucumber BDD tests
+        working-directory: qa-automation
+        env:
+          CI: 'true'
+          BASE_URL: http://127.0.0.1:5173
+          API_BASE_URL: http://127.0.0.1:8000/api
+          CUCUMBER_HEADLESS: 'true'
+        run: npm run test:bdd
+
       - name: Upload Playwright report and diagnostics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -189,7 +198,7 @@ jobs:
           retention-days: 30
 
   docker-test:
-    name: Docker Playwright Tests
+    name: Docker Playwright and Cucumber Tests
     needs: workflow-validation
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -256,6 +265,9 @@ jobs:
 
       - name: Run Playwright tests in Docker
         run: docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa
+
+      - name: Run Cucumber BDD tests in Docker
+        run: docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa npm run test:bdd
 
       - name: Collect Docker diagnostics
         if: failure()
