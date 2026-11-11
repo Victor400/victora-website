@@ -64,7 +64,7 @@ export class TechnologyReviewPage {
       exact: true,
     });
 
-    // Stable selector: the button text can change during submission.
+    // Stable selector: button text can change during submission.
     this.submitButton = this.form.locator('button[type="submit"]');
 
     this.successMessage = page.getByText(
@@ -75,10 +75,18 @@ export class TechnologyReviewPage {
     this.errorMessage = page.locator('#contact form .text-red-700');
   }
 
+  // --------------------------------------------------
+  // Navigation
+  // --------------------------------------------------
+
   async goto(): Promise<void> {
     await this.page.goto('/#contact');
     await expect(this.form).toBeVisible();
   }
+
+  // --------------------------------------------------
+  // Form completion
+  // --------------------------------------------------
 
   async fillValidForm(): Promise<void> {
     await this.fillForm(validTechnologyReviewFormData);
@@ -100,9 +108,29 @@ export class TechnologyReviewPage {
     await this.challengeInput.fill(data.challenge);
   }
 
+  async replaceEmailAddress(email: string): Promise<void> {
+    await this.emailInput.fill(email);
+  }
+
+  async replaceWebsiteAddress(website: string): Promise<void> {
+    await this.websiteInput.fill(website);
+  }
+
+  async clearCompanyName(): Promise<void> {
+    await this.companyInput.fill('');
+  }
+
+  // --------------------------------------------------
+  // Form submission
+  // --------------------------------------------------
+
   async submit(): Promise<void> {
     await this.submitButton.click();
   }
+
+  // --------------------------------------------------
+  // Form visibility and validation
+  // --------------------------------------------------
 
   async expectFormVisible(): Promise<void> {
     await expect(this.form).toBeVisible();
@@ -129,6 +157,88 @@ export class TechnologyReviewPage {
   async expectEmailFieldInvalid(): Promise<void> {
     await expect(this.emailInput).toHaveJSProperty('validity.valid', false);
   }
+
+  async expectWebsiteAddressInvalid(): Promise<void> {
+    const isValid = await this.websiteInput.evaluate(
+      (element) => (element as HTMLInputElement).validity.valid,
+    );
+
+    expect(isValid).toBe(false);
+  }
+
+  async expectCompanyOptional(): Promise<void> {
+    await expect(this.companyInput).not.toHaveAttribute('required', '');
+  }
+
+  async clearField(fieldName: string): Promise<void> {
+    const fields: Record<string, Locator> = {
+      name: this.nameInput,
+      email: this.emailInput,
+      service: this.serviceSelect,
+      system_type: this.systemTypeSelect,
+      company_size: this.companySizeSelect,
+      system_maturity: this.systemMaturitySelect,
+      timeline: this.timelineSelect,
+      budget: this.budgetSelect,
+      challenge: this.challengeInput,
+    };
+
+    const field = fields[fieldName];
+
+    if (!field) {
+      throw new Error(`Unknown Technology Review field: ${fieldName}`);
+    }
+
+    const selectFields = [
+      'service',
+      'system_type',
+      'company_size',
+      'system_maturity',
+      'timeline',
+      'budget',
+    ];
+
+    if (selectFields.includes(fieldName)) {
+      await field.selectOption('');
+      return;
+    }
+
+    await field.fill('');
+  }
+
+  async expectFieldRequiredAndInvalid(fieldName: string): Promise<void> {
+    const fields: Record<string, Locator> = {
+      name: this.nameInput,
+      email: this.emailInput,
+      service: this.serviceSelect,
+      system_type: this.systemTypeSelect,
+      company_size: this.companySizeSelect,
+      system_maturity: this.systemMaturitySelect,
+      timeline: this.timelineSelect,
+      budget: this.budgetSelect,
+      challenge: this.challengeInput,
+    };
+
+    const field = fields[fieldName];
+
+    if (!field) {
+      throw new Error(`Unknown Technology Review field: ${fieldName}`);
+    }
+
+    await expect(field).toHaveAttribute('required', '');
+
+    const validity = await field.evaluate((element) => ({
+      valueMissing: (element as HTMLInputElement).validity.valueMissing,
+      valid: (element as HTMLInputElement).validity.valid,
+    }));
+
+    expect(validity.valueMissing).toBe(true);
+    expect(validity.valid).toBe(false);
+  }
+
+  // --------------------------------------------------
+  // Submission outcomes
+  // --------------------------------------------------
 
   async expectSuccessfulSubmission(): Promise<void> {
     await expect(this.successMessage).toBeVisible();

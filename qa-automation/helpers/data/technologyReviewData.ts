@@ -16,7 +16,7 @@ export const validTechnologyReviewFormData: TechnologyReviewFormData = {
     'We need to improve our regression coverage and release confidence across our customer-facing web application.',
 };
 
-export function createTechnologyReviewLeadData() {
+export function createTechnologyReviewLeadData(): TechnologyReviewFormData {
   const uniqueId = randomUUID();
 
   return {
