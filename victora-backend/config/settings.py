@@ -123,6 +123,27 @@ if DATABASE_URL:
             "DATABASE_URL must use the postgres:// or postgresql:// scheme."
         )
 
+elif os.getenv("DB_HOST"):
+    db_name = os.getenv("DB_NAME", "").strip()
+    db_user = os.getenv("DB_USER", "").strip()
+    db_password = os.getenv("DB_PASSWORD", "")
+
+    if not all((db_name, db_user, db_password)):
+        raise ImproperlyConfigured(
+            "DB_NAME, DB_USER and DB_PASSWORD must be configured."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": db_name,
+            "USER": db_user,
+            "PASSWORD": db_password,
+            "HOST": os.getenv("DB_HOST"),
+            "PORT": int(os.getenv("DB_PORT", "5432")),
+        }
+    }
+
 else:
     # Preserve the existing local development database.
     DATABASES = {

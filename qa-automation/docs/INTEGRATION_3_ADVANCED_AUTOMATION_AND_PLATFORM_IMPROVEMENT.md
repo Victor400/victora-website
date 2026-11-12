@@ -1,4 +1,4 @@
-# Integration 3 â€“ Advanced Automation and Platform Improvement
+# Advanced Automation and Platform Improvement
 
 **Project:** Victora Software Technology Ltd
 **Repository:** `victora-website`
