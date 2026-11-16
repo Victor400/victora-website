@@ -1,0 +1,51 @@
+﻿name: Kubernetes Runner Connectivity Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - automation/playwright-framework
+    paths:
+      - .github/workflows/kubernetes-runner-check.yml
+
+jobs:
+  verify-runner:
+    name: Verify Docker and Kubernetes Access
+    runs-on: [self-hosted, Windows, X64, victora-k8s]
+
+    steps:
+      - name: Verify Docker
+        shell: powershell
+        run: |
+          docker version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verify Docker context
+        shell: powershell
+        run: |
+          $context = docker context show
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "Docker context: $context"
+          if ($context -ne "desktop-linux") { throw "Unexpected Docker context" }
+
+      - name: Verify Kubernetes context
+        shell: powershell
+        run: |
+          $context = kubectl config current-context
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "Kubernetes context: $context"
+          if ($context -ne "docker-desktop") { throw "Unexpected Kubernetes context" }
+
+      - name: Verify Kubernetes node
+        shell: powershell
+        run: |
+          kubectl get nodes
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verify Victora namespace and workloads
+        shell: powershell
+        run: |
+          kubectl get namespace victora
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          kubectl -n victora get deployments,pods,services
+          if ($LASTEXITCODE -ne 0) { exit 1 }

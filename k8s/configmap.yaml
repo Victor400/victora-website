@@ -4,7 +4,7 @@ metadata:
   name: victora-config
   namespace: victora
 data:
-  DEBU  DEBUG: 'False'
+  DEBUG: 'False'
   ALLOWED_HOSTS: 'localhost,127.0.0.1,backend,frontend'
   CORS_ALLOWED_ORIGINS: 'http://localhost:8080,http://127.0.0.1:8080'
   CSRF_TRUSTED_ORIGINS: 'http://localhost:8080,http://127.0.0.1:8080'
