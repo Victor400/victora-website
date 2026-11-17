@@ -7,11 +7,35 @@ export default function CRMLayout({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   async function handleLogout() {
+    const apiBaseUrl = '/api/auth';
+
     try {
-      await fetch('http://localhost:8000/api/auth/logout/', {
-        method: 'POST',
+      const csrfResponse = await fetch(`${apiBaseUrl}/csrf/`, {
+        method: 'GET',
         credentials: 'include',
       });
+
+      if (!csrfResponse.ok) {
+        throw new Error('Unable to initialise secure logout.');
+      }
+
+      const csrfData = await csrfResponse.json();
+
+      if (!csrfData.csrfToken) {
+        throw new Error('Unable to obtain a CSRF token.');
+      }
+
+      const response = await fetch(`${apiBaseUrl}/logout/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfData.csrfToken,
+        },
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Logout failed with status ${response.status}.`);
+      }
     } catch (error) {
       console.error('Logout failed:', error);
     } finally {

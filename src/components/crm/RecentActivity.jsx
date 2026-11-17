@@ -1,13 +1,4 @@
-function formatDateTime(value) {
-  if (!value) {
-    return '';
-  }
-
-  return new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
-}
+import { formatDateTime } from '../../utils/formatters';
 
 function getActivitySymbol(activityType) {
   const symbols = {
@@ -80,7 +71,7 @@ export default function RecentActivity({ activities = [] }) {
 
                 <p className="mt-2 text-xs text-slate-500">
                   {activity.lead_name || 'CRM lead'} ·{' '}
-                  {formatDateTime(activity.created_at)}
+                  {formatDateTime(activity.created_at, '')}
                 </p>
               </div>
             </a>

@@ -1,7 +1,11 @@
+﻿import logging
 from datetime import timedelta
 from decimal import Decimal
-from django.utils import timezone
+
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
+
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import (
@@ -9,10 +13,11 @@ from rest_framework.decorators import (
     authentication_classes,
     permission_classes,
 )
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .discovery_booking_service import create_discovery_booking
+
 from .activity_service import create_activity
 from .discovery_call_service import (
     log_discovery_call_update,
@@ -23,6 +28,7 @@ from .email_service import (
     send_internal_discovery_call_notification,
     send_lead_confirmation_email,
 )
+from .lead_service import find_or_create_lead_from_submission
 from .models import (
     CRMActivity,
     DiscoveryCall,
@@ -49,11 +55,124 @@ from .serializers import (
 )
 from .services import change_lead_status
 from .validators import validate_lead_submission
-from .lead_service import find_or_create_lead_from_submission
+
+
+logger = logging.getLogger(__name__)
+
+
+# ==========================================================
+# Authentication
+# ==========================================================
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
     def enforce_csrf(self, request):
         return
+
+
+# ==========================================================
+# Discovery Call Email Notifications
+# ==========================================================
+
+
+def _send_discovery_call_notifications(booking):
+    """
+    Send customer confirmation and internal notification emails
+    independently after a discovery booking has been committed.
+
+    Email delivery and CRM bookkeeping failures are handled
+    independently so one failure does not prevent other work.
+    """
+
+    notifications = [
+        (
+            "discovery_call_confirmation",
+            booking.lead.email,
+            send_discovery_call_confirmation_email,
+        ),
+        (
+            "internal_discovery_call_notification",
+            settings.INTERNAL_NOTIFICATION_EMAIL,
+            send_internal_discovery_call_notification,
+        ),
+    ]
+
+    customer_email_sent = False
+
+    for email_type, recipient, send_email in notifications:
+        try:
+            send_email(booking)
+
+        except Exception:
+            logger.exception(
+                "%s failed for discovery booking %s",
+                email_type,
+                booking.pk,
+            )
+
+            try:
+                EmailLog.objects.create(
+                    lead=booking.lead,
+                    email_type=email_type,
+                    recipient=recipient,
+                    status=EmailLog.Status.FAILED,
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to create failed EmailLog for %s "
+                    "on discovery booking %s",
+                    email_type,
+                    booking.pk,
+                )
+
+            continue
+
+        try:
+            EmailLog.objects.create(
+                lead=booking.lead,
+                email_type=email_type,
+                recipient=recipient,
+                status=EmailLog.Status.SENT,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to create successful EmailLog for %s "
+                "on discovery booking %s",
+                email_type,
+                booking.pk,
+            )
+
+        if email_type == "discovery_call_confirmation":
+            customer_email_sent = True
+
+    if customer_email_sent:
+        try:
+            create_activity(
+                lead=booking.lead,
+                activity_type=CRMActivity.ActivityType.EMAIL_SENT,
+                title="Discovery Call Confirmation Sent",
+                description=(
+                    "The customer confirmation email was sent successfully."
+                ),
+            )
+        except Exception:
+            logger.exception(
+                "Failed to create CRM activity for discovery "
+                "confirmation email on booking %s",
+                booking.pk,
+            )
+
+        try:
+            EmailActivity.objects.create(
+                lead=booking.lead,
+                email_type="discovery_call_confirmation",
+                activity_type=EmailActivity.ActivityType.SENT,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to create EmailActivity for discovery "
+                "confirmation email on booking %s",
+                booking.pk,
+            )
 
 
 OPPORTUNITY_STAGE_TO_LEAD_STATUS = {
@@ -64,6 +183,7 @@ OPPORTUNITY_STAGE_TO_LEAD_STATUS = {
     Opportunity.Stage.WON: Lead.Status.WON,
     Opportunity.Stage.LOST: Lead.Status.LOST,
 }
+
 
 # ==========================================================
 # CRM Dashboard
@@ -219,9 +339,69 @@ def crm_dashboard(request):
             ).data,
         }
     )
+
+
 # ==========================================================
 # Lead Management
 # ==========================================================
+
+@api_view(["GET"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
+def lead_list(request):
+    """
+    Retrieve CRM leads with optional search and filtering.
+
+    Supported query parameters:
+    - search: Search by name, email or company.
+    - status: Filter by lead status.
+    - lead_category: Filter by lead category.
+    - lead_temperature: Filter by lead temperature.
+    """
+
+    from django.db.models import Q
+
+    leads = Lead.objects.all()
+
+    search = request.query_params.get("search", "").strip()
+    lead_status = request.query_params.get("status", "").strip()
+    lead_category = request.query_params.get(
+        "lead_category",
+        "",
+    ).strip()
+    lead_temperature = request.query_params.get(
+        "lead_temperature",
+        "",
+    ).strip()
+
+    if search:
+        leads = leads.filter(
+            Q(name__icontains=search)
+            | Q(email__icontains=search)
+            | Q(company__icontains=search)
+        )
+
+    if lead_status:
+        leads = leads.filter(status=lead_status)
+
+    if lead_category:
+        leads = leads.filter(lead_category=lead_category)
+
+    if lead_temperature:
+        leads = leads.filter(lead_temperature=lead_temperature)
+
+    leads = leads.order_by("-created_at")
+
+    return Response(
+        {
+            "success": True,
+            "count": leads.count(),
+            "leads": LeadSerializer(
+                leads,
+                many=True,
+            ).data,
+        }
+    )
 
 
 @api_view(["GET"])
@@ -351,6 +531,8 @@ def update_note(request, note_id):
 
 
 class LeadCreateView(APIView):
+    authentication_classes = [CsrfExemptSessionAuthentication]
+
     def post(self, request):
         try:
             validate_lead_submission(request.data)
@@ -374,16 +556,10 @@ class LeadCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # ----------------------------------------
-        # Find existing lead or create a new one
-        # ----------------------------------------
         lead, created = find_or_create_lead_from_submission(
             serializer.validated_data
         )
 
-        # ----------------------------------------
-        # Activity Logging
-        # ----------------------------------------
         if created:
             create_activity(
                 lead=lead,
@@ -402,9 +578,6 @@ class LeadCreateView(APIView):
                 ),
             )
 
-        # ----------------------------------------
-        # Confirmation Email
-        # ----------------------------------------
         try:
             send_lead_confirmation_email(lead)
 
@@ -427,18 +600,14 @@ class LeadCreateView(APIView):
                 activity_type=EmailActivity.ActivityType.SENT,
             )
 
-        except Exception as error:
-            print(f"Lead confirmation email failed: {error}")
-
+        except Exception:
+            logger.exception("Lead confirmation email failed for lead %s", lead.pk)
             EmailLog.objects.create(
                 lead=lead,
                 recipient=lead.email,
                 status=EmailLog.Status.FAILED,
             )
 
-        # ----------------------------------------
-        # Nurture Sequence
-        # ----------------------------------------
         try:
             create_nurture_sequence_for_lead(lead)
 
@@ -449,12 +618,9 @@ class LeadCreateView(APIView):
                 description="Automated nurture sequence created.",
             )
 
-        except Exception as error:
-            print(f"Nurture sequence creation failed: {error}")
+        except Exception:
+            logger.exception("Nurture sequence creation failed for lead %s", lead.pk)
 
-        # ----------------------------------------
-        # Response
-        # ----------------------------------------
         return Response(
             {
                 "success": True,
@@ -581,25 +747,38 @@ def lead_activity_timeline(request, lead_id):
 # Discovery Calls
 # ==========================================================
 
-
-class DiscoveryCallListCreateView(
-    generics.ListCreateAPIView
-):
+class DiscoveryCallListCreateView(generics.ListCreateAPIView):
     queryset = DiscoveryCall.objects.select_related(
         "lead",
         "opportunity",
     ).all()
 
     serializer_class = DiscoveryCallSerializer
+    authentication_classes = [SessionAuthentication]
 
+    def get_permissions(self):
+        """Allow public booking submissions but protect CRM listing."""
+        if self.request.method == "POST":
+            permission_classes = [AllowAny]
+        else:
+            permission_classes = [IsAuthenticated]
+
+        return [permission() for permission in permission_classes]
+
+    @transaction.atomic
     def perform_create(self, serializer):
         validated_data = serializer.validated_data
 
         supplied_lead = validated_data.get("lead")
+
+        if supplied_lead and not self.request.user.is_authenticated:
+            raise PermissionDenied(
+                "Authentication is required to book against an existing CRM lead."
+            )
+
         name = validated_data.pop("name", "")
         email = validated_data.pop("email", "")
         company = validated_data.pop("company", "")
-       # Reserved for future Lead.phone field
         validated_data.pop("phone", None)
 
         if supplied_lead:
@@ -626,19 +805,14 @@ class DiscoveryCallListCreateView(
                 lead_data
             )
 
-        booking = serializer.save(
-            lead=lead,
-        )
+        booking = serializer.save(lead=lead)
 
         if lead.status != Lead.Status.DISCOVERY_SCHEDULED:
             old_status = lead.status
 
             lead.status = Lead.Status.DISCOVERY_SCHEDULED
             lead.save(
-                update_fields=[
-                    "status",
-                    "updated_at",
-                ]
+                update_fields=["status", "updated_at"]
             )
 
             LeadStatusHistory.objects.create(
@@ -674,8 +848,7 @@ class DiscoveryCallListCreateView(
             activity_type=CRMActivity.ActivityType.DISCOVERY_CALL,
             title="Discovery Call Booked",
             description=(
-                "Discovery call scheduled for "
-                f"{booking.scheduled_at}."
+                f"Discovery call scheduled for {booking.scheduled_at}."
             ),
             performed_by=(
                 self.request.user
@@ -695,43 +868,10 @@ class DiscoveryCallListCreateView(
                 ),
             )
 
-        try:
-            send_discovery_call_confirmation_email(booking)
-            send_internal_discovery_call_notification(booking)
-
-            create_activity(
-                lead=lead,
-                activity_type=CRMActivity.ActivityType.EMAIL_SENT,
-                title="Discovery Call Confirmation Sent",
-                description=(
-                    "Discovery call confirmation and internal "
-                    "notification emails sent."
-                ),
-            )
-
-            EmailLog.objects.create(
-                lead=lead,
-                recipient=lead.email,
-                status=EmailLog.Status.SENT,
-            )
-
-            EmailActivity.objects.create(
-                lead=lead,
-                email_type="discovery_call_confirmation",
-                activity_type=EmailActivity.ActivityType.SENT,
-            )
-
-        except Exception as error:
-            print(
-                "Discovery call email notification failed: "
-                f"{error}"
-            )
-
-            EmailLog.objects.create(
-                lead=lead,
-                recipient=lead.email,
-                status=EmailLog.Status.FAILED,
-            )
+        # Send emails only after the booking transaction commits.
+        transaction.on_commit(
+            lambda: _send_discovery_call_notifications(booking)
+        )
 
 
 class AvailabilityView(APIView):
@@ -811,6 +951,8 @@ def lead_discovery_calls(request, lead_id):
 
 
 @api_view(["PATCH"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_discovery_call_status(request, booking_id):
     try:
         booking = DiscoveryCall.objects.get(id=booking_id)
@@ -818,9 +960,7 @@ def update_discovery_call_status(request, booking_id):
         return Response(
             {
                 "success": False,
-                "message": (
-                    "Discovery call booking not found"
-                ),
+                "message": "Discovery call booking not found",
             },
             status=status.HTTP_404_NOT_FOUND,
         )
@@ -852,15 +992,15 @@ def update_discovery_call_status(request, booking_id):
     return Response(
         {
             "success": True,
-            "message": (
-                "Discovery call status updated successfully"
-            ),
+            "message": "Discovery call status updated successfully",
             "booking": serializer.data,
         }
     )
 
 
 @api_view(["PATCH"])
+@authentication_classes([CsrfExemptSessionAuthentication])
+@permission_classes([IsAuthenticated])
 def update_discovery_call_management(
     request,
     booking_id,
@@ -871,9 +1011,7 @@ def update_discovery_call_management(
         return Response(
             {
                 "success": False,
-                "message": (
-                    "Discovery call booking not found"
-                ),
+                "message": "Discovery call booking not found",
             },
             status=status.HTTP_404_NOT_FOUND,
         )
@@ -904,11 +1042,7 @@ def update_discovery_call_management(
 
     updated_booking = serializer.save()
 
-    performed_by = (
-        request.user
-        if request.user.is_authenticated
-        else None
-    )
+    performed_by = request.user
 
     log_discovery_call_update(
         discovery_call=updated_booking,
@@ -1032,7 +1166,6 @@ def convert_discovery_call_to_opportunity(request, booking_id):
         performed_by=request.user,
     )
 
-
     return Response(
         {
             "success": True,
@@ -1042,6 +1175,7 @@ def convert_discovery_call_to_opportunity(request, booking_id):
         },
         status=status.HTTP_201_CREATED,
     )
+
 
 class OpportunityListCreateView(
     generics.ListCreateAPIView

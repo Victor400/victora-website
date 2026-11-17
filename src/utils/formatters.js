@@ -63,8 +63,32 @@ export function formatValue(value) {
   );
 }
 
+/**
+ * Format a date using the existing locale-based behaviour.
+ */
 export function formatDate(value) {
   if (!value) return '—';
 
   return new Date(value).toLocaleString();
+}
+
+/**
+ * Format a date/time using the CRM's en-GB display convention.
+ * Uses the supplied fallback when the value is missing or invalid.
+ */
+export function formatDateTime(value, fallback = 'Date unavailable') {
+  if (!value) {
+    return fallback;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return fallback;
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
 }

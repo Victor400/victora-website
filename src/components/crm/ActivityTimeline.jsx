@@ -105,6 +105,7 @@ export default function ActivityTimeline({ activities = [] }) {
     );
   }, [activities, selectedType]);
 
+  // The API returns activities newest first.
   const visibleActivities = filteredActivities.slice(0, visibleCount);
   const hasMore = visibleCount < filteredActivities.length;
 
@@ -123,8 +124,9 @@ export default function ActivityTimeline({ activities = [] }) {
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <section className="flex h-[640px] min-h-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      {/* Fixed timeline header and activity filter */}
+      <div className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-lg font-bold text-slate-950">
             Activity Timeline
@@ -149,13 +151,19 @@ export default function ActivityTimeline({ activities = [] }) {
         </select>
       </div>
 
+      {/* Empty state */}
       {filteredActivities.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">
+        <div className="mt-5 flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-500">
           No activities match the selected filter.
         </div>
       ) : (
         <>
-          <div className="mt-5 max-h-[520px] space-y-3 overflow-y-auto pr-1 sm:max-h-[600px] sm:pr-2">
+          {/* Independently scrollable activity list */}
+          <div
+            role="region"
+            aria-label="Activity entries"
+            className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1 sm:pr-2"
+          >
             {visibleActivities.map((activity) => {
               const presentation = getActivityPresentation(
                 activity.activity_type,
@@ -166,44 +174,44 @@ export default function ActivityTimeline({ activities = [] }) {
               return (
                 <article
                   key={activity.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-white"
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-slate-300 hover:bg-white"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${presentation.iconClass}`}
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${presentation.iconClass}`}
                       aria-hidden="true"
                     >
                       {presentation.icon}
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <h3 className="text-sm font-bold text-slate-950">
                             {activity.title}
                           </h3>
 
                           {!isExpanded && (
-                            <p className="mt-1 text-sm leading-5 text-slate-600">
+                            <p className="mt-0.5 text-xs leading-5 text-slate-600">
                               {getActivityPreview(activity)}
                             </p>
                           )}
                         </div>
 
                         <span
-                          className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${presentation.badgeClass}`}
+                          className={`inline-flex w-fit shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${presentation.badgeClass}`}
                         >
                           {activity.activity_type_display}
                         </span>
                       </div>
 
                       {isExpanded && hasDetails && (
-                        <div className="mt-3 whitespace-pre-line rounded-xl border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700">
+                        <div className="mt-2 whitespace-pre-line rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-5 text-slate-700">
                           {activity.description}
                         </div>
                       )}
 
-                      <div className="mt-3 flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mt-2 flex flex-col gap-1.5 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                         <p>
                           {activity.performed_by_username || 'System'} ·{' '}
                           {formatDate(activity.created_at)}
@@ -213,7 +221,8 @@ export default function ActivityTimeline({ activities = [] }) {
                           <button
                             type="button"
                             onClick={() => toggleActivity(activity.id)}
-                            className="w-fit font-semibold text-cyan-700 transition hover:text-cyan-900"
+                            aria-expanded={isExpanded}
+                            className="w-fit font-semibold text-cyan-700 transition hover:text-cyan-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2"
                           >
                             {isExpanded ? 'Hide details' : 'View details'}
                           </button>
@@ -226,8 +235,9 @@ export default function ActivityTimeline({ activities = [] }) {
             })}
           </div>
 
-          <div className="mt-5 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-slate-500">
+          {/* Fixed timeline footer and pagination */}
+          <div className="mt-4 flex shrink-0 flex-col gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-slate-500" aria-live="polite">
               Showing {visibleActivities.length} of {filteredActivities.length}{' '}
               activities
             </p>
@@ -240,7 +250,7 @@ export default function ActivityTimeline({ activities = [] }) {
                     (currentCount) => currentCount + LOAD_MORE_AMOUNT,
                   )
                 }
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2"
               >
                 Load More
               </button>

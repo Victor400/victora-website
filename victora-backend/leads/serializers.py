@@ -1,3 +1,4 @@
+
 from rest_framework import serializers
 
 from .models import (
@@ -163,21 +164,15 @@ class DiscoveryCallSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = [
-            "id",
-            "lead_name",
-            "lead_email",
-            "formatted_scheduled_at",
-            "call_outcome",
-            "summary",
-            "follow_up_required",
-            "follow_up_date",
-            "follow_up_notes",
-            "next_stage",
-            "converted_to_opportunity",
-            "opportunity",
-            "created_at",
-            "updated_at",
-        ]
+    "id",
+    "lead_name",
+    "lead_email",
+    "formatted_scheduled_at",
+    "converted_to_opportunity",
+    "opportunity",
+    "created_at",
+    "updated_at",
+]
 
         extra_kwargs = {
             "lead": {
@@ -191,9 +186,15 @@ class DiscoveryCallSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         lead = attrs.get("lead")
+
+        # Preserve the existing lead during a partial update.
+        if lead is None and self.instance is not None:
+            lead = self.instance.lead
+
         email = attrs.get("email")
 
-        if not lead and not email:
+        # New bookings require an existing lead or an email.
+        if lead is None and not email:
             raise serializers.ValidationError(
                 {
                     "email": (
@@ -245,6 +246,7 @@ class OpportunitySerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
         read_only_fields = [
             "id",
             "lead_name",

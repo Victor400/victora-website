@@ -9,7 +9,8 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
-
+from urllib.parse import unquote, urlparse, parse_qs
+from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
 from dotenv import load_dotenv
 import os
@@ -21,17 +22,27 @@ load_dotenv()
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY", "development-secret-key")
+## Security and environment configuration
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG") == "True"
+SECRET_KEY = os.getenv("SECRET_KEY")
 
-ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS",
-    "127.0.0.1,localhost"
-).split(",")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "development-secret-key"
+    else:
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be configured when DEBUG is False."
+        )
 
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        "ALLOWED_HOSTS",
+        "127.0.0.1,localhost"
+    ).split(",")
+    if host.strip()
+]
 
 # Application definition
 
@@ -82,13 +93,65 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+# Database configuration
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
+if DATABASE_URL:
+    parsed_database_url = urlparse(DATABASE_URL)
+
+    if parsed_database_url.scheme in ("postgres", "postgresql"):
+        database_options = parse_qs(parsed_database_url.query)
+
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                "NAME": unquote(parsed_database_url.path.lstrip("/")),
+                "USER": unquote(parsed_database_url.username or ""),
+                "PASSWORD": unquote(parsed_database_url.password or ""),
+                "HOST": parsed_database_url.hostname or "",
+                "PORT": parsed_database_url.port or 5432,
+                "OPTIONS": {
+                    key: values[0]
+                    for key, values in database_options.items()
+                    if key == "sslmode" and values
+                },
+            }
+        }
+
+    else:
+        raise ImproperlyConfigured(
+            "DATABASE_URL must use the postgres:// or postgresql:// scheme."
+        )
+
+elif os.getenv("DB_HOST"):
+    db_name = os.getenv("DB_NAME", "").strip()
+    db_user = os.getenv("DB_USER", "").strip()
+    db_password = os.getenv("DB_PASSWORD", "")
+
+    if not all((db_name, db_user, db_password)):
+        raise ImproperlyConfigured(
+            "DB_NAME, DB_USER and DB_PASSWORD must be configured."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": db_name,
+            "USER": db_user,
+            "PASSWORD": db_password,
+            "HOST": os.getenv("DB_HOST"),
+            "PORT": int(os.getenv("DB_PORT", "5432")),
+        }
+    }
+
+else:
+    # Preserve the existing local development database.
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -128,25 +191,27 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://localhost:5176",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-    "http://127.0.0.1:5175",
-    "http://127.0.0.1:5176",
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://localhost:5174,"
+        "http://localhost:5175,http://localhost:5176,"
+        "http://127.0.0.1:5173,http://127.0.0.1:5174,"
+        "http://127.0.0.1:5175,http://127.0.0.1:5176"
+    ).split(",")
+    if origin.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://localhost:5176",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-    "http://127.0.0.1:5175",
-    "http://127.0.0.1:5176",
+    origin.strip()
+    for origin in os.getenv(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://localhost:5173,http://localhost:5174,"
+        "http://localhost:5175,http://localhost:5176,"
+        "http://127.0.0.1:5173,http://127.0.0.1:5174,"
+        "http://127.0.0.1:5175,http://127.0.0.1:5176"
+    ).split(",")
+    if origin.strip()
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -162,7 +227,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 DEFAULT_FROM_EMAIL = "Victora Technology <no-reply@victora-tech.co.uk>"
 
-INTERNAL_NOTIFICATION_EMAIL = " Victora Technology <contact@victora-tech.co.uk>"
+INTERNAL_NOTIFICATION_EMAIL = "contact@victora-tech.co.uk"
 
 # Future SaaS configuration
 # Authentication

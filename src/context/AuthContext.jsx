@@ -8,7 +8,7 @@ export function AuthProvider({ children }) {
 
   async function fetchCurrentUser() {
     try {
-      const response = await fetch('http://localhost:8000/api/auth/me/', {
+      const response = await fetch('/api/auth/me/', {
         credentials: 'include',
       });
 

@@ -1,19 +1,46 @@
+import json
 from django.contrib.auth import authenticate, login, logout
-from django.views.decorators.csrf import csrf_exempt
-
-from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.views.decorators.csrf import (
+    csrf_protect,
+    ensure_csrf_cookie,
+)
+from django.views.decorators.http import require_POST
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    permission_classes,
+)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .serializers import UserSerializer
 
+@ensure_csrf_cookie
+@api_view(["GET"])
+@authentication_classes([])
+def csrf_token_view(request):
+    return Response({
+        "csrfToken": get_token(request),
+    })
 
-@csrf_exempt
-@api_view(["POST"])
+@csrf_protect
+@require_POST
 def login_view(request):
-    username = request.data.get("username")
-    password = request.data.get("password")
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {
+                "success": False,
+                "message": "Invalid JSON request.",
+            },
+            status=400,
+        )
+
+    username = data.get("username")
+    password = data.get("password")
 
     user = authenticate(
         request,
@@ -22,17 +49,17 @@ def login_view(request):
     )
 
     if user is None:
-        return Response(
+        return JsonResponse(
             {
                 "success": False,
                 "message": "Invalid username or password.",
             },
-            status=status.HTTP_400_BAD_REQUEST,
+            status=400,
         )
 
     login(request, user)
 
-    return Response(
+    return JsonResponse(
         {
             "success": True,
             "message": "Login successful.",
@@ -40,13 +67,12 @@ def login_view(request):
         }
     )
 
-
-@csrf_exempt
-@api_view(["POST"])
+@csrf_protect
+@require_POST
 def logout_view(request):
     logout(request)
 
-    return Response(
+    return JsonResponse(
         {
             "success": True,
             "message": "Logout successful.",
