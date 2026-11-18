@@ -1,34 +1,70 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  async function fetchCurrentUser() {
+  const fetchCurrentUser = useCallback(async (signal) => {
     try {
       const response = await fetch('/api/auth/me/', {
+        method: 'GET',
         credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+        },
+        signal,
       });
 
       if (!response.ok) {
         setUser(null);
-        return;
+        return null;
       }
 
       const data = await response.json();
+
+      if (!data.success || !data.user) {
+        setUser(null);
+        return null;
+      }
+
       setUser(data.user);
-    } catch {
-      setUser(null);
+      return data.user;
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error('Unable to verify authentication session:', error);
+        setUser(null);
+      }
+
+      return null;
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  }
+  }, []);
 
   useEffect(() => {
-    fetchCurrentUser();
-  }, []);
+    const controller = new AbortController();
+
+    fetchCurrentUser(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
+  }, [fetchCurrentUser]);
+
+  const refreshCurrentUser = useCallback(async () => {
+    setLoading(true);
+    return fetchCurrentUser();
+  }, [fetchCurrentUser]);
 
   return (
     <AuthContext.Provider
@@ -36,6 +72,7 @@ export function AuthProvider({ children }) {
         user,
         setUser,
         loading,
+        refreshCurrentUser,
       }}
     >
       {children}
@@ -44,5 +81,11 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider.');
+  }
+
+  return context;
 }

@@ -1,38 +1,5 @@
 import { API_BASE_URL } from '../utils/constants';
-function getCookie(cookieName) {
-  if (typeof document === 'undefined' || !document.cookie) {
-    return '';
-  }
-
-  const cookies = document.cookie.split(';');
-
-  for (const cookie of cookies) {
-    const [name, ...valueParts] = cookie.trim().split('=');
-
-    if (name === cookieName) {
-      return decodeURIComponent(valueParts.join('='));
-    }
-  }
-
-  return '';
-}
-
-function createHeaders({ includeCsrf = false } = {}) {
-  const headers = {
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  };
-
-  if (includeCsrf) {
-    const csrfToken = getCookie('csrftoken');
-
-    if (csrfToken) {
-      headers['X-CSRFToken'] = csrfToken;
-    }
-  }
-
-  return headers;
-}
+import { createJsonHeaders } from '../utils/csrf';
 
 function formatErrorValue(value) {
   if (Array.isArray(value)) {
@@ -104,13 +71,16 @@ export async function getLeadNotes(leadId) {
     throw new Error('A lead ID is required to load notes.');
   }
 
-  const response = await fetch(`${API_BASE_URL}/crm/leads/${leadId}/notes/`, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
+  const response = await fetch(
+    `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/notes/`,
+    {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+      credentials: 'include',
     },
-    credentials: 'include',
-  });
+  );
 
   return parseResponse(response, 'Unable to load lead notes.');
 }
@@ -124,16 +94,19 @@ export async function createLeadNote(leadId, noteText) {
     throw new Error('Enter a note before saving.');
   }
 
-  const response = await fetch(`${API_BASE_URL}/crm/leads/${leadId}/notes/`, {
-    method: 'POST',
-    headers: createHeaders({
-      includeCsrf: true,
-    }),
-    credentials: 'include',
-    body: JSON.stringify({
-      note: noteText.trim(),
-    }),
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/notes/`,
+    {
+      method: 'POST',
+      headers: await createJsonHeaders({
+        includeCsrf: true,
+      }),
+      credentials: 'include',
+      body: JSON.stringify({
+        note: noteText.trim(),
+      }),
+    },
+  );
 
   return parseResponse(response, 'Unable to create lead note.');
 }
@@ -147,16 +120,19 @@ export async function updateLeadNote(noteId, noteText) {
     throw new Error('A note cannot be empty.');
   }
 
-  const response = await fetch(`${API_BASE_URL}/crm/notes/${noteId}/`, {
-    method: 'PUT',
-    headers: createHeaders({
-      includeCsrf: true,
-    }),
-    credentials: 'include',
-    body: JSON.stringify({
-      note: noteText.trim(),
-    }),
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/crm/notes/${encodeURIComponent(noteId)}/`,
+    {
+      method: 'PUT',
+      headers: await createJsonHeaders({
+        includeCsrf: true,
+      }),
+      credentials: 'include',
+      body: JSON.stringify({
+        note: noteText.trim(),
+      }),
+    },
+  );
 
   return parseResponse(response, 'Unable to update lead note.');
 }

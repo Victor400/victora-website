@@ -1,43 +1,5 @@
 import { API_BASE_URL, API_ENDPOINTS } from '../utils/constants';
-
-function getCookie(cookieName) {
-  if (typeof document === 'undefined' || !document.cookie) {
-    return '';
-  }
-
-  const cookies = document.cookie.split(';');
-
-  for (const cookie of cookies) {
-    const [name, ...valueParts] = cookie.trim().split('=');
-
-    if (name === cookieName) {
-      return decodeURIComponent(valueParts.join('='));
-    }
-  }
-
-  return '';
-}
-
-function getCsrfToken() {
-  return getCookie('csrftoken');
-}
-
-function createJsonHeaders({ includeCsrf = false } = {}) {
-  const headers = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
-
-  if (includeCsrf) {
-    const csrfToken = getCsrfToken();
-
-    if (csrfToken) {
-      headers['X-CSRFToken'] = csrfToken;
-    }
-  }
-
-  return headers;
-}
+import { createJsonHeaders } from '../utils/csrf';
 
 function formatErrorValue(value) {
   if (Array.isArray(value)) {
@@ -48,7 +10,6 @@ function formatErrorValue(value) {
     return Object.entries(value)
       .map(([field, messages]) => {
         const formattedMessages = formatErrorValue(messages);
-
         return formattedMessages ? `${field}: ${formattedMessages}` : '';
       })
       .filter(Boolean)
@@ -60,7 +21,6 @@ function formatErrorValue(value) {
 
 async function parseResponse(response, fallbackMessage) {
   const contentType = response.headers.get('content-type') || '';
-
   let data = {};
 
   if (contentType.includes('application/json')) {
@@ -69,9 +29,7 @@ async function parseResponse(response, fallbackMessage) {
     const responseText = await response.text().catch(() => '');
 
     if (responseText) {
-      data = {
-        detail: responseText,
-      };
+      data = { detail: responseText };
     }
   }
 
@@ -96,7 +54,6 @@ async function parseResponse(response, fallbackMessage) {
       )
       .map(([field, messages]) => {
         const formattedMessages = formatErrorValue(messages);
-
         return formattedMessages ? `${field}: ${formattedMessages}` : '';
       })
       .filter(Boolean)
@@ -126,6 +83,7 @@ export async function getDiscoveryCallAvailability() {
     headers: {
       Accept: 'application/json',
     },
+    credentials: 'include',
   });
 
   return parseResponse(response, 'Unable to load discovery-call availability.');
@@ -155,7 +113,7 @@ export async function getLeadDiscoveryCalls(leadId) {
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/crm/leads/${leadId}/discovery-calls/`,
+    `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/discovery-calls/`,
     {
       method: 'GET',
       headers: {
@@ -177,8 +135,8 @@ export async function getLeadDiscoveryCalls(leadId) {
 export async function createDiscoveryCall(payload) {
   const response = await fetch(API_ENDPOINTS.discoveryCalls, {
     method: 'POST',
-    headers: createJsonHeaders({
-      includeCsrf: Boolean(getCsrfToken()),
+    headers: await createJsonHeaders({
+      includeCsrf: true,
     }),
     credentials: 'include',
     body: JSON.stringify(payload),
@@ -202,19 +160,11 @@ export async function updateDiscoveryCallStatus(bookingId, bookingStatus) {
     throw new Error('Please select a booking status.');
   }
 
-  const csrfToken = getCsrfToken();
-
-  if (!csrfToken) {
-    throw new Error(
-      'CSRF token is missing. Please sign out, sign in again and retry.',
-    );
-  }
-
   const response = await fetch(
-    `${API_BASE_URL}/discovery-calls/${bookingId}/status/`,
+    `${API_BASE_URL}/discovery-calls/${encodeURIComponent(bookingId)}/status/`,
     {
       method: 'PATCH',
-      headers: createJsonHeaders({
+      headers: await createJsonHeaders({
         includeCsrf: true,
       }),
       credentials: 'include',
@@ -234,19 +184,11 @@ export async function updateDiscoveryCallManagement(bookingId, payload) {
     );
   }
 
-  const csrfToken = getCsrfToken();
-
-  if (!csrfToken) {
-    throw new Error(
-      'CSRF token is missing. Please sign out, sign in again and retry.',
-    );
-  }
-
   const response = await fetch(
-    `${API_BASE_URL}/discovery-calls/${bookingId}/management/`,
+    `${API_BASE_URL}/discovery-calls/${encodeURIComponent(bookingId)}/management/`,
     {
       method: 'PATCH',
-      headers: createJsonHeaders({
+      headers: await createJsonHeaders({
         includeCsrf: true,
       }),
       credentials: 'include',
@@ -285,19 +227,11 @@ export async function convertDiscoveryCallToOpportunity(bookingId, payload) {
     throw new Error('Opportunity probability must be between 0 and 100.');
   }
 
-  const csrfToken = getCsrfToken();
-
-  if (!csrfToken) {
-    throw new Error(
-      'CSRF token is missing. Please sign out, sign in again and retry.',
-    );
-  }
-
   const response = await fetch(
-    `${API_BASE_URL}/crm/discovery-calls/${bookingId}/convert/`,
+    `${API_BASE_URL}/crm/discovery-calls/${encodeURIComponent(bookingId)}/convert/`,
     {
       method: 'POST',
-      headers: createJsonHeaders({
+      headers: await createJsonHeaders({
         includeCsrf: true,
       }),
       credentials: 'include',

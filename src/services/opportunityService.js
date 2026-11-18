@@ -1,4 +1,6 @@
 import { API_BASE_URL } from '../utils/constants';
+import { createJsonHeaders } from '../utils/csrf';
+
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
 
@@ -23,17 +25,29 @@ async function parseResponse(response) {
 
 export async function getOpportunities() {
   const response = await fetch(`${API_BASE_URL}/opportunities/`, {
+    method: 'GET',
     credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+    },
   });
 
   return parseResponse(response);
 }
 
 export async function getLeadOpportunities(leadId) {
+  const params = new URLSearchParams({
+    lead: String(leadId),
+  });
+
   const response = await fetch(
-    `${API_BASE_URL}/opportunities/?lead=${leadId}`,
+    `${API_BASE_URL}/opportunities/?${params.toString()}`,
     {
+      method: 'GET',
       credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+      },
     },
   );
 
@@ -49,9 +63,9 @@ export async function getLeadOpportunities(leadId) {
 export async function createOpportunity(payload) {
   const response = await fetch(`${API_BASE_URL}/opportunities/`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: await createJsonHeaders({
+      includeCsrf: true,
+    }),
     credentials: 'include',
     body: JSON.stringify(payload),
   });
@@ -61,12 +75,12 @@ export async function createOpportunity(payload) {
 
 export async function updateOpportunity(opportunityId, payload) {
   const response = await fetch(
-    `${API_BASE_URL}/opportunities/${opportunityId}/`,
+    `${API_BASE_URL}/opportunities/${encodeURIComponent(opportunityId)}/`,
     {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: await createJsonHeaders({
+        includeCsrf: true,
+      }),
       credentials: 'include',
       body: JSON.stringify(payload),
     },
@@ -103,10 +117,13 @@ export async function markOpportunityLost(opportunityId) {
 
 export async function deleteOpportunity(opportunityId) {
   const response = await fetch(
-    `${API_BASE_URL}/opportunities/${opportunityId}/`,
+    `${API_BASE_URL}/opportunities/${encodeURIComponent(opportunityId)}/`,
     {
       method: 'DELETE',
       credentials: 'include',
+      headers: await createJsonHeaders({
+        includeCsrf: true,
+      }),
     },
   );
 
@@ -129,7 +146,11 @@ export async function deleteOpportunity(opportunityId) {
 
 export async function getOpportunityForecast() {
   const response = await fetch(`${API_BASE_URL}/opportunities/forecast/`, {
+    method: 'GET',
     credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+    },
   });
 
   return parseResponse(response);

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - automation/playwright-framework
+      - feature/us5-18-cicd
   pull_request:
     branches:
       - main

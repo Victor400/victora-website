@@ -2,17 +2,20 @@ import { useState } from 'react';
 
 import CRMHeader from '../components/crm/CRMHeader';
 import CRMSidebar from '../components/crm/CRMSidebar';
+import { API_BASE_URL } from '../utils/constants';
 
 export default function CRMLayout({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   async function handleLogout() {
-    const apiBaseUrl = '/api/auth';
-
     try {
-      const csrfResponse = await fetch(`${apiBaseUrl}/csrf/`, {
+      // Initialise the CSRF cookie and obtain a security token.
+      const csrfResponse = await fetch(`${API_BASE_URL}/auth/csrf/`, {
         method: 'GET',
         credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+        },
       });
 
       if (!csrfResponse.ok) {
@@ -25,9 +28,11 @@ export default function CRMLayout({ children }) {
         throw new Error('Unable to obtain a CSRF token.');
       }
 
-      const response = await fetch(`${apiBaseUrl}/logout/`, {
+      // Submit logout with the CSRF token and session cookies.
+      const response = await fetch(`${API_BASE_URL}/auth/logout/`, {
         method: 'POST',
         headers: {
+          Accept: 'application/json',
           'X-CSRFToken': csrfData.csrfToken,
         },
         credentials: 'include',

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-
+import { createJsonHeaders } from '../utils/csrf';
 import ActivityTimeline from '../components/crm/ActivityTimeline';
 import LeadNotes from '../components/crm/LeadNotes';
 import LeadOpportunities from '../components/crm/LeadOpportunities';
@@ -41,9 +41,12 @@ export default function LeadDetail() {
 
   async function fetchLead() {
     try {
-      const response = await fetch(`${API_BASE_URL}/crm/leads/${leadId}/`, {
-        credentials: 'include',
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/`,
+        {
+          credentials: 'include',
+        },
+      );
 
       const data = await response.json();
 
@@ -64,7 +67,7 @@ export default function LeadDetail() {
   async function fetchStatusHistory() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/crm/leads/${leadId}/status-history/`,
+        `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/status-history/`,
         {
           credentials: 'include',
         },
@@ -83,7 +86,7 @@ export default function LeadDetail() {
   async function fetchActivities() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/crm/leads/${leadId}/activity/`,
+        `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/activity/`,
         {
           credentials: 'include',
         },
@@ -110,12 +113,12 @@ export default function LeadDetail() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/crm/leads/${leadId}/status/`,
+        `${API_BASE_URL}/crm/leads/${encodeURIComponent(leadId)}/status/`,
         {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: await createJsonHeaders({
+            includeCsrf: true,
+          }),
           credentials: 'include',
           body: JSON.stringify({
             status: selectedStatus,
@@ -168,7 +171,7 @@ export default function LeadDetail() {
             href="/crm"
             className="text-sm font-semibold text-cyan-700 transition hover:text-cyan-800"
           >
-            ← Back to CRM Dashboard
+            â† Back to CRM Dashboard
           </a>
 
           <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:mt-5 sm:rounded-[2rem] sm:p-8">
@@ -301,7 +304,7 @@ export default function LeadDetail() {
                 </p>
 
                 <p className="mt-2 text-sm leading-6 text-slate-700">
-                  {lead.challenge || '—'}
+                  {lead.challenge || 'â€”'}
                 </p>
               </div>
             </div>
@@ -318,7 +321,7 @@ export default function LeadDetail() {
               </h2>
 
               <p className="mt-1 text-sm text-slate-500">
-                Update the lead’s current position in the sales pipeline.
+                Update the leadâ€™s current position in the sales pipeline.
               </p>
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -382,7 +385,7 @@ export default function LeadDetail() {
                         className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                       >
                         <p className="text-sm font-semibold text-slate-900">
-                          {formatValue(item.old_status)} {'\u2192'}{' '}
+                          {formatValue(item.old_status)} â†’{' '}
                           {formatValue(item.new_status)}
                         </p>
 
@@ -458,7 +461,7 @@ export default function LeadDetail() {
                       className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                     >
                       <p className="text-sm font-semibold text-slate-900">
-                        {formatValue(item.old_status)} {'\u2192'}{' '}
+                        {formatValue(item.old_status)} â†’{' '}
                         {formatValue(item.new_status)}
                       </p>
 
@@ -486,7 +489,7 @@ function DetailRow({ label, value }) {
       </p>
 
       <p className="mt-2 break-words font-medium text-slate-900">
-        {value || value === 0 ? value : '—'}
+        {value || value === 0 ? value : 'â€”'}
       </p>
     </div>
   );
