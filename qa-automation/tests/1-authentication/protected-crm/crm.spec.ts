@@ -724,16 +724,18 @@ test.describe('CRM Lead Workflow', () => {
     await expect(statusSelect).toHaveValue(nextStatus);
 
     // Confirm the transition appears in the activity-history UI.
-    const expectedHistoryPattern = new RegExp(
-      `${currentStatusLabel}\\s*\\u2192\\s*${nextStatusLabel}`,
-      'i',
-    );
-
-    const historyEntry = page
-      .locator('p')
-      .filter({ hasText: expectedHistoryPattern })
+    const statusActivity = page
+      .locator('article')
+      .filter({ hasText: 'Lead Status Updated' })
       .first();
 
-    await expect(historyEntry).toBeVisible({ timeout: 10000 });
+    await expect(statusActivity).toBeVisible({ timeout: 10000 });
+
+    await statusActivity.getByRole('button', { name: 'View details' }).click();
+
+    await expect(statusActivity).toContainText(
+      `Status changed from ${currentStatusLabel} to ${nextStatusLabel}.`,
+      { timeout: 10000 },
+    );
   });
 });
