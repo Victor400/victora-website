@@ -60,7 +60,7 @@ export default defineConfig({
     },
     {
       name: 'smoke',
-      testMatch: /homepage\.smoke\.spec\.ts/,
+      testMatch: /(homepage|backend)\.smoke\.spec\.ts$/,
       use: {
         ...devices['Desktop Chrome'],
       },
