@@ -43,8 +43,8 @@ spec:
             - --workers=1
           env:
             - name: CI
-              value: "true"
+              value: 'true'
             - name: BASE_URL
-              value: "http://frontend"
+              value: 'http://frontend'
             - name: API_BASE_URL
-              value: "http://frontend/api"
+              value: 'http://backend:8000/api'

@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: playwright-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   workflow-validation:
@@ -30,12 +30,13 @@ jobs:
 
       - name: Download Actionlint
         id: actionlint
-        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
         shell: bash
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
 
       - name: Validate workflow files
-        run: ${{ steps.actionlint.outputs.executable }} -color
         shell: bash
+        run: ${{ steps.actionlint.outputs.executable }} -color
 
   test:
     name: CRM Playwright and Cucumber Tests
@@ -148,11 +149,13 @@ jobs:
             if curl --silent --fail http://127.0.0.1:5173/ > /dev/null; then
               break
             fi
+
             if [ "$i" -eq 60 ]; then
               echo "::error::Frontend did not start."
               cat /tmp/vite.log
               exit 1
             fi
+
             sleep 2
           done
 
@@ -160,11 +163,13 @@ jobs:
             if curl --silent http://127.0.0.1:8000/api/auth/csrf/ > /dev/null; then
               break
             fi
+
             if [ "$i" -eq 60 ]; then
               echo "::error::Django backend did not respond."
               cat /tmp/django.log
               exit 1
             fi
+
             sleep 2
           done
 
@@ -350,3 +355,377 @@ jobs:
           tags: ghcr.io/victor400/victora-qa:sha-${{ github.sha }}
           cache-from: type=gha,scope=qa
           cache-to: type=gha,mode=max,scope=qa
+
+  deploy-kubernetes:
+    name: Deploy and Smoke Test Kubernetes
+    needs: publish-images
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, victora-k8s]
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+
+    env:
+      NAMESPACE: victora
+      IMAGE_TAG: sha-${{ github.sha }}
+      MIGRATION_JOB_NAME: django-migrate-${{ github.run_id }}-${{ github.run_attempt }}
+      SMOKE_JOB_NAME: homepage-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Verify Kubernetes context
+        shell: powershell
+        run: |
+          $context = kubectl config current-context
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to read Kubernetes context."
+          }
+
+          Write-Host "Kubernetes context: $context"
+
+          if ($context -ne "docker-desktop") {
+            throw "Unexpected Kubernetes context. Deployment cancelled."
+          }
+
+          kubectl get namespace $env:NAMESPACE
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Victora Kubernetes namespace is unavailable."
+          }
+
+      - name: Configure GHCR image pull access
+        shell: powershell
+        env:
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GHCR_USERNAME) -or
+              [string]::IsNullOrWhiteSpace($env:GHCR_READ_TOKEN)) {
+            throw "GHCR credentials are missing."
+          }
+
+          $suffix = "$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $dockerConfigPath = Join-Path $env:RUNNER_TEMP "ghcr-config-$suffix.json"
+          $secretManifestPath = Join-Path $env:RUNNER_TEMP "ghcr-secret-$suffix.yaml"
+          $accountManifestPath = Join-Path $env:RUNNER_TEMP "ghcr-account-$suffix.yaml"
+
+          try {
+            $authBytes = [System.Text.Encoding]::UTF8.GetBytes(
+              "$($env:GHCR_USERNAME):$($env:GHCR_READ_TOKEN)"
+            )
+
+            $auth = [Convert]::ToBase64String($authBytes)
+
+            $dockerConfig = @{
+              auths = @{
+                "ghcr.io" = @{
+                  username = $env:GHCR_USERNAME
+                  password = $env:GHCR_READ_TOKEN
+                  auth = $auth
+                }
+              }
+            } | ConvertTo-Json -Depth 5 -Compress
+
+            [System.IO.File]::WriteAllText(
+              $dockerConfigPath,
+              $dockerConfig,
+              [System.Text.UTF8Encoding]::new($false)
+            )
+
+            $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+
+            icacls $dockerConfigPath /inheritance:r /grant:r "${identity}:(F)" | Out-Null
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to restrict GHCR configuration file permissions."
+            }
+
+            $secretYaml = kubectl create secret generic ghcr-pull-secret `
+              --namespace $env:NAMESPACE `
+              --type=kubernetes.io/dockerconfigjson `
+              --from-file=.dockerconfigjson=$dockerConfigPath `
+              --dry-run=client -o yaml
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to generate GHCR pull secret."
+            }
+
+            [System.IO.File]::WriteAllText(
+              $secretManifestPath,
+              ($secretYaml -join "`n"),
+              [System.Text.UTF8Encoding]::new($false)
+            )
+
+            icacls $secretManifestPath /inheritance:r /grant:r "${identity}:(F)" | Out-Null
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to restrict GHCR secret manifest permissions."
+            }
+
+            kubectl apply -f $secretManifestPath
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to apply GHCR pull secret."
+            }
+
+            $accountYaml = kubectl create serviceaccount victora-ghcr `
+              --namespace $env:NAMESPACE `
+              --dry-run=client -o yaml
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to generate deployment service account."
+            }
+
+            [System.IO.File]::WriteAllText(
+              $accountManifestPath,
+              ($accountYaml -join "`n"),
+              [System.Text.UTF8Encoding]::new($false)
+            )
+
+            kubectl apply -f $accountManifestPath
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to configure deployment service account."
+            }
+
+            kubectl patch serviceaccount victora-ghcr `
+              --namespace $env:NAMESPACE `
+              --type=merge `
+              --patch '{"imagePullSecrets":[{"name":"ghcr-pull-secret"}]}'
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to attach GHCR pull credentials."
+            }
+          }
+          finally {
+            foreach ($path in @(
+              $dockerConfigPath,
+              $secretManifestPath,
+              $accountManifestPath
+            )) {
+              if (Test-Path $path) {
+                Remove-Item $path -Force
+              }
+            }
+          }
+
+      - name: Run Django migrations and collect static files
+        shell: powershell
+        run: |
+          $backendImage = "ghcr.io/victor400/victora-backend:$env:IMAGE_TAG"
+
+          $manifest = Get-Content ".\k8s\jobs\migrate.yaml" -Raw
+
+          $manifest = $manifest -replace `
+            '(?m)^  name: django-migrate$',
+            "  name: $env:MIGRATION_JOB_NAME"
+
+          $manifest = $manifest.Replace(
+            "image: victora-backend:k8s",
+            "image: $backendImage"
+          )
+
+          $manifest = $manifest.Replace(
+            "imagePullPolicy: IfNotPresent",
+            "imagePullPolicy: Always"
+          )
+
+          $manifest = $manifest -replace `
+            '(?m)^    spec:\r?\n      restartPolicy:',
+            "    spec:`n      serviceAccountName: victora-ghcr`n      restartPolicy:"
+
+          if ($manifest -notmatch 'serviceAccountName: victora-ghcr' -or
+              $manifest -notmatch [regex]::Escape($backendImage)) {
+            throw "Migration manifest preparation failed."
+          }
+
+          $manifestPath = Join-Path $env:RUNNER_TEMP "migration-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.yaml"
+
+          [System.IO.File]::WriteAllText(
+            $manifestPath,
+            $manifest,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          try {
+            kubectl apply -f $manifestPath
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to create migration job."
+            }
+
+            kubectl wait `
+              --namespace $env:NAMESPACE `
+              --for=condition=complete `
+              "job/$env:MIGRATION_JOB_NAME" `
+              --timeout=10m
+
+            if ($LASTEXITCODE -ne 0) {
+              kubectl describe job $env:MIGRATION_JOB_NAME -n $env:NAMESPACE
+              kubectl logs "job/$env:MIGRATION_JOB_NAME" -n $env:NAMESPACE --all-containers=true
+              throw "Database migration or static file collection failed."
+            }
+          }
+          finally {
+            if (Test-Path $manifestPath) {
+              Remove-Item $manifestPath -Force
+            }
+          }
+
+      - name: Deploy backend and frontend images
+        shell: powershell
+        run: |
+          $backendImage = "ghcr.io/victor400/victora-backend:$env:IMAGE_TAG"
+          $frontendImage = "ghcr.io/victor400/victora-frontend:$env:IMAGE_TAG"
+
+          $backendPatch = @{
+            spec = @{
+              template = @{
+                spec = @{
+                  serviceAccountName = "victora-ghcr"
+                  containers = @(
+                    @{
+                      name = "backend"
+                      image = $backendImage
+                      imagePullPolicy = "Always"
+                    }
+                  )
+                }
+              }
+            }
+          } | ConvertTo-Json -Depth 10 -Compress
+
+          kubectl patch deployment backend `
+            --namespace $env:NAMESPACE `
+            --type=strategic `
+            --patch $backendPatch
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Backend deployment update failed."
+          }
+
+          $frontendPatch = @{
+            spec = @{
+              template = @{
+                spec = @{
+                  serviceAccountName = "victora-ghcr"
+                  containers = @(
+                    @{
+                      name = "frontend"
+                      image = $frontendImage
+                      imagePullPolicy = "Always"
+                    }
+                  )
+                }
+              }
+            }
+          } | ConvertTo-Json -Depth 10 -Compress
+
+          kubectl patch deployment frontend `
+            --namespace $env:NAMESPACE `
+            --type=strategic `
+            --patch $frontendPatch
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frontend deployment update failed."
+          }
+
+      - name: Wait for application rollouts
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/backend `
+            --namespace $env:NAMESPACE `
+            --timeout=5m
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Backend rollout did not complete successfully."
+          }
+
+          kubectl rollout status deployment/frontend `
+            --namespace $env:NAMESPACE `
+            --timeout=5m
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frontend rollout did not complete successfully."
+          }
+
+          kubectl get deployments,pods,services -n $env:NAMESPACE -o wide
+
+      - name: Run Kubernetes Playwright smoke tests
+        shell: powershell
+        run: |
+          $qaImage = "ghcr.io/victor400/victora-qa:$env:IMAGE_TAG"
+
+          $manifest = Get-Content ".\k8s\tests\smoke-test.yaml" -Raw
+
+          $manifest = $manifest -replace `
+            '(?m)^  name: homepage-smoke-tests$',
+            "  name: $env:SMOKE_JOB_NAME"
+
+          $manifest = $manifest.Replace(
+            "image: victora-qa:k8s",
+            "image: $qaImage"
+          )
+
+          $manifest = $manifest.Replace(
+            "imagePullPolicy: IfNotPresent",
+            "imagePullPolicy: Always"
+          )
+
+          $manifest = $manifest -replace `
+            '(?m)^    spec:\r?\n      restartPolicy:',
+            "    spec:`n      serviceAccountName: victora-ghcr`n      restartPolicy:"
+
+          if ($manifest -notmatch 'serviceAccountName: victora-ghcr' -or
+              $manifest -notmatch [regex]::Escape($qaImage)) {
+            throw "Smoke test manifest preparation failed."
+          }
+
+          $manifestPath = Join-Path $env:RUNNER_TEMP "smoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.yaml"
+
+          [System.IO.File]::WriteAllText(
+            $manifestPath,
+            $manifest,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          try {
+            kubectl apply -f $manifestPath
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to create Kubernetes smoke test job."
+            }
+
+            kubectl wait `
+              --namespace $env:NAMESPACE `
+              --for=condition=complete `
+              "job/$env:SMOKE_JOB_NAME" `
+              --timeout=10m
+
+            if ($LASTEXITCODE -ne 0) {
+              kubectl describe job $env:SMOKE_JOB_NAME -n $env:NAMESPACE
+              kubectl logs "job/$env:SMOKE_JOB_NAME" -n $env:NAMESPACE --all-containers=true
+              throw "Kubernetes Playwright smoke tests failed."
+            }
+
+            kubectl logs "job/$env:SMOKE_JOB_NAME" -n $env:NAMESPACE
+          }
+          finally {
+            if (Test-Path $manifestPath) {
+              Remove-Item $manifestPath -Force
+            }
+          }
+
+      - name: Collect Kubernetes diagnostics
+        if: failure()
+        shell: powershell
+        run: |
+          Write-Host "Kubernetes deployment diagnostics"
+
+          kubectl get deployments,pods,jobs -n victora -o wide
+          kubectl get events -n victora --sort-by=.lastTimestamp |
+            Select-Object -Last 30

@@ -55,3 +55,7 @@ Thumbs.db
 .env.docker
 .env.docker.*
 !.env.docker.example
+
+# Local workflow validation tools
+/actionlint.exe
+/qa-automation/tools/actionlint/
