@@ -341,3 +341,68 @@ class DiscoveryCallEmailAutomationTests(APITestCase):
                 activity_type=EmailActivity.ActivityType.SENT,
             ).exists()
         )
+
+
+class CRMReadEndpointSecurityTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="crm_security_admin",
+            password="TestPassword123!",
+        )
+
+        self.existing_lead = Lead.objects.create(
+            name="Security Test Lead",
+            email="security@example.com",
+            company="Security Test Ltd",
+            service="qa",
+            timeline="not_sure",
+            budget="under_5k",
+            challenge="Testing CRM endpoint access.",
+        )
+
+        self.endpoint_urls = [
+            reverse("crm-dashboard"),
+            reverse(
+                "lead-detail",
+                kwargs={"lead_id": self.existing_lead.id},
+            ),
+            reverse(
+                "lead-status-history",
+                kwargs={"lead_id": self.existing_lead.id},
+            ),
+            reverse(
+                "lead-activity-timeline",
+                kwargs={"lead_id": self.existing_lead.id},
+            ),
+            reverse(
+                "lead-discovery-calls",
+                kwargs={"lead_id": self.existing_lead.id},
+            ),
+            reverse("opportunity-forecast"),
+        ]
+
+    def test_anonymous_users_cannot_access_crm_read_endpoints(self):
+        for url in self.endpoint_urls:
+            with self.subTest(url=url):
+                self.client.force_authenticate(user=None)
+
+                response = self.client.get(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_403_FORBIDDEN,
+                    msg=f"Anonymous access was not blocked for {url}",
+                )
+
+    def test_authenticated_users_can_access_crm_read_endpoints(self):
+        self.client.force_authenticate(user=self.user)
+
+        for url in self.endpoint_urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_200_OK,
+                    msg=f"Authenticated access failed for {url}",
+                )
