@@ -190,6 +190,8 @@ OPPORTUNITY_STAGE_TO_LEAD_STATUS = {
 # ==========================================================
 
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def crm_dashboard(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
@@ -405,6 +407,8 @@ def lead_list(request):
 
 
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def lead_detail(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -685,8 +689,9 @@ def update_lead_status(request, lead_id):
         }
     )
 
-
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def lead_status_history(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -714,6 +719,8 @@ def lead_status_history(request, lead_id):
 
 
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def lead_activity_timeline(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -917,6 +924,8 @@ class AvailabilityView(APIView):
 
 
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def lead_discovery_calls(request, lead_id):
     try:
         lead = Lead.objects.get(id=lead_id)
@@ -1304,6 +1313,8 @@ class OpportunityDetailView(
 
 
 @api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def opportunity_forecast(request):
     opportunities = Opportunity.objects.all()
 
