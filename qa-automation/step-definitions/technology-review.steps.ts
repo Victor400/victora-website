@@ -97,6 +97,7 @@ async function retrieveCreatedLead(
 
 Given(
   'I am on the Technology Review form',
+  { timeout: 30000 },
   async function (this: TechnologyReviewWorld) {
     if (!this.page) {
       throw new Error('Browser page has not been created.');
@@ -127,6 +128,7 @@ When(
 
 When(
   'I submit the Technology Review request',
+  { timeout: 30000 },
   async function (this: TechnologyReviewWorld) {
     await submitAndCaptureLead(this);
   },

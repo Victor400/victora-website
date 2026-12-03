@@ -13,9 +13,26 @@ import {
   type IWorldOptions,
 } from '@cucumber/cucumber';
 
-import { createApiClient } from '../api/apiClient';
+import { createApiClient, API_BASE_URL } from '../api/apiClient';
+import { authenticateApiRequest } from '../helpers/api/apiAuthentication';
+import type { CrmCredentials } from '../helpers/api/apiAuthentication';
 import type { TechnologyReviewPage } from '../pages/TechnologyReviewPage';
 import type { TechnologyReviewFormData } from '../pages/TechnologyReviewPage';
+
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
+
+function requireCrmCredentials(): CrmCredentials {
+  const username = process.env.CRM_USERNAME;
+  const password = process.env.CRM_PASSWORD;
+
+  if (!username || !password) {
+    throw new Error(
+      'CRM_USERNAME and CRM_PASSWORD environment variables are required to run Cucumber tests.',
+    );
+  }
+
+  return { username, password };
+}
 
 export class TechnologyReviewWorld extends World {
   browser?: Browser;
@@ -50,7 +67,14 @@ export class TechnologyReviewWorld extends World {
 
     this.page = await this.context.newPage();
 
-    this.apiRequest = await request.newContext();
+    this.apiRequest = await request.newContext({
+      baseURL: API_ROOT_URL,
+      extraHTTPHeaders: {
+        Accept: 'application/json',
+      },
+    });
+
+    await authenticateApiRequest(this.apiRequest, requireCrmCredentials());
 
     this.api = createApiClient(this.apiRequest);
   }
