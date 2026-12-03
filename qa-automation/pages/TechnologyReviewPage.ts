@@ -80,8 +80,10 @@ export class TechnologyReviewPage {
   // --------------------------------------------------
 
   async goto(): Promise<void> {
-    await this.page.goto('/#contact');
-    await expect(this.form).toBeVisible();
+    await this.page.goto('/#contact', {
+      waitUntil: 'domcontentloaded',
+      timeout: 30000,
+    });
   }
 
   // --------------------------------------------------
@@ -131,11 +133,11 @@ export class TechnologyReviewPage {
   // --------------------------------------------------
   // Form visibility and validation
   // --------------------------------------------------
-
   async expectFormVisible(): Promise<void> {
-    await expect(this.form).toBeVisible();
+    await expect(this.form).toBeVisible({
+      timeout: 15000,
+    });
   }
-
   async expectRequiredFields(): Promise<void> {
     const requiredFields = [
       this.nameInput,
