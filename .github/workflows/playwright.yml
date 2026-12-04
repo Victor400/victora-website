@@ -188,6 +188,8 @@ jobs:
           BASE_URL: http://127.0.0.1:5173
           API_BASE_URL: http://127.0.0.1:8000/api
           CUCUMBER_HEADLESS: 'true'
+          CRM_USERNAME: ${{ secrets.CRM_USERNAME }}
+          CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
         run: npm run test:bdd
 
       - name: Upload Playwright report and diagnostics
