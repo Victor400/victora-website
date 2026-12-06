@@ -106,6 +106,7 @@ Given(
     this.technologyReviewPage = new TechnologyReviewPage(this.page);
 
     await this.technologyReviewPage.goto();
+    await this.technologyReviewPage.expectFormVisible();
   },
 );
 

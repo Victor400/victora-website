@@ -74,9 +74,15 @@ export class TechnologyReviewWorld extends World {
       },
     });
 
-    await authenticateApiRequest(this.apiRequest, requireCrmCredentials());
-
     this.api = createApiClient(this.apiRequest);
+  }
+
+  async authenticateCrmApi(): Promise<void> {
+    if (!this.apiRequest) {
+      throw new Error('API request context has not been initialised.');
+    }
+
+    await authenticateApiRequest(this.apiRequest, requireCrmCredentials());
   }
 
   async closeBrowser(): Promise<void> {
