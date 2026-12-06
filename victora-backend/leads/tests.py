@@ -362,6 +362,7 @@ class CRMReadEndpointSecurityTests(APITestCase):
 
         self.endpoint_urls = [
             reverse("crm-dashboard"),
+            reverse("lead-list"),
             reverse(
                 "lead-detail",
                 kwargs={"lead_id": self.existing_lead.id},

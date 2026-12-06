@@ -133,11 +133,13 @@ export class TechnologyReviewPage {
   // --------------------------------------------------
   // Form visibility and validation
   // --------------------------------------------------
+
   async expectFormVisible(): Promise<void> {
     await expect(this.form).toBeVisible({
       timeout: 15000,
     });
   }
+
   async expectRequiredFields(): Promise<void> {
     const requiredFields = [
       this.nameInput,
