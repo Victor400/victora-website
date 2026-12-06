@@ -1,9 +1,10 @@
-﻿Feature: Technology Review form
+﻿
+Feature: Technology Review form
   As a prospective Victora Technology customer
   I want to submit a Technology Review request
   So that my business requirements can be reviewed
 
-  @smoke @e2e
+  @smoke @e2e @crm
   Scenario: Successfully submit a Technology Review request
     Given I am on the Technology Review form
     When I complete the form with valid customer details
@@ -33,7 +34,6 @@
       | budget          |
       | challenge       |
 
-
   @validation
   Scenario: Reject an invalid email address
     Given I am on the Technology Review form
@@ -41,7 +41,6 @@
     And I attempt to submit the Technology Review request
     Then the browser should reject the email address
     And the form should not be submitted
-
 
   @validation
   Scenario Outline: Reject malformed email addresses
@@ -58,7 +57,7 @@
       | user@                  |
       | @example.com           |
 
-  @e2e
+  @e2e @crm
   Scenario: Submit a Technology Review request without an optional company name
     Given I am on the Technology Review form
     When I complete the form with valid customer details but no company name
@@ -75,7 +74,7 @@
     Then the browser should reject the website address
     And the form should not be submitted
 
-  @e2e
+  @e2e @crm
   Scenario: Submit a Technology Review request without an optional website
     Given I am on the Technology Review form
     When I complete the form with valid customer details but no website
@@ -83,7 +82,7 @@
     Then I should see the successful submission confirmation
     And the created lead should be saved without a website value
 
-  @e2e
+  @e2e @crm
   Scenario: Save the selected Technology Review dropdown values
     Given I am on the Technology Review form
     When I complete the form using alternative valid dropdown selections
@@ -91,7 +90,7 @@
     Then I should see the successful submission confirmation
     And the created lead should contain the selected dropdown values
 
-  @api @e2e
+  @api @e2e @crm
   Scenario: Verify the integrity of the created lead through the backend API
     Given I am on the Technology Review form
     When I complete the form with valid customer details
