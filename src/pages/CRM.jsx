@@ -9,6 +9,7 @@ import { formatValue } from '../utils/formatters';
 
 const PAGE_SIZE = 5;
 const REFRESH_INTERVAL = 30000;
+const SEARCH_DEBOUNCE = 350;
 
 const stageStyles = {
   new: 'border-slate-200 bg-slate-50/80 text-slate-700',
@@ -31,6 +32,19 @@ const initialOpportunityMetrics = {
   won_revenue: '0.00',
 };
 
+const leadCategoryOptions = [
+  { value: 'low_priority', label: 'Low Priority' },
+  { value: 'medium_priority', label: 'Medium Priority' },
+  { value: 'high_priority', label: 'High Priority' },
+  { value: 'qualified_opportunity', label: 'Qualified Opportunity' },
+];
+
+const leadTemperatureOptions = [
+  { value: 'cold', label: 'Cold' },
+  { value: 'warm', label: 'Warm' },
+  { value: 'hot', label: 'Hot' },
+];
+
 function formatCurrency(value) {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
@@ -47,9 +61,16 @@ export default function CRM() {
   );
 
   const [activeFilter, setActiveFilter] = useState('all');
+  const [leadCategoryFilter, setLeadCategoryFilter] = useState('all');
+  const [leadTemperatureFilter, setLeadTemperatureFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('date_desc');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [crmLeads, setCrmLeads] = useState([]);
+  const [isLoadingLeads, setIsLoadingLeads] = useState(true);
+  const [leadListError, setLeadListError] = useState('');
+  const [leadRefreshKey, setLeadRefreshKey] = useState(0);
 
   const [errorMessage, setErrorMessage] = useState('');
   const [opportunityError, setOpportunityError] = useState('');
@@ -100,6 +121,8 @@ export default function CRM() {
       setIsRefreshing(true);
 
       await Promise.all([fetchDashboardData(), fetchOpportunityMetrics()]);
+
+      setLeadRefreshKey((key) => key + 1);
     } finally {
       setIsRefreshing(false);
     }
@@ -113,6 +136,77 @@ export default function CRM() {
     return () => clearInterval(intervalId);
   }, []);
 
+  // Retrieve leads from the backend using the selected search and filters.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        setIsLoadingLeads(true);
+        setLeadListError('');
+
+        const params = new URLSearchParams();
+
+        if (searchTerm.trim()) {
+          params.set('search', searchTerm.trim());
+        }
+
+        if (activeFilter !== 'all') {
+          params.set('status', activeFilter);
+        }
+
+        if (leadCategoryFilter !== 'all') {
+          params.set('lead_category', leadCategoryFilter);
+        }
+
+        if (leadTemperatureFilter !== 'all') {
+          params.set('lead_temperature', leadTemperatureFilter);
+        }
+
+        const queryString = params.toString();
+
+        const url = queryString
+          ? `${API_ENDPOINTS.crmLeads}?${queryString}`
+          : API_ENDPOINTS.crmLeads;
+
+        const response = await fetch(url, {
+          credentials: 'include',
+          signal: controller.signal,
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Unable to load CRM leads.');
+        }
+
+        setCrmLeads(data.leads || []);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          return;
+        }
+
+        console.error('Unable to load CRM leads:', error);
+        setLeadListError('Unable to load leads. Please try again.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingLeads(false);
+        }
+      }
+    }, SEARCH_DEBOUNCE);
+
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [
+    searchTerm,
+    activeFilter,
+    leadCategoryFilter,
+    leadTemperatureFilter,
+    leadRefreshKey,
+  ]);
+
   const summary = dashboardData?.summary || dashboardData || {};
   const leads = dashboardData?.leads || [];
   const pipeline = dashboardData?.pipeline || {};
@@ -123,23 +217,9 @@ export default function CRM() {
 
   const recentActivities = dashboardData?.recent_activities || [];
 
+  // Sorting remains on the client; search and filtering are performed by Django.
   const filteredLeads = useMemo(() => {
-    let result = [...leads];
-
-    if (activeFilter !== 'all') {
-      result = result.filter((lead) => lead.status === activeFilter);
-    }
-
-    if (searchTerm.trim()) {
-      const query = searchTerm.trim().toLowerCase();
-
-      result = result.filter(
-        (lead) =>
-          lead.name?.toLowerCase().includes(query) ||
-          lead.email?.toLowerCase().includes(query) ||
-          lead.company?.toLowerCase().includes(query),
-      );
-    }
+    const result = [...crmLeads];
 
     result.sort((firstLead, secondLead) => {
       if (sortOption === 'score_desc') {
@@ -162,7 +242,7 @@ export default function CRM() {
     });
 
     return result;
-  }, [leads, activeFilter, searchTerm, sortOption]);
+  }, [crmLeads, sortOption]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE));
 
@@ -174,6 +254,9 @@ export default function CRM() {
 
   function handleViewAllLeads() {
     handleFilterChange('all');
+    setLeadCategoryFilter('all');
+    setLeadTemperatureFilter('all');
+    setSearchTerm('');
 
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
@@ -187,6 +270,16 @@ export default function CRM() {
 
   function handleFilterChange(filter) {
     setActiveFilter(filter);
+    setCurrentPage(1);
+  }
+
+  function handleCategoryFilterChange(event) {
+    setLeadCategoryFilter(event.target.value);
+    setCurrentPage(1);
+  }
+
+  function handleTemperatureFilterChange(event) {
+    setLeadTemperatureFilter(event.target.value);
     setCurrentPage(1);
   }
 
@@ -739,42 +832,123 @@ export default function CRM() {
           id="lead-pipeline"
           className="mt-8 scroll-mt-8 overflow-hidden rounded-3xl border border-white/60 bg-white/80 shadow-sm backdrop-blur-xl"
         >
-          <div className="flex flex-col gap-4 border-b border-slate-200/70 p-5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-950">
-                Lead Pipeline
-              </h2>
+          <div className="flex flex-col gap-4 border-b border-slate-200/70 p-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-950">
+                  Lead Pipeline
+                </h2>
 
-              <p className="mt-1 text-sm text-slate-500">
-                {filteredLeads.length} lead
-                {filteredLeads.length === 1 ? '' : 's'} found
-              </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {filteredLeads.length} lead
+                  {filteredLeads.length === 1 ? '' : 's'} found
+                </p>
+              </div>
+
+              {isLoadingLeads && (
+                <p className="text-sm font-medium text-cyan-700">
+                  Updating leads...
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <input
                 type="search"
                 value={searchTerm}
                 onChange={handleSearchChange}
                 placeholder="Search name, email, company..."
-                className="w-full rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 sm:w-72"
+                aria-label="Search leads by name, email or company"
+                className="w-full rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
               />
+
+              <select
+                value={activeFilter}
+                onChange={(event) => handleFilterChange(event.target.value)}
+                aria-label="Filter leads by status"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                <option value="all">All statuses</option>
+                <option value="new">New</option>
+                <option value="qualified">Qualified</option>
+                <option value="discovery_scheduled">Discovery Scheduled</option>
+                <option value="follow_up">Follow-up</option>
+                <option value="proposal_pending">Proposal Pending</option>
+                <option value="proposal_sent">Proposal Sent</option>
+                <option value="won">Won</option>
+                <option value="lost">Lost</option>
+              </select>
+
+              <select
+                value={leadCategoryFilter}
+                onChange={handleCategoryFilterChange}
+                aria-label="Filter leads by category"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                <option value="all">All categories</option>
+
+                {leadCategoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={leadTemperatureFilter}
+                onChange={handleTemperatureFilterChange}
+                aria-label="Filter leads by temperature"
+                className="rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                <option value="all">All temperatures</option>
+
+                {leadTemperatureOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={handleViewAllLeads}
+                className="w-fit text-sm font-semibold text-cyan-700 transition hover:text-cyan-900"
+              >
+                Clear all filters
+              </button>
 
               <select
                 value={sortOption}
                 onChange={handleSortChange}
+                aria-label="Sort leads"
                 className="rounded-lg border border-slate-300 bg-white/80 px-4 py-3 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
               >
                 <option value="date_desc">Newest first</option>
-
                 <option value="date_asc">Oldest first</option>
-
                 <option value="score_desc">Highest score</option>
-
                 <option value="score_asc">Lowest score</option>
               </select>
             </div>
           </div>
+
+          {leadListError && (
+            <div
+              role="alert"
+              className="border-b border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+            >
+              {leadListError}
+
+              <button
+                type="button"
+                onClick={() => setLeadRefreshKey((key) => key + 1)}
+                className="ml-2 font-semibold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200">
@@ -855,13 +1029,26 @@ export default function CRM() {
                   </tr>
                 ))}
 
-                {currentLeads.length === 0 && (
+                {!isLoadingLeads &&
+                  !leadListError &&
+                  currentLeads.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan="6"
+                        className="px-5 py-10 text-center text-sm text-slate-500"
+                      >
+                        No leads match the selected filters.
+                      </td>
+                    </tr>
+                  )}
+
+                {isLoadingLeads && currentLeads.length === 0 && (
                   <tr>
                     <td
                       colSpan="6"
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
-                      No leads match the selected filters.
+                      Loading leads...
                     </td>
                   </tr>
                 )}
@@ -877,7 +1064,7 @@ export default function CRM() {
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={safeCurrentPage === 1}
+                disabled={safeCurrentPage === 1 || isLoadingLeads}
                 onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                 className="rounded-lg border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -886,7 +1073,11 @@ export default function CRM() {
 
               <button
                 type="button"
-                disabled={safeCurrentPage === totalPages}
+                disabled={
+                  safeCurrentPage === totalPages ||
+                  isLoadingLeads ||
+                  filteredLeads.length === 0
+                }
                 onClick={() =>
                   setCurrentPage((page) => Math.min(totalPages, page + 1))
                 }

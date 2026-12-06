@@ -1,5 +1,34 @@
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils import timezone
+
+
+# ==========================================================
+# Discovery Call Timezone Helper
+# ==========================================================
+
+def _get_booking_datetime(booking):
+    """
+    Convert the booking datetime into the timezone selected
+    for the Discovery Call.
+
+    Falls back to Django's configured timezone if the booking
+    timezone is missing or invalid.
+    """
+
+    booking_timezone = booking.timezone or settings.TIME_ZONE
+
+    try:
+        target_timezone = ZoneInfo(booking_timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        target_timezone = ZoneInfo(settings.TIME_ZONE)
+
+    return timezone.localtime(
+        booking.scheduled_at,
+        target_timezone,
+    )
 
 
 # ==========================================================
@@ -59,6 +88,8 @@ victora-tech.co.uk
 def send_discovery_call_confirmation_email(booking):
     subject = "Your Discovery Call Has Been Confirmed"
 
+    booking_datetime = _get_booking_datetime(booking)
+
     message = f"""
 Victora Software Technology
 Software • QA • DevOps
@@ -72,10 +103,10 @@ BOOKING DETAILS
 ----------------------------------------
 
 Date:
-{booking.scheduled_at.strftime("%d %B %Y")}
+{booking_datetime.strftime("%d %B %Y")}
 
 Time:
-{booking.scheduled_at.strftime("%H:%M")}
+{booking_datetime.strftime("%H:%M")}
 
 Duration:
 {booking.duration_minutes} Minutes
@@ -129,6 +160,8 @@ Software • QA • DevOps
 def send_internal_discovery_call_notification(booking):
     subject = f"New Discovery Call Booking - {booking.lead.name}"
 
+    booking_datetime = _get_booking_datetime(booking)
+
     message = f"""
 A new Discovery Call has been booked.
 
@@ -150,10 +183,10 @@ BOOKING DETAILS
 ----------------------------------------
 
 Date:
-{booking.scheduled_at.strftime("%d %B %Y")}
+{booking_datetime.strftime("%d %B %Y")}
 
 Time:
-{booking.scheduled_at.strftime("%H:%M")}
+{booking_datetime.strftime("%H:%M")}
 
 Duration:
 {booking.duration_minutes} Minutes

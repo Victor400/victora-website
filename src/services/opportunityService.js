@@ -1,5 +1,4 @@
-const API_BASE_URL = 'http://localhost:8000/api';
-
+import { API_BASE_URL } from '../utils/constants';
 async function parseResponse(response) {
   const data = await response.json().catch(() => ({}));
 

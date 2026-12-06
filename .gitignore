@@ -51,3 +51,9 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+# Docker environment files
+.env.docker
+.env.docker.*
+!.env.docker.example
+# Local Actionlint executable
+qa-automation/tools/actionlint/actionlint.exe

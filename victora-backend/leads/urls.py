@@ -11,6 +11,7 @@ from .views import (
     lead_activity_timeline,
     lead_detail,
     lead_discovery_calls,
+    lead_list,
     lead_notes,
     lead_status_history,
     update_discovery_call_management,
@@ -39,6 +40,11 @@ urlpatterns = [
         lead_detail,
         name="lead-detail",
     ),
+    path(
+    "crm/leads/",
+    lead_list,
+    name="lead-list",
+),
 
     path(
         "crm/leads/<int:lead_id>/notes/",

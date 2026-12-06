@@ -4,9 +4,8 @@ import ActivityTimeline from '../components/crm/ActivityTimeline';
 import LeadNotes from '../components/crm/LeadNotes';
 import LeadOpportunities from '../components/crm/LeadOpportunities';
 import LeadBookings from '../components/discovery/LeadBookings';
+import { API_BASE_URL } from '../utils/constants';
 import { formatDate, formatValue } from '../utils/formatters';
-
-const API_BASE_URL = 'http://localhost:8000';
 
 const leadStatuses = [
   { value: 'new', label: 'New' },
@@ -42,7 +41,7 @@ export default function LeadDetail() {
 
   async function fetchLead() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/crm/leads/${leadId}/`, {
+      const response = await fetch(`${API_BASE_URL}/crm/leads/${leadId}/`, {
         credentials: 'include',
       });
 
@@ -65,7 +64,7 @@ export default function LeadDetail() {
   async function fetchStatusHistory() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/status-history/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/status-history/`,
         {
           credentials: 'include',
         },
@@ -84,7 +83,7 @@ export default function LeadDetail() {
   async function fetchActivities() {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/activity/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/activity/`,
         {
           credentials: 'include',
         },
@@ -111,7 +110,7 @@ export default function LeadDetail() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/crm/leads/${leadId}/status/`,
+        `${API_BASE_URL}/crm/leads/${leadId}/status/`,
         {
           method: 'PUT',
           headers: {
@@ -324,6 +323,7 @@ export default function LeadDetail() {
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <select
+                  aria-label="Lead status"
                   value={selectedStatus}
                   onChange={(event) => {
                     setSelectedStatus(event.target.value);
@@ -382,7 +382,7 @@ export default function LeadDetail() {
                         className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                       >
                         <p className="text-sm font-semibold text-slate-900">
-                          {formatValue(item.old_status)} →{' '}
+                          {formatValue(item.old_status)} {'\u2192'}{' '}
                           {formatValue(item.new_status)}
                         </p>
 
@@ -458,7 +458,7 @@ export default function LeadDetail() {
                       className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                     >
                       <p className="text-sm font-semibold text-slate-900">
-                        {formatValue(item.old_status)} →{' '}
+                        {formatValue(item.old_status)} {'\u2192'}{' '}
                         {formatValue(item.new_status)}
                       </p>
 

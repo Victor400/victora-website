@@ -3,14 +3,35 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium --workers=1",
+    "test:firefox": "playwright test --project=firefox --workers=1",
+    "test:webkit": "playwright test --project=webkit --workers=1",
+    "report": "playwright show-report",
+    "test:all": "playwright test --workers=1",
+    "test:setup": "playwright test --project=setup --workers=1",
+    "test:auth": "playwright test tests/1-authentication --workers=1",
+    "test:integration": "playwright test tests/2-ui-api-integration --workers=1",
+    "test:leads": "playwright test tests/3-crm-lead-management --workers=1",
+    "test:api": "playwright test tests/4-api-coverage --workers=1",
+    "test:regression": "playwright test tests/5-regression --workers=1",
+    "test:critical": "playwright test tests/5-regression/critical-path/crm-critical-path.spec.ts --workers=1",
+    "test:list": "playwright test --list",
+    "test:bdd": "cucumber-js --config cucumber.cjs",
+    "report:open": "playwright show-report playwright-report"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
     "@playwright/test": "^1.63.0",
-    "@types/node": "^26.4.1",
+    "@types/node": "^26.6.3",
+    "dotenv": "^18.0.3",
+    "playwright": "^1.63.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }

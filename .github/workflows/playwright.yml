@@ -1,0 +1,343 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches:
+      - main
+      - automation/playwright-framework
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-validation:
+    name: Validate GitHub Actions Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download Actionlint
+        id: actionlint
+        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+        shell: bash
+
+      - name: Validate workflow files
+        run: ${{ steps.actionlint.outputs.executable }} -color
+        shell: bash
+
+  test:
+    name: CRM Playwright and Cucumber Tests
+    needs: workflow-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            qa-automation/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: victora-backend/requirements.txt
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install Playwright dependencies
+        working-directory: qa-automation
+        run: npm ci
+
+      - name: Validate TypeScript
+        working-directory: qa-automation
+        run: npx tsc --noEmit
+
+      - name: Install backend dependencies
+        run: python -m pip install -r victora-backend/requirements.txt
+
+      - name: Apply Django migrations
+        working-directory: victora-backend
+        env:
+          DEBUG: 'True'
+          SECRET_KEY: ci-only-secret-key-not-for-production
+          ALLOWED_HOSTS: 127.0.0.1,localhost
+        run: python manage.py migrate --noinput
+
+      - name: Create dedicated CRM test user
+        working-directory: victora-backend
+        env:
+          CRM_USERNAME: ${{ secrets.CRM_USERNAME }}
+          CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
+          DEBUG: 'True'
+          SECRET_KEY: ci-only-secret-key-not-for-production
+          ALLOWED_HOSTS: 127.0.0.1,localhost
+        run: |
+          if [ -z "$CRM_USERNAME" ] || [ -z "$CRM_PASSWORD" ]; then
+            echo "::error::Add CRM_USERNAME and CRM_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+
+          python manage.py shell -c "
+          import os
+          from django.contrib.auth.models import User
+
+          username = os.environ['CRM_USERNAME']
+          password = os.environ['CRM_PASSWORD']
+
+          user, created = User.objects.get_or_create(
+              username=username,
+              defaults={
+                  'email': 'playwright-ci@example.test',
+                  'is_staff': False,
+                  'is_superuser': False,
+              },
+          )
+          user.email = 'playwright-ci@example.test'
+          user.is_staff = False
+          user.is_superuser = False
+          user.set_password(password)
+          user.save()
+
+          print('Dedicated CRM test user is ready.')
+          "
+
+      - name: Install Playwright browsers
+        working-directory: qa-automation
+        run: npx playwright install --with-deps
+
+      - name: Start Django backend
+        working-directory: victora-backend
+        env:
+          DEBUG: 'True'
+          SECRET_KEY: ci-only-secret-key-not-for-production
+          ALLOWED_HOSTS: 127.0.0.1,localhost
+        run: |
+          python manage.py runserver 127.0.0.1:8000 > /tmp/django.log 2>&1 &
+          echo $! > /tmp/django.pid
+
+      - name: Start Vite frontend
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/vite.log 2>&1 &
+          echo $! > /tmp/vite.pid
+
+      - name: Wait for application services
+        run: |
+          for i in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:5173/ > /dev/null; then
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::Frontend did not start."
+              cat /tmp/vite.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+          for i in $(seq 1 60); do
+            if curl --silent http://127.0.0.1:8000/api/auth/csrf/ > /dev/null; then
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::Django backend did not respond."
+              cat /tmp/django.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Run Playwright tests
+        working-directory: qa-automation
+        env:
+          CI: 'true'
+          CRM_USERNAME: ${{ secrets.CRM_USERNAME }}
+          CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
+        run: npx playwright test
+
+      - name: Run Cucumber BDD tests
+        working-directory: qa-automation
+        env:
+          CI: 'true'
+          BASE_URL: http://127.0.0.1:5173
+          API_BASE_URL: http://127.0.0.1:8000/api
+          CUCUMBER_HEADLESS: 'true'
+          CRM_USERNAME: ${{ secrets.CRM_USERNAME }}
+          CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
+        run: npm run test:bdd
+
+      - name: Upload Playwright report and diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            qa-automation/playwright-report/
+            qa-automation/test-results/
+            /tmp/django.log
+            /tmp/vite.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  docker-test:
+    name: Docker Playwright and Cucumber Tests
+    needs: workflow-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Create Docker environment file
+        env:
+          DOCKER_SECRET_KEY: ${{ secrets.DOCKER_SECRET_KEY }}
+          DOCKER_POSTGRES_PASSWORD: ${{ secrets.DOCKER_POSTGRES_PASSWORD }}
+          CRM_USERNAME: ${{ secrets.CRM_USERNAME }}
+          CRM_PASSWORD: ${{ secrets.CRM_PASSWORD }}
+        run: |
+          for name in DOCKER_SECRET_KEY DOCKER_POSTGRES_PASSWORD CRM_USERNAME CRM_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required GitHub secret is missing: $name"
+              exit 1
+            fi
+          done
+
+          cat > .env.docker <<EOF
+          SECRET_KEY=${DOCKER_SECRET_KEY}
+          DEBUG=False
+          POSTGRES_DB=victora
+          POSTGRES_USER=victora
+          POSTGRES_PASSWORD=${DOCKER_POSTGRES_PASSWORD}
+          CRM_USERNAME=${CRM_USERNAME}
+          CRM_PASSWORD=${CRM_PASSWORD}
+          EOF
+
+      - name: Validate Docker Compose configuration
+        run: docker compose --env-file .env.docker -f docker-compose.yml --profile test config --quiet
+
+      - name: Build and start application services
+        run: docker compose --env-file .env.docker -f docker-compose.yml --profile test up --build -d frontend
+
+      - name: Create dedicated CRM test user
+        run: |
+          docker compose --env-file .env.docker -f docker-compose.yml exec -T backend python manage.py shell -c "
+          import os
+          from django.contrib.auth.models import User
+
+          username = os.environ['CRM_USERNAME']
+          password = os.environ['CRM_PASSWORD']
+
+          user, created = User.objects.get_or_create(
+              username=username,
+              defaults={
+                  'email': 'playwright-ci@example.test',
+                  'is_staff': False,
+                  'is_superuser': False,
+              },
+          )
+          user.email = 'playwright-ci@example.test'
+          user.is_staff = False
+          user.is_superuser = False
+          user.set_password(password)
+          user.save()
+
+          print('Dedicated CRM test user is ready.')
+          "
+
+      - name: Run Playwright tests in Docker
+        run: docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa
+
+      - name: Run Cucumber BDD tests in Docker
+        run: docker compose --env-file .env.docker -f docker-compose.yml --profile test run --build --rm qa npm run test:bdd
+
+      - name: Collect Docker diagnostics
+        if: failure()
+        run: |
+          docker compose --env-file .env.docker -f docker-compose.yml ps -a
+          docker compose --env-file .env.docker -f docker-compose.yml logs --no-color
+
+      - name: Upload Docker Playwright reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-playwright-results
+          path: |
+            qa-automation/playwright-report/
+            qa-automation/test-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Clean up Docker environment
+        if: always()
+        run: |
+          docker compose --env-file .env.docker -f docker-compose.yml down --volumes --remove-orphans || true
+          rm -f .env.docker
+
+  publish-images:
+    name: Build and Publish Images to GHCR
+    needs:
+      - workflow-validation
+      - test
+      - docker-test
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ghcr.io/victor400/victora-frontend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./victora-backend
+          file: ./victora-backend/Dockerfile
+          push: true
+          tags: ghcr.io/victor400/victora-backend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend

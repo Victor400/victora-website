@@ -1,0 +1,739 @@
+﻿import { test, expect } from '../../../fixtures/fixtures';
+
+import type { Page } from '@playwright/test';
+
+import { env } from 'node:process';
+import { API_BASE_URL } from '../../../api/apiClient';
+import { authenticateApiRequest } from '../../../helpers/api/apiAuthentication';
+import {
+  validDiscoveryCallPayload,
+  validLeadPayload,
+  uniqueTestId,
+} from '../../../api/testData';
+import { LoginPage } from '../../../pages/LoginPage';
+import { DashboardPage } from '../../../pages/DashboardPage';
+import { DiscoveryCallsPage } from '../../../pages/DiscoveryCallsPage';
+import { PipelinePage } from '../../../pages/PipelinePage';
+import { OpportunitiesPage } from '../../../pages/OpportunitiesPage';
+import { CrmNavigationPage } from '../../../pages/CrmNavigationPage';
+
+// ============================================================
+// CONFIGURATION AND HELPERS
+// ============================================================
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
+
+function requireCrmCredentials(): {
+  username: string;
+  password: string;
+} {
+  const username = env.CRM_USERNAME;
+  const password = env.CRM_PASSWORD;
+
+  if (!username || !password) {
+    throw new Error(
+      'CRM_USERNAME and CRM_PASSWORD environment variables are required to run CRM tests.',
+    );
+  }
+
+  return { username, password };
+}
+
+/**
+ * Performs an explicit login for tests that verify authentication.
+ */
+async function login(page: Page) {
+  const { username, password } = requireCrmCredentials();
+  const loginPage = new LoginPage(page);
+
+  await loginPage.goto();
+  await loginPage.login(username, password);
+
+  await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
+  await expect(
+    page.getByRole('heading', { name: 'CRM Dashboard' }),
+  ).toBeVisible();
+}
+
+/**
+ * Opens the CRM dashboard using the authenticated storageState
+ * configured by the Playwright project.
+ */
+async function openAuthenticatedDashboard(page: Page) {
+  await page.goto('/crm');
+
+  await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
+  await expect(
+    page.getByRole('heading', { name: 'CRM Dashboard' }),
+  ).toBeVisible();
+}
+
+/**
+ * Returns the rows from the CRM leads table identified by its Lead header.
+ */
+function getLeadRows(page: Page) {
+  return page.locator('#lead-pipeline tbody tr');
+}
+
+/**
+ * Creates a unique lead and opportunity using an authenticated API session.
+ * The API session is disposed after the test data has been created.
+ */
+async function createPipelineOpportunity(
+  playwright: typeof import('playwright'),
+): Promise<{
+  leadId: string;
+  opportunityId: string;
+  opportunityName: string;
+}> {
+  const credentials = requireCrmCredentials();
+
+  const apiContext = await playwright.request.newContext({
+    baseURL: API_ROOT_URL,
+    storageState: {
+      cookies: [],
+      origins: [],
+    },
+    extraHTTPHeaders: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+  });
+
+  try {
+    const csrfToken = await authenticateApiRequest(apiContext, credentials);
+
+    // Generate unique data so the test does not depend on existing records.
+    const uniqueSuffix = uniqueTestId('pipeline');
+
+    const opportunityName = `Playwright Pipeline Opportunity ${uniqueSuffix}`;
+
+    const leadResponse = await apiContext.post('/api/leads/', {
+      data: {
+        ...validLeadPayload(),
+        name: `Playwright Pipeline Lead ${uniqueSuffix}`,
+      },
+      headers: {
+        'X-CSRFToken': csrfToken,
+      },
+    });
+
+    expect(
+      leadResponse.status(),
+      'The API should create a dedicated test lead',
+    ).toBe(201);
+
+    const leadData = await leadResponse.json();
+    expect(leadData.lead?.id).toBeTruthy();
+
+    const leadId = String(leadData.lead.id);
+
+    // Link the new opportunity to the lead created above.
+    const opportunityResponse = await apiContext.post('/api/opportunities/', {
+      data: {
+        lead: Number(leadId),
+        name: opportunityName,
+        stage: 'prospect',
+        estimated_value: '2500.00',
+        description: 'Created by the Playwright CRM regression suite',
+      },
+      headers: {
+        'X-CSRFToken': csrfToken,
+      },
+    });
+
+    expect(
+      opportunityResponse.status(),
+      'The API should create a dedicated test opportunity',
+    ).toBe(201);
+
+    const opportunityData = await opportunityResponse.json();
+    expect(opportunityData.id).toBeTruthy();
+
+    return {
+      leadId,
+      opportunityId: String(opportunityData.id),
+      opportunityName,
+    };
+  } finally {
+    await apiContext.dispose();
+  }
+}
+
+/**
+ * Locates the lead-status dropdown while excluding the Activity Filter.
+ */
+function getLeadStatusSelect(page: Page) {
+  return page
+    .locator('select:not([aria-label="Filter activities"])')
+    .filter({
+      has: page.locator('option[value="qualified"]'),
+    })
+    .first();
+}
+
+const statusLabels: Record<string, string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  qualified: 'Qualified',
+  discovery_scheduled: 'Discovery Scheduled',
+  follow_up: 'Follow Up',
+  proposal_pending: 'Proposal Pending',
+  proposal_sent: 'Proposal Sent',
+  won: 'Won',
+  lost: 'Lost',
+};
+
+// ============================================================
+// CRM AUTHENTICATION
+// ============================================================
+
+test.describe('CRM Authentication', () => {
+  test('unauthenticated user is redirected to login', async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: env.BASE_URL || 'http://127.0.0.1:5173',
+      storageState: {
+        cookies: [],
+        origins: [],
+      },
+    });
+
+    try {
+      const page = await context.newPage();
+
+      await page.goto('/crm');
+
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.getByRole('heading', { name: /login/i })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('valid CRM login opens the dashboard', async ({ page }) => {
+    await login(page);
+
+    await expect(
+      page.getByRole('button', { name: /Refresh Dashboard/i }),
+    ).toBeVisible();
+  });
+
+  test('invalid CRM credentials are rejected', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+
+    await loginPage.goto();
+    await loginPage.loginWithInvalidCredentials();
+    await loginPage.expectLoginError();
+
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('CRM session survives page reload', async ({ page }) => {
+    await login(page);
+    await page.reload();
+
+    await expect(page).toHaveURL(/\/crm(?:#.*)?$/);
+    await expect(
+      page.getByRole('heading', { name: 'CRM Dashboard' }),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole('button', { name: /Refresh Dashboard/i }),
+    ).toBeVisible();
+  });
+});
+
+// ============================================================
+// CRM DASHBOARD
+// ============================================================
+
+test.describe('CRM Dashboard', () => {
+  test.beforeEach(async ({ page }) => {
+    await openAuthenticatedDashboard(page);
+  });
+
+  test('dashboard loads successfully', async ({ page }) => {
+    const dashboard = new DashboardPage(page);
+    await dashboard.expectLoaded();
+  });
+
+  test('dashboard quick actions are visible', async ({ page }) => {
+    const dashboard = new DashboardPage(page);
+
+    await dashboard.expectLoaded();
+    await dashboard.expectQuickActions();
+  });
+
+  test('dashboard refresh works', async ({ page }) => {
+    const dashboard = new DashboardPage(page);
+
+    await dashboard.expectLoaded();
+    await dashboard.refresh();
+  });
+});
+
+// ============================================================
+// CRM DISCOVERY CALLS
+// ============================================================
+
+test.describe('CRM Discovery Calls', () => {
+  test.beforeEach(async ({ page }) => {
+    await openAuthenticatedDashboard(page);
+  });
+
+  test('discovery calls page loads successfully', async ({ page }) => {
+    const discoveryCalls = new DiscoveryCallsPage(page);
+
+    await discoveryCalls.goto();
+    await discoveryCalls.expectLoaded();
+  });
+
+  test('discovery call data is displayed', async ({ page }) => {
+    const discoveryCalls = new DiscoveryCallsPage(page);
+
+    await discoveryCalls.goto();
+    await discoveryCalls.expectDiscoveryCallData();
+  });
+
+  test('discovery call status can be updated', async ({
+    page,
+    anonymousApi,
+  }) => {
+    const email = validLeadPayload().email;
+
+    // Create a dedicated discovery call using the shared anonymous API fixture.
+    const createResponse = await anonymousApi.createDiscoveryCall(
+      validDiscoveryCallPayload(email),
+    );
+
+    expect(
+      createResponse.status(),
+      'The API should create a dedicated discovery call successfully',
+    ).toBe(201);
+
+    const createData = await createResponse.json();
+    expect(createData.id).toBeTruthy();
+
+    // Verify the status update through the CRM UI.
+    const discoveryCalls = new DiscoveryCallsPage(page);
+    await discoveryCalls.goto();
+
+    const statusSelect = discoveryCalls.statusSelects.first();
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
+
+    const currentStatus = await statusSelect.inputValue();
+    const nextStatus =
+      currentStatus === 'scheduled' ? 'completed' : 'scheduled';
+
+    await statusSelect.selectOption(nextStatus);
+    await expect(statusSelect).toHaveValue(nextStatus);
+  });
+});
+
+// ============================================================
+// CRM SALES PIPELINE
+// ============================================================
+
+test.describe('CRM Sales Pipeline', () => {
+  test.beforeEach(async ({ page }) => {
+    await openAuthenticatedDashboard(page);
+  });
+
+  test('sales pipeline page loads successfully', async ({ page }) => {
+    const pipeline = new PipelinePage(page);
+
+    await pipeline.goto();
+    await pipeline.expectLoaded();
+  });
+
+  test('pipeline stages are displayed', async ({ page, playwright }) => {
+    const { opportunityName } = await createPipelineOpportunity(playwright);
+
+    const pipeline = new PipelinePage(page);
+
+    await pipeline.goto();
+
+    const stageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
+
+    await expect(stageSelect).toBeVisible({ timeout: 10000 });
+
+    const stageOptions = await stageSelect
+      .locator('option')
+      .evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value),
+      );
+
+    expect(stageOptions).toEqual(
+      expect.arrayContaining([
+        'prospect',
+        'qualified',
+        'proposal',
+        'negotiation',
+        'won',
+        'lost',
+      ]),
+    );
+  });
+
+  test('opportunity stage can be changed', async ({ page, playwright }) => {
+    const { opportunityId, opportunityName } =
+      await createPipelineOpportunity(playwright);
+
+    const pipeline = new PipelinePage(page);
+
+    await pipeline.goto();
+
+    const stageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
+
+    await expect(stageSelect).toBeVisible({ timeout: 10000 });
+    await expect(stageSelect).toHaveValue('prospect');
+
+    // Listen for the API update before changing the stage.
+    const updateResponsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/opportunities/${opportunityId}/` &&
+        ['PATCH', 'PUT'].includes(response.request().method()),
+    );
+    await stageSelect.selectOption('qualified');
+
+    const updateResponse = await updateResponsePromise;
+
+    expect(
+      updateResponse.ok(),
+      'The opportunity stage update API request should succeed',
+    ).toBeTruthy();
+
+    // Verify the UI reflects the updated stage.
+    await expect(stageSelect).toHaveValue('qualified');
+
+    // Reload to verify the update was persisted by the backend.
+    await page.reload();
+
+    const reloadedStageSelect = page.getByRole('combobox', {
+      name: `Change stage for ${opportunityName}`,
+    });
+
+    await expect(reloadedStageSelect).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(reloadedStageSelect).toHaveValue('qualified');
+  });
+});
+
+// ============================================================
+// CRM OPPORTUNITIES
+// ============================================================
+
+test.describe('CRM Opportunities', () => {
+  test.beforeEach(async ({ page }) => {
+    await openAuthenticatedDashboard(page);
+  });
+
+  test('opportunities are displayed', async ({ page }) => {
+    const opportunities = new OpportunitiesPage(page);
+
+    await opportunities.goto();
+    await opportunities.expectLoaded();
+  });
+
+  test('can navigate from an opportunity to its lead', async ({
+    page,
+    playwright,
+  }) => {
+    const { leadId, opportunityName } =
+      await createPipelineOpportunity(playwright);
+
+    // Refresh dashboard data after creating the opportunity through the API.
+    await page.reload();
+
+    const opportunities = new OpportunitiesPage(page);
+
+    await opportunities.goto();
+    await opportunities.expectLoaded();
+
+    // Find the link belonging to the opportunity created by this test.
+    const opportunityLink = opportunities.opportunityLinks.filter({
+      hasText: opportunityName,
+    });
+
+    await expect(opportunityLink).toBeVisible({ timeout: 10000 });
+
+    await opportunityLink.click();
+
+    // Verify that navigation opens the exact lead associated with the opportunity.
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
+
+    await expect(
+      page.getByText('Lead Detail', { exact: true }).first(),
+    ).toBeVisible({ timeout: 10000 });
+  });
+});
+
+// ============================================================
+// CRM CRITICAL NAVIGATION
+// ============================================================
+
+test.describe('CRM Critical Navigation', () => {
+  test.beforeEach(async ({ page }) => {
+    await openAuthenticatedDashboard(page);
+  });
+
+  test('Dashboard navigates to Discovery Calls', async ({ page }) => {
+    const dashboard = new DashboardPage(page);
+
+    await dashboard.expectLoaded();
+    await dashboard.openDiscoveryCalls();
+
+    await expect(page).toHaveURL(/\/crm\/discovery/);
+    await expect(
+      page.getByRole('heading', {
+        name: 'Discovery Calls',
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
+
+  test('Dashboard navigates to Pipeline', async ({ page }) => {
+    const dashboard = new DashboardPage(page);
+
+    await dashboard.expectLoaded();
+    await dashboard.openPipeline();
+
+    await expect(page).toHaveURL(/\/crm\/pipeline/);
+    await expect(
+      page.getByRole('heading', {
+        name: 'Opportunity Pipeline',
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
+
+  test('sidebar navigates to Dashboard', async ({ page }) => {
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openDashboard();
+  });
+
+  test('sidebar navigates to Discovery Calls', async ({ page }) => {
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openDiscoveryCalls();
+  });
+
+  test('sidebar navigates to Opportunities', async ({ page }) => {
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openOpportunities();
+  });
+
+  test('sidebar navigates to Pipeline', async ({ page }) => {
+    const navigation = new CrmNavigationPage(page);
+    await navigation.openPipeline();
+  });
+});
+
+// ============================================================
+// CRM LEAD WORKFLOW
+// ============================================================
+
+test.describe('CRM Lead Workflow', () => {
+  // ----------------------------------------------------------
+  // Open the first lead
+  // ----------------------------------------------------------
+
+  test('user can open a lead', async ({ page, api }) => {
+    // Create a dedicated lead so the test does not depend on database ordering.
+    const leadName = uniqueTestId('navigation-lead');
+
+    const createResponse = await api.createLead({
+      ...validLeadPayload(),
+      name: leadName,
+    });
+
+    expect(createResponse.status()).toBe(201);
+
+    const createBody = await createResponse.json();
+    const leadId = String(createBody.lead.id);
+
+    // Log in and open the complete leads list.
+    await login(page);
+
+    const dashboard = new DashboardPage(page);
+    await dashboard.viewAllLeadsButton.click();
+
+    // Locate the exact lead created by this test.
+    const targetLeadRow = getLeadRows(page).filter({
+      hasText: leadName,
+    });
+
+    await expect(targetLeadRow).toHaveCount(1);
+    await expect(targetLeadRow).toBeVisible();
+
+    await targetLeadRow.click();
+
+    // Verify navigation to the exact lead.
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
+  });
+
+  // ----------------------------------------------------------
+  // Update lead status and verify status history
+  // ----------------------------------------------------------
+
+  test('user can update lead status and see status history', async ({
+    page,
+    api,
+  }) => {
+    // Create a dedicated lead for this status-history test.
+    const leadName = uniqueTestId('status-history-lead');
+
+    const createResponse = await api.createLead({
+      ...validLeadPayload(),
+      name: leadName,
+    });
+
+    expect(createResponse.status()).toBe(201);
+
+    const createBody = await createResponse.json();
+    const leadId = String(createBody.lead.id);
+
+    // Log in and open the leads list.
+    await login(page);
+
+    const dashboard = new DashboardPage(page);
+    await dashboard.viewAllLeadsButton.click();
+
+    // Locate the exact lead created by this test.
+    const targetLeadRow = getLeadRows(page).filter({
+      hasText: leadName,
+    });
+
+    await expect(targetLeadRow).toHaveCount(1);
+    await expect(targetLeadRow).toBeVisible();
+
+    await targetLeadRow.click();
+
+    await expect(page).toHaveURL(new RegExp(`/crm/leads/${leadId}/?$`));
+
+    await page.getByRole('button', { name: 'Activity' }).click();
+
+    const statusSelect = getLeadStatusSelect(page);
+
+    await expect(statusSelect).toBeVisible({ timeout: 10000 });
+
+    const currentStatus = await statusSelect.inputValue();
+    const nextStatus =
+      currentStatus === 'qualified' ? 'follow_up' : 'qualified';
+
+    const currentStatusLabel = statusLabels[currentStatus];
+    const nextStatusLabel = statusLabels[nextStatus];
+
+    expect(currentStatusLabel).toBeDefined();
+    expect(nextStatusLabel).toBeDefined();
+
+    // Verify that the authenticated session is still valid.
+    const meResponse = await page.request.get(`${API_BASE_URL}/auth/me/`);
+    expect(meResponse.ok()).toBeTruthy();
+
+    await statusSelect.selectOption(nextStatus);
+    await expect(statusSelect).toHaveValue(nextStatus);
+
+    const updateStatusButton = page.getByRole('button', {
+      name: 'Update Status',
+    });
+
+    await expect(updateStatusButton).toBeEnabled();
+
+    // Register response listeners before submitting the status update.
+    const statusResponsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/crm/leads/${leadId}/status/` &&
+        response.request().method() === 'PUT',
+    );
+    const statusHistoryResponsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/crm/leads/${leadId}/status-history/` &&
+        response.request().method() === 'GET' &&
+        response.status() === 200,
+    );
+
+    await updateStatusButton.click();
+
+    // Verify the status-update API response.
+    const statusResponse = await statusResponsePromise;
+
+    expect(
+      statusResponse.ok(),
+      'The lead status update API request should succeed',
+    ).toBeTruthy();
+
+    const updatedLead = await statusResponse.json();
+
+    expect(updatedLead.success).toBeTruthy();
+    expect(updatedLead.lead.status).toBe(nextStatus);
+
+    // Verify the status-history API response.
+    const statusHistoryResponse = await statusHistoryResponsePromise;
+
+    expect(
+      statusHistoryResponse.ok(),
+      'The status-history API request should succeed',
+    ).toBeTruthy();
+
+    const statusHistoryText = await statusHistoryResponse.text();
+
+    let statusHistoryData: {
+      success?: boolean;
+      history?: Array<{
+        old_status?: string;
+        new_status?: string;
+        changed_by?: number;
+        changed_by_username?: string;
+      }>;
+    };
+
+    try {
+      statusHistoryData = JSON.parse(statusHistoryText);
+    } catch (error) {
+      throw new Error(
+        `Status history API did not return valid JSON.\n` +
+          `Response:\n${statusHistoryText}\n` +
+          `Error: ${error}`,
+      );
+    }
+
+    expect(statusHistoryData.success).toBeTruthy();
+
+    const history = statusHistoryData.history ?? [];
+
+    // Confirm the expected transition exists in the API history.
+    const expectedHistoryEntry = history.find(
+      (item) =>
+        item.old_status === currentStatus && item.new_status === nextStatus,
+    );
+
+    expect(
+      expectedHistoryEntry,
+      `Expected status transition "${currentStatus} \u2192 ${nextStatus}" was not found in the status-history API response.`,
+    ).toBeDefined();
+
+    // Confirm the dropdown reflects the updated status.
+    await expect(statusSelect).toHaveValue(nextStatus);
+
+    // Confirm the transition appears in the activity-history UI.
+    const expectedHistoryPattern = new RegExp(
+      `${currentStatusLabel}\\s*\\u2192\\s*${nextStatusLabel}`,
+      'i',
+    );
+
+    const historyEntry = page
+      .locator('p')
+      .filter({ hasText: expectedHistoryPattern })
+      .first();
+
+    await expect(historyEntry).toBeVisible({ timeout: 10000 });
+  });
+});

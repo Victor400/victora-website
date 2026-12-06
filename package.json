@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "lint:ci": "eslint src --max-warnings=0",
+    "lint:workflows": "actionlint",
     "format": "prettier --check src",
     "format:write": "prettier --write src",
     "prepare": "husky install"
@@ -24,8 +25,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@types/node": "^26.6.2",
     "@vitejs/plugin-react": "^6.0.2",
     "autoprefixer": "^10.5.0",
+    "dotenv": "^18.0.4",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",

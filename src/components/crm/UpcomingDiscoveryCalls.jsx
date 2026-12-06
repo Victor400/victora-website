@@ -1,13 +1,4 @@
-function formatDateTime(value) {
-  if (!value) {
-    return 'Date unavailable';
-  }
-
-  return new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
-}
+import { formatDateTime } from '../../utils/formatters';
 
 export default function UpcomingDiscoveryCalls({ bookings = [] }) {
   return (
