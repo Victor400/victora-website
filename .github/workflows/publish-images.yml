@@ -1,0 +1,139 @@
+
+name: Publish Victora Images to GHCR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-victora-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-images:
+    name: Build and Publish Frontend, Backend and QA Images
+    if: github.ref == 'refs/heads/automation/playwright-framework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+
+    steps:
+      - name: Check out selected commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify selected branch and commit
+        shell: bash
+        run: |
+          echo "Branch: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
+
+          if [ "$GITHUB_REF" != "refs/heads/automation/playwright-framework" ]; then
+            echo "Publishing is restricted to automation/playwright-framework."
+            exit 1
+          fi
+
+      - name: Verify successful CI run for this exact commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          run_data=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/playwright.yml/runs?head_sha=${GITHUB_SHA}&per_page=100")
+
+          successful_run=$(echo "$run_data" | jq -r \
+            --arg sha "$GITHUB_SHA" \
+            '[.workflow_runs[] |
+              select(
+                .event == "push" and
+                .head_branch == "automation/playwright-framework" and
+                .head_sha == $sha and
+                .conclusion == "success"
+              ) |
+              .id] | first // empty')
+
+          if [ -z "$successful_run" ]; then
+            echo "No successful Playwright CI run found for $GITHUB_SHA."
+            exit 1
+          fi
+
+          echo "Found successful CI run: $successful_run"
+
+          jobs=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${successful_run}/jobs?per_page=100")
+
+          required_jobs=(
+            "Validate GitHub Actions Workflows"
+            "CRM Playwright and Cucumber Tests"
+            "Docker Playwright and Cucumber Tests"
+          )
+
+          for required_job in "${required_jobs[@]}"; do
+            conclusion=$(echo "$jobs" | jq -r \
+              --arg name "$required_job" \
+              '[.jobs[] | select(.name == $name) | .conclusion] | first // "missing"')
+
+            if [ "$conclusion" != "success" ]; then
+              echo "Required job '$required_job' did not succeed: $conclusion"
+              exit 1
+            fi
+
+            echo "Verified: $required_job"
+          done
+
+          echo "All required CI jobs passed for $GITHUB_SHA."
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ghcr.io/victor400/victora-frontend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./victora-backend
+          file: ./victora-backend/Dockerfile
+          push: true
+          tags: ghcr.io/victor400/victora-backend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build and publish QA image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./qa-automation
+          file: ./qa-automation/Dockerfile
+          push: true
+          tags: ghcr.io/victor400/victora-qa:sha-${{ github.sha }}
+          cache-from: type=gha,scope=qa
+          cache-to: type=gha,mode=max,scope=qa
+
+      - name: Report published image references
+        shell: bash
+        run: |
+          echo "Published images:"
+          echo "ghcr.io/victor400/victora-frontend:sha-${GITHUB_SHA}"
+          echo "ghcr.io/victor400/victora-backend:sha-${GITHUB_SHA}"
+          echo "ghcr.io/victor400/victora-qa:sha-${GITHUB_SHA}"
